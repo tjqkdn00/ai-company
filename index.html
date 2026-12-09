@@ -169,6 +169,15 @@ function loadSeen() {
 }
 function saveSeen() { try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch (e) {} }
 function unread(prefix) { loadSeen(); return (S.messages || []).filter(m => m['보낸 사람'] !== '벨라' && !m._tmp && (!prefix || chanKey(m) === prefix || (prefix === '1:1' && chanKey(m).startsWith('1:1:'))) && String(m['일시']) > (seen[chanKey(m)] || '')).length; }
+function jumpUnread() {
+  const cur = UI.chan === '1:1' ? '1:1:' + UI.dm : UI.chan;
+  if (unread(cur)) return;
+  const un = (S.messages || []).filter(m => m['보낸 사람'] !== '벨라' && !m._tmp && String(m['일시']) > (seen[chanKey(m)] || '')).sort((a, b) => String(b['일시']).localeCompare(String(a['일시'])));
+  if (!un.length) return;
+  const k = chanKey(un[0]);
+  if (k.startsWith('1:1:')) { UI.chan = '1:1'; UI.dm = k.slice(4); } else UI.chan = k;
+  UI.chatScroll = true;
+}
 function markSeen(k) { loadSeen(); let last = seen[k] || ''; (S.messages || []).forEach(m => { if (chanKey(m) === k && String(m['일시']) > last) last = String(m['일시']); }); if (last !== (seen[k] || '')) { seen[k] = last; saveSeen(); } }
 const cnt = n => n ? `<span class="cnt">${n > 99 ? '99+' : n}</span>` : '';
 const uuid = () => (crypto && crypto.randomUUID) ? crypto.randomUUID() : 'op' + Date.now() + Math.random().toString(36).slice(2);
@@ -428,7 +437,8 @@ let pendingRender = false;
 function typing() { const a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && $('#view').contains(a); }
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !typing()) { pendingRender = false; render(true); } }, 50));
 
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { UI.tab = h; closeSheet(); render(true); } });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { UI.tab = h; if (h === 'chat') jumpUnread(); closeSheet(); render(true); } });
+if (UI.tab === 'chat') setTimeout(() => { jumpUnread(); render(true); }, 0);
 function syncBadge() { try { if (!window.google && navigator.setAppBadge) { const n = pendingApprovals().length + (S.tasks || []).filter(t => !DONE.includes(t['상태']) && dateOf(t['마감']) === todayStr()).length; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch (e) {} }
 function render(force) { syncBadge();
   if (!force && typing()) { pendingRender = true; return; }
@@ -537,8 +547,8 @@ VIEWS.chat = function () {
     return sep + `<div class="msg">${st ? av(m['보낸 사람'], 34) : '<span style="width:34px"></span>'}<div style="min-width:0;flex:1"><p style="margin:0;font-size:13px;font-weight:700">${esc(m['보낸 사람'])} <span class="muted" style="font-weight:400">${st ? esc(st['직급'] + ' · ' + st['팀']) : ''}</span> <span class="num" style="font-size:11px;color:var(--mu2);font-weight:500">${esc(String(m['일시']).slice(11, 16))}</span></p><div style="margin-top:4px"><span class="bub">${linkify(m['내용'])}</span></div></div></div>`;
   }).join('');
   const top = header('메신저', `${staffActive().filter(s => presence(s['이름']).color === 'on').length}명 근무 중 · 답장은 최대 30분 안에`);
-  const body = `<div class="chips">${CHANNELS.map(c => `<button class="chip ${UI.chan === c ? 'on' : ''}" data-act="chan" data-c="${c}">${c}${cnt(unread(c))}</button>`).join('')}</div>
-  ${UI.chan === '1:1' ? `<div class="chips">${act.map(s => `<button class="chip ${UI.dm === s['이름'] ? 'on' : ''}" data-act="dm" data-n="${esc(s['이름'])}">${esc(s['이름'])}${cnt(unread('1:1:' + s['이름']))}</button>`).join('')}</div>` : ''}
+  const body = `<div style="position:sticky;top:0;z-index:5;background:#fff;padding-top:8px"><div class="chips">${CHANNELS.map(c => `<button class="chip ${UI.chan === c ? 'on' : ''}" data-act="chan" data-c="${c}">${c}${cnt(unread(c))}</button>`).join('')}</div>
+  ${UI.chan === '1:1' ? `<div class="chips">${act.map(s => `<button class="chip ${UI.dm === s['이름'] ? 'on' : ''}" data-act="dm" data-n="${esc(s['이름'])}">${esc(s['이름'])}${cnt(unread('1:1:' + s['이름']))}</button>`).join('')}</div>` : ''}</div>
   <div class="pad" id="msgs" style="border-top:1px solid var(--line)">${rows || '<div class="empty">아직 메시지가 없어요.</div>'}</div>
   <form class="composer" data-form="send"><input id="msgIn" placeholder="${UI.chan === '1:1' ? esc(UI.dm) + '에게 메시지' : '@이름 으로 직원을 불러요'}" autocomplete="off"><button class="send" aria-label="보내기">${svg('send', 20, 2.2).replace('currentColor', '#fff')}</button></form>`;
   return { top, body, after: () => { if (UI.chatScroll) { const v = $('#view'); v.scrollTop = v.scrollHeight; UI.chatScroll = false; } } };
@@ -1034,7 +1044,7 @@ const HANDLERS = {
   },
   pushTest: () => { toast('테스트 알림을 보냈어요'); call('api', [KEY, 'pushTest', {}, uuid()]).then(r => { if (!r || !r.ok) toast('실패: ' + (r && r.error || '')); }).catch(() => toast('실패, 다시 해주세요')); },
   pushPref: el => pushPrefSave({ [el.dataset.k]: el.checked }),
-  go: el => { UI.tab = el.dataset.tab; UI.chatScroll = true; closeSheet(); render(true); if (UI.tab !== 'chat') $('#view').scrollTop = 0; },
+  go: el => { UI.tab = el.dataset.tab; UI.chatScroll = true; if (UI.tab === 'chat') jumpUnread(); closeSheet(); render(true); if (UI.tab !== 'chat') $('#view').scrollTop = 0; },
   teamTasks: () => { UI.tab = 'tasks'; UI.taskSeg = '업무'; render(true); },
   chan: el => { UI.chan = el.dataset.c; UI.chatScroll = true; render(true); },
   dm: el => { UI.dm = el.dataset.n; UI.chatScroll = true; render(true); },
