@@ -1,13 +1,23 @@
-const V = 'aico-v11';
+const V = 'aico-v12';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-16.png', 'icon-32.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.hostname.endsWith('google.com') || u.hostname.endsWith('googleusercontent.com')) return;
+  // 화면(HTML)은 항상 최신 우선: 3초 안에 못 받으면 저장본으로
+  if (e.request.mode === 'navigate' || (u.origin === location.origin && /\/(index\.html)?$/.test(u.pathname))) {
+    e.respondWith(caches.open(V).then(async c => {
+      const hit = await c.match('index.html');
+      const net = fetch(new Request(u.origin + u.pathname, { cache: 'no-cache' })).then(r => { if (r.ok) c.put('index.html', r.clone()); return r; });
+      const timeout = new Promise(res => setTimeout(() => res(hit), 3000));
+      try { return (await Promise.race([net, timeout])) || await net; } catch (er) { return hit || Response.error(); }
+    }));
+    return;
+  }
   e.respondWith(caches.open(V).then(async c => {
     const hit = await c.match(e.request, { ignoreSearch: u.origin === location.origin });
-    const net = fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }).catch(() => hit);
+    const net = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }).catch(() => hit);
     return hit || net;
   }));
 });
