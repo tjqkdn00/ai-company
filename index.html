@@ -129,7 +129,7 @@ const SCENE_BASE = "\n<defs>\n<pattern id=\"fl\" width=\"20\" height=\"20\" patt
 /* ───────── 기본 ───────── */
 let S = BOOT;
 const VAPID_PUB = 'BFWpKq-URJAGrzrCuXrfhjjF8cUky8wdEtNnLrpywf761FRlLPIgaUTMYrYQAoFqlry-VRkCamo82N4oSkajQII';
-const UI = { tab: (/^#(office|apv|tasks|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '업무', taskFilter: '진행', teamF: '전체', spFilter: '진행 중', spOpen: null, ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
+const UI = { tab: (/^#(office|apv|tasks|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '업무', taskFilter: '진행', teamF: '전체', taskView: '진행 업무', spFilter: '진행 중', spOpen: null, ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
 const TEAMS = ['콘텐츠기획팀', 'SNS관리팀', '협업팀', '분석팀', '에디터팀', '비서실'];
 const TC = { '콘텐츠기획팀': '#F08C6E', 'SNS관리팀': '#E6B04A', '협업팀': '#5B83C9', '분석팀': '#8A7FC0', '에디터팀': '#6FA06B', '비서실': '#2A2C31' };
 const HAIR = { '지연': '#3A2A24', '수지': '#6B4A38', '성오': '#4A3A30' };
@@ -565,6 +565,8 @@ VIEWS.tasks = function () {
   if (UI.taskSeg === '아이디어') return ideasView(segs);
   if (UI.taskSeg === '정기') return recurringView(segs);
   if (UI.taskSeg === '협찬') return sponsorView(segs);
+  const viewChips = `<div class="chips" style="padding-top:0">${['진행 업무', '팀별 담당'].map(v => `<button class="chip ${UI.taskView === v ? 'on' : ''}" data-act="taskView" data-v="${v}" style="border-radius:10px">${v}</button>`).join('')}</div>`;
+  if (UI.taskView === '팀별 담당') return teamDutyView(segs + viewChips);
   const F = { '진행': g => !g.tasks.every(t => DONE.includes(t['상태'])), '결재 대기': g => ['결재 대기', '선택 필요'].includes(gStatus(g)), '마감 임박': g => g.due && !g.tasks.every(t => DONE.includes(t['상태'])) && dateOf(g.due) <= addDays(todayStr(), 2), '완료': g => g.tasks.every(t => DONE.includes(t['상태'])) };
   const all = groups();
   const teamsHave = [...new Set(all.map(g => g.tasks[0]['팀']).filter(Boolean))].sort((x, y) => (TEAMS.indexOf(x) + 99) % 99 - (TEAMS.indexOf(y) + 99) % 99);
@@ -578,7 +580,7 @@ VIEWS.tasks = function () {
     return `<div class="card tap" data-act="taskDetail" data-k="${esc(g.key)}"><div class="row" style="gap:6px">${stTag(st)}${teamTag(t0['팀'])}<span class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(members)}</span><span class="num" style="margin-left:auto;font-size:12px;font-weight:600;color:${['오늘', 'D-1'].includes(dd) || dd.startsWith('D+') ? 'var(--act)' : 'var(--mu)'}">${dd}</span></div><p style="margin:8px 0 0;font-size:15px;font-weight:700">${esc(g.title)}</p><p class="muted" style="margin:3px 0 0;font-size:12px">${esc(t0['실행 단계'] || '')}${g.tasks.length > 1 ? ` · 보고 ${reported}/${g.tasks.length}` : ''}${prog ? ' · ' + esc(prog) : ''}</p></div>`;
   }).join('');
   const top = header('업무', `진행 ${all.filter(F['진행']).length} · 결재 대기 ${all.filter(F['결재 대기']).length}`, `<button class="btn ac" data-act="newTask">+ 업무 지시</button>`);
-  const body = segs + `<div class="chips">${Object.keys(F).map(f => `<button class="chip ${UI.taskFilter === f ? 'on' : ''}" data-act="taskFilter" data-f="${f}">${f}</button>`).join('')}</div><div class="chips" style="padding-top:0">${['전체', ...teamsHave].map(tm => `<button class="chip ${UI.teamF === tm ? 'on' : ''}" data-act="teamF" data-t="${tm}" style="font-size:12px;padding:4px 10px">${tm}${tm === '전체' ? '' : ' ' + all.filter(F[UI.taskFilter] || F['진행']).filter(g => g.tasks[0]['팀'] === tm).length}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">해당하는 업무가 없어요.</div>'}</div>`;
+  const body = segs + viewChips + `<div class="chips">${Object.keys(F).map(f => `<button class="chip ${UI.taskFilter === f ? 'on' : ''}" data-act="taskFilter" data-f="${f}">${f}</button>`).join('')}</div><div class="chips" style="padding-top:0">${['전체', ...teamsHave].map(tm => `<button class="chip ${UI.teamF === tm ? 'on' : ''}" data-act="teamF" data-t="${tm}" style="font-size:12px;padding:4px 10px">${tm}${tm === '전체' ? '' : ' ' + all.filter(F[UI.taskFilter] || F['진행']).filter(g => g.tasks[0]['팀'] === tm).length}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">해당하는 업무가 없어요.</div>'}</div>`;
   return { top, body };
 };
 function ideasView(segs) {
@@ -920,6 +922,30 @@ VIEWS.people = function () {
   const top = header('인사', `재직 ${act.length}명 · ${APPS.map(a => a + ' ' + act.filter(s => s['담당 앱'] === a).length).filter(x => !/ 0$/.test(x)).join(' · ')}`, `<button class="btn pri" data-act="hire">+ 채용</button>`);
   return { top, body: seg + body };
 };
+function teamDutyView(segs) {
+  const staff = staffActive();
+  const teams = [...TEAMS, ...[...new Set(staff.map(s => s['팀']))].filter(t => t && !TEAMS.includes(t))].filter(t => staff.some(s => s['팀'] === t));
+  const recOn = (S.recurring || []).filter(r => truthy(r['사용']));
+  const common = recOn.filter(r => r['담당 직원'] === '전원');
+  const when = r => [r['주기'], r['요일·시간']].filter(Boolean).join(' ');
+  const row = (title, sub, tag, act) => `<div class="li${act ? ' tap' : ''}" ${act || ''} style="display:flex;align-items:center;gap:10px;padding-left:2px"><p style="margin:0;flex:1;min-width:0;font-size:14px;line-height:1.45;word-break:keep-all"><b>${esc(title)}</b> <span style="color:var(--mu)">/ ${esc(sub)}</span></p>${tag}</div>`;
+  const member = s => {
+    const name = s['이름'];
+    const regs = recOn.filter(r => r['담당 직원'] === name);
+    const open = (S.tasks || []).filter(t => t['담당 직원'] === name && !DONE.includes(t['상태']));
+    const seen = {}; const ones = open.filter(t => { const k = t['묶음ID'] || t['업무ID']; if (seen[k]) return false; seen[k] = 1; return true; });
+    const lines = regs.map(r => row(r['제목'] || r['업무 종류'], when(r), `<span class="tag" style="flex-shrink:0">${esc(r['실행 단계'] || '')}</span>`))
+      .concat(ones.map(t => row(t['제목'], t['마감'] ? '마감 ' + md(t['마감']) : '맡는 중', stTag(t['상태']), `data-act="taskDetail" data-k="${esc(t['묶음ID'] || t['업무ID'])}"`))).join('');
+    return `<div style="margin-top:12px"><div class="row tap" data-act="person" data-id="${esc(s['직원ID'])}" style="gap:8px">${av(name, 28)}<p style="margin:0;font-size:14px;font-weight:700">${esc(name)} <span class="muted" style="font-weight:400;font-size:12px">${esc(s['직급'] || '')} · 정기 ${regs.length} · 진행 ${ones.length}</span></p></div>
+      <div class="list" style="margin-top:4px">${lines || '<p class="muted" style="font-size:12px;margin:6px 0 0 36px">맡은 업무가 없어요.</p>'}</div></div>`;
+  };
+  const shown = UI.teamF === '전체' ? teams : teams.filter(t => t === UI.teamF);
+  const chips = `<div class="chips">${['전체', ...teams].map(t => `<button class="chip ${UI.teamF === t ? 'on' : ''}" data-act="teamF" data-t="${t}" style="font-size:12px;padding:4px 10px">${t}</button>`).join('')}</div>`;
+  const commonBox = common.length && UI.teamF === '전체' ? `<div class="card"><p style="margin:0;font-size:15px;font-weight:700">모두 같이 하는 일</p><div class="list" style="margin-top:4px">${common.map(r => row(r['제목'] || r['업무 종류'], when(r), `<span class="tag" style="flex-shrink:0">${esc(r['실행 단계'] || '')}</span>`)).join('')}</div></div>` : '';
+  const cards = shown.map(t => `<div class="card"><p style="margin:0;font-size:16px;font-weight:700">${esc(t)}</p>${TEAM_ROLE[t] ? `<p class="muted" style="margin:2px 0 0;font-size:12px;line-height:1.5">${esc(TEAM_ROLE[t])}</p>` : ''}${staff.filter(s => s['팀'] === t).map(member).join('')}</div>`).join('');
+  const top = header('업무', '정기 업무와 끝나지 않은 업무를 사람별로 모았어요', `<button class="btn ac" data-act="newTask">+ 업무 지시</button>`);
+  return { top, body: segs + chips + `<div class="pad">${commonBox}${cards || '<div class="empty">직원이 없어요.</div>'}</div>` };
+}
 function personDuties(s, mine) {
   const name = s['이름'];
   const regs = (S.recurring || []).filter(r => r['담당 직원'] === name || r['담당 직원'] === '전원');
@@ -1101,6 +1127,7 @@ const HANDLERS = {
   },
   taskSeg: el => { UI.taskSeg = el.dataset.s; render(true); },
   teamF: el => { UI.teamF = el.dataset.t; render(true); },
+  taskView: el => { UI.taskView = el.dataset.v; render(true); },
   spFilter: el => { UI.spFilter = el.dataset.f; render(true); },
   spOpen: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (s && s._tmp) { toast('저장 중이에요. 잠시 후 열어주세요.'); return; } spSheet(el.dataset.id); },
   spDrop: () => { const t = ($('#spText').value || '').trim(); if (!t) { toast('협찬 내용을 붙여넣어 주세요.'); return; } enqueue('sponsorDrop', { text: t }, '던졌어요 · 협업팀이 정리할게요'); },
