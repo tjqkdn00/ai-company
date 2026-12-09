@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-title" content="벨라지니 스튜디오">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="studio.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="studio-32.png">
-<link rel="icon" type="image/svg+xml" href="studio.svg">
-<link rel="apple-touch-icon" href="studio-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="studio2-32.png">
+<link rel="icon" type="image/svg+xml" href="studio2.svg">
+<link rel="apple-touch-icon" href="studio2-180.png">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -264,7 +264,7 @@ function render() {
 }
 function showLogin(msg) {
   $('#top').innerHTML = ''; $('#nav').innerHTML = '';
-  $('#view').innerHTML = `<div style="max-width:300px;margin:90px auto 0;padding:0 20px;text-align:center"><img src="studio-192.png" width="72" height="72" style="image-rendering:pixelated;border-radius:16px" alt=""><h1 style="font-size:20px;margin:14px 0 6px">벨라지니 스튜디오</h1><p class="muted" style="font-size:13px">${esc(msg || '사무실과 같은 접속 키를 입력해주세요.')}</p><form id="loginF"><input id="loginK" placeholder="접속 키" autocomplete="off" style="margin-top:12px"><button class="btn pri" style="width:100%;margin-top:10px">들어가기</button></form></div>`;
+  $('#view').innerHTML = `<div style="max-width:300px;margin:90px auto 0;padding:0 20px;text-align:center"><img src="studio2-192.png" width="72" height="72" style="image-rendering:pixelated;border-radius:16px" alt=""><h1 style="font-size:20px;margin:14px 0 6px">벨라지니 스튜디오</h1><p class="muted" style="font-size:13px">${esc(msg || '사무실과 같은 접속 키를 입력해주세요.')}</p><form id="loginF"><input id="loginK" placeholder="접속 키" autocomplete="off" style="margin-top:12px"><button class="btn pri" style="width:100%;margin-top:10px">들어가기</button></form></div>`;
   $('#loginF').addEventListener('submit', e => { e.preventDefault(); const v = $('#loginK').value.trim(); if (!v) return; try { localStorage.setItem('aico_key', v); } catch (er) {} location.reload(); });
 }
 
