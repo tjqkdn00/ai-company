@@ -75,6 +75,7 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .badge{position:absolute;transform:translate(-50%,0);display:flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.06);cursor:pointer}
 .badge i{width:8px;height:8px;border-radius:50%}
+.sign{position:absolute;transform:translate(-50%,-50%);font-size:8.5px;font-weight:800;line-height:1;padding:2px 4px;border-radius:3px;background:#fff;border:1.5px solid;white-space:nowrap;letter-spacing:-.2px;pointer-events:none;box-shadow:0 1px 0 rgba(0,0,0,.12)}
 .pin{position:absolute;transform:translate(-50%,-100%);font-size:10px;font-weight:700;border-radius:9px;padding:2px 6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .msg{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
 .bub{display:inline-block;background:var(--soft);border-radius:4px 16px 16px 16px;padding:8px 12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
@@ -122,20 +123,21 @@ const KEY = (() => {
 const SCENE_BASE = "\n<defs>\n<pattern id=\"fl\" width=\"20\" height=\"20\" patternUnits=\"userSpaceOnUse\"><rect width=\"20\" height=\"20\" fill=\"#F7F7F6\"/><rect width=\"10\" height=\"10\" fill=\"#F0F0EE\"/><rect x=\"10\" y=\"10\" width=\"10\" height=\"10\" fill=\"#F0F0EE\"/></pattern>\n<g id=\"desk\"><rect x=\"2\" y=\"16\" width=\"20\" height=\"1\" fill=\"#E3E3E0\"/><rect x=\"0\" y=\"13\" width=\"2\" height=\"3\" fill=\"#8E8E8A\"/><rect x=\"22\" y=\"13\" width=\"2\" height=\"3\" fill=\"#8E8E8A\"/><rect x=\"0\" y=\"8\" width=\"24\" height=\"5\" fill=\"#E4E4E1\"/><rect x=\"0\" y=\"12\" width=\"24\" height=\"1\" fill=\"#CFCFCB\"/><rect x=\"2\" y=\"9\" width=\"7\" height=\"3\" fill=\"#D9D9D5\"/><rect x=\"5\" y=\"10\" width=\"2\" height=\"1\" fill=\"#FFFFFF\"/><rect x=\"0\" y=\"0\" width=\"24\" height=\"8\" fill=\"#FAFAF9\"/><rect x=\"0\" y=\"0\" width=\"24\" height=\"1\" fill=\"#FFFFFF\"/><rect x=\"14\" y=\"2\" width=\"7\" height=\"2\" fill=\"#F4F1EA\"/><rect x=\"15\" y=\"3\" width=\"5\" height=\"1\" fill=\"#C9C3B8\"/></g>\n<g id=\"mon\"><rect x=\"2\" y=\"-9\" width=\"11\" height=\"8\" fill=\"#18191C\"/><rect x=\"3\" y=\"-8\" width=\"9\" height=\"6\" fill=\"#26282C\"/><rect x=\"3\" y=\"-8\" width=\"9\" height=\"1\" fill=\"#3C3F45\"/><rect x=\"11\" y=\"-3\" width=\"1\" height=\"1\" fill=\"#7CE0A0\"/><rect x=\"6\" y=\"-1\" width=\"3\" height=\"1\" fill=\"#3B4150\"/><rect x=\"5\" y=\"0\" width=\"5\" height=\"1\" fill=\"#3B4150\"/></g>\n<g id=\"mug\"><rect x=\"21\" y=\"3\" width=\"2\" height=\"3\" fill=\"#FFFFFF\"/><rect x=\"21\" y=\"3\" width=\"2\" height=\"1\" fill=\"#C98B5A\"/><rect x=\"23\" y=\"4\" width=\"1\" height=\"1\" fill=\"#FFFFFF\"/></g>\n<g id=\"chair\"><rect x=\"13\" y=\"-13\" width=\"10\" height=\"12\" fill=\"#1E1F22\"/><rect x=\"14\" y=\"-12\" width=\"8\" height=\"10\" fill=\"#2E3034\"/><rect x=\"14\" y=\"-12\" width=\"8\" height=\"1\" fill=\"#45484E\"/></g>\n<g id=\"body\" fill=\"currentColor\"><rect x=\"0\" y=\"8\" width=\"8\" height=\"5\"/><rect x=\"-1\" y=\"9\" width=\"1\" height=\"4\"/><rect x=\"8\" y=\"9\" width=\"1\" height=\"4\"/><rect x=\"3\" y=\"8\" width=\"2\" height=\"1\" fill=\"#F6CBA8\"/></g>\n<g id=\"face\"><rect x=\"1\" y=\"2\" width=\"6\" height=\"6\" fill=\"#F6CBA8\"/><rect x=\"2\" y=\"4\" width=\"1\" height=\"1\" fill=\"#2C2C2A\"/><rect x=\"5\" y=\"4\" width=\"1\" height=\"1\" fill=\"#2C2C2A\"/><rect x=\"1\" y=\"5\" width=\"1\" height=\"1\" fill=\"#F4A9A0\"/><rect x=\"6\" y=\"5\" width=\"1\" height=\"1\" fill=\"#F4A9A0\"/><rect x=\"3\" y=\"6\" width=\"2\" height=\"1\" fill=\"#D9776A\"/></g>\n<g id=\"hairM\" fill=\"currentColor\"><rect x=\"1\" y=\"0\" width=\"6\" height=\"1\"/><rect x=\"0\" y=\"1\" width=\"8\" height=\"2\"/><rect x=\"0\" y=\"3\" width=\"1\" height=\"1\"/><rect x=\"7\" y=\"3\" width=\"1\" height=\"1\"/><rect x=\"5\" y=\"2\" width=\"1\" height=\"1\" fill=\"#F3D2BC\"/></g>\n<g id=\"hairF\" fill=\"currentColor\"><rect x=\"2\" y=\"-3\" width=\"4\" height=\"3\"/><rect x=\"2\" y=\"-1\" width=\"4\" height=\"1\" fill=\"#FF6A3D\"/><rect x=\"1\" y=\"0\" width=\"6\" height=\"1\"/><rect x=\"0\" y=\"1\" width=\"8\" height=\"2\"/><rect x=\"0\" y=\"3\" width=\"1\" height=\"8\"/><rect x=\"7\" y=\"3\" width=\"1\" height=\"8\"/><rect x=\"-1\" y=\"4\" width=\"1\" height=\"7\"/><rect x=\"8\" y=\"4\" width=\"1\" height=\"7\"/></g>\n<g id=\"plant\"><rect x=\"3\" y=\"0\" width=\"2\" height=\"6\" fill=\"#4F9A66\"/><rect x=\"1\" y=\"2\" width=\"2\" height=\"4\" fill=\"#5FB277\"/><rect x=\"5\" y=\"1\" width=\"2\" height=\"5\" fill=\"#5FB277\"/><rect x=\"0\" y=\"3\" width=\"1\" height=\"2\" fill=\"#4F9A66\"/><rect x=\"7\" y=\"2\" width=\"1\" height=\"3\" fill=\"#4F9A66\"/><rect x=\"0\" y=\"6\" width=\"8\" height=\"2\" fill=\"#EDEDEB\"/><rect x=\"1\" y=\"8\" width=\"6\" height=\"4\" fill=\"#DCDCD9\"/><rect x=\"1\" y=\"12\" width=\"6\" height=\"1\" fill=\"#E3E3E0\"/></g>\n</defs>\n\n<rect x=\"0\" y=\"36\" width=\"130\" height=\"104\" fill=\"url(#fl)\"/>\n<rect x=\"0\" y=\"0\" width=\"130\" height=\"36\" fill=\"#F1F2F4\"/>\n<rect x=\"0\" y=\"0\" width=\"130\" height=\"3\" fill=\"#E6E8EB\"/>\n<rect x=\"14\" y=\"1\" width=\"18\" height=\"1\" fill=\"#FFFFFF\"/><rect x=\"56\" y=\"1\" width=\"18\" height=\"1\" fill=\"#FFFFFF\"/><rect x=\"98\" y=\"1\" width=\"18\" height=\"1\" fill=\"#FFFFFF\"/>\n<rect x=\"29\" y=\"3\" width=\"1\" height=\"31\" fill=\"#E8EAED\"/><rect x=\"85\" y=\"3\" width=\"1\" height=\"31\" fill=\"#E8EAED\"/>\n<rect x=\"0\" y=\"34\" width=\"130\" height=\"2\" fill=\"#DADDE1\"/>\n\n<rect x=\"4\" y=\"7\" width=\"22\" height=\"20\" fill=\"#C9CDD3\"/><rect x=\"5\" y=\"8\" width=\"20\" height=\"18\" fill=\"#E3EEF4\"/><rect x=\"7\" y=\"19\" width=\"7\" height=\"2\" fill=\"#FFFFFF\"/><rect x=\"9\" y=\"18\" width=\"3\" height=\"1\" fill=\"#FFFFFF\"/><rect x=\"17\" y=\"22\" width=\"6\" height=\"1\" fill=\"#FFFFFF\"/><rect x=\"5\" y=\"8\" width=\"20\" height=\"6\" fill=\"#F4F5F7\"/><rect x=\"5\" y=\"9\" width=\"20\" height=\"1\" fill=\"#DEE1E5\"/><rect x=\"5\" y=\"11\" width=\"20\" height=\"1\" fill=\"#DEE1E5\"/><rect x=\"5\" y=\"13\" width=\"20\" height=\"1\" fill=\"#DEE1E5\"/><rect x=\"14\" y=\"14\" width=\"2\" height=\"12\" fill=\"#C9CDD3\"/><rect x=\"23\" y=\"14\" width=\"1\" height=\"4\" fill=\"#C9CDD3\"/><rect x=\"3\" y=\"27\" width=\"24\" height=\"2\" fill=\"#D5D8DD\"/>\n\n<rect x=\"96\" y=\"7\" width=\"22\" height=\"20\" fill=\"#C9CDD3\"/><rect x=\"97\" y=\"8\" width=\"20\" height=\"18\" fill=\"#E3EEF4\"/><rect x=\"99\" y=\"17\" width=\"6\" height=\"2\" fill=\"#FFFFFF\"/><rect x=\"101\" y=\"16\" width=\"3\" height=\"1\" fill=\"#FFFFFF\"/><rect x=\"108\" y=\"21\" width=\"7\" height=\"1\" fill=\"#FFFFFF\"/><rect x=\"97\" y=\"8\" width=\"20\" height=\"6\" fill=\"#F4F5F7\"/><rect x=\"97\" y=\"9\" width=\"20\" height=\"1\" fill=\"#DEE1E5\"/><rect x=\"97\" y=\"11\" width=\"20\" height=\"1\" fill=\"#DEE1E5\"/><rect x=\"97\" y=\"13\" width=\"20\" height=\"1\" fill=\"#DEE1E5\"/><rect x=\"106\" y=\"14\" width=\"2\" height=\"12\" fill=\"#C9CDD3\"/><rect x=\"115\" y=\"14\" width=\"1\" height=\"4\" fill=\"#C9CDD3\"/><rect x=\"95\" y=\"27\" width=\"24\" height=\"2\" fill=\"#D5D8DD\"/>\n\n<rect x=\"32\" y=\"6\" width=\"50\" height=\"20\" fill=\"#D0D3D8\"/><rect x=\"33\" y=\"7\" width=\"48\" height=\"18\" fill=\"#FFFFFF\"/>\n<rect x=\"35\" y=\"22\" width=\"18\" height=\"1\" fill=\"#8A8E95\"/><rect x=\"36\" y=\"18\" width=\"3\" height=\"4\" fill=\"#D0D3D8\"/><rect x=\"40\" y=\"15\" width=\"3\" height=\"7\" fill=\"#A8ACB3\"/><rect x=\"44\" y=\"12\" width=\"3\" height=\"10\" fill=\"#5E6269\"/><rect x=\"48\" y=\"10\" width=\"3\" height=\"12\" fill=\"#FF6A3D\"/>\n<rect x=\"57\" y=\"9\" width=\"7\" height=\"7\" fill=\"#FF6A3D\"/><rect x=\"58\" y=\"11\" width=\"5\" height=\"1\" fill=\"#FFD3C2\"/><rect x=\"58\" y=\"13\" width=\"3\" height=\"1\" fill=\"#FFD3C2\"/>\n<rect x=\"66\" y=\"10\" width=\"7\" height=\"7\" fill=\"#EDEDED\"/><rect x=\"67\" y=\"12\" width=\"5\" height=\"1\" fill=\"#B5B5B5\"/><rect x=\"67\" y=\"14\" width=\"4\" height=\"1\" fill=\"#B5B5B5\"/>\n<rect x=\"57\" y=\"18\" width=\"7\" height=\"6\" fill=\"#1E1F22\"/><rect x=\"58\" y=\"20\" width=\"4\" height=\"1\" fill=\"#1E1F22\"/>\n<rect x=\"75\" y=\"9\" width=\"4\" height=\"1\" fill=\"#E8505B\"/><rect x=\"75\" y=\"11\" width=\"3\" height=\"1\" fill=\"#8A8E95\"/><rect x=\"75\" y=\"13\" width=\"4\" height=\"1\" fill=\"#8A8E95\"/>\n<rect x=\"31\" y=\"26\" width=\"52\" height=\"1\" fill=\"#BFC3C9\"/>\n\n<rect x=\"87\" y=\"8\" width=\"7\" height=\"7\" fill=\"#8A8E95\"/><rect x=\"88\" y=\"9\" width=\"5\" height=\"5\" fill=\"#FFFFFF\"/><rect x=\"90\" y=\"10\" width=\"1\" height=\"2\" fill=\"#2C2C2A\"/><rect x=\"90\" y=\"11\" width=\"2\" height=\"1\" fill=\"#2C2C2A\"/>\n\n<polygon points=\"97,36 117,36 106,64 84,64\" fill=\"#FFF4EC\" opacity=\"0.7\"/>\n<polygon points=\"5,36 25,36 16,60 -4,60\" fill=\"#FFF4EC\" opacity=\"0.6\"/>\n\n<rect x=\"120\" y=\"22\" width=\"8\" height=\"8\" fill=\"#D8E6EE\"/><rect x=\"121\" y=\"23\" width=\"2\" height=\"5\" fill=\"#C4E5F8\"/><rect x=\"122\" y=\"21\" width=\"4\" height=\"1\" fill=\"#5FA8D8\"/><rect x=\"119\" y=\"30\" width=\"10\" height=\"15\" fill=\"#ECEDEF\"/><rect x=\"120\" y=\"32\" width=\"8\" height=\"5\" fill=\"#DADCDF\"/><rect x=\"121\" y=\"34\" width=\"1\" height=\"2\" fill=\"#E06B6B\"/><rect x=\"126\" y=\"34\" width=\"1\" height=\"2\" fill=\"#5FA8D8\"/><rect x=\"119\" y=\"45\" width=\"10\" height=\"1\" fill=\"#E3E3E0\"/>\n\n<rect x=\"80\" y=\"103\" width=\"40\" height=\"36\" fill=\"#FCE6DE\"/><rect x=\"82\" y=\"105\" width=\"36\" height=\"32\" fill=\"#FFF1EC\"/><rect x=\"82\" y=\"105\" width=\"36\" height=\"1\" fill=\"#F7CFC0\"/><rect x=\"82\" y=\"136\" width=\"36\" height=\"1\" fill=\"#F7CFC0\"/>\n\n<rect x=\"2\" y=\"92\" width=\"11\" height=\"17\" fill=\"#D4D6DA\"/><rect x=\"3\" y=\"94\" width=\"9\" height=\"6\" fill=\"#E4E6E9\"/><rect x=\"3\" y=\"101\" width=\"9\" height=\"6\" fill=\"#E4E6E9\"/><rect x=\"6\" y=\"96\" width=\"3\" height=\"1\" fill=\"#8A8E95\"/><rect x=\"6\" y=\"103\" width=\"3\" height=\"1\" fill=\"#8A8E95\"/><rect x=\"2\" y=\"109\" width=\"11\" height=\"1\" fill=\"#E3E3E0\"/>\n\n<use href=\"#plant\" x=\"61\" y=\"42\"/>\n<use href=\"#plant\" x=\"118\" y=\"94\"/>\n<use href=\"#plant\" x=\"3\" y=\"126\"/>\n<use href=\"#plant\" x=\"61\" y=\"112\"/>\n\n";
 /* ───────── 기본 ───────── */
 let S = BOOT;
-const UI = { tab: 'office', taskSeg: '업무', taskFilter: '진행', ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
-const TEAMS = ['기획팀', '마케팅팀', '영업팀', '전략팀', '편집팀', '비서실'];
-const TC = { '기획팀': '#F08C6E', '마케팅팀': '#E6B04A', '영업팀': '#5B83C9', '전략팀': '#8A7FC0', '편집팀': '#6FA06B', '비서실': '#2A2C31' };
+const VAPID_PUB = 'BFWpKq-URJAGrzrCuXrfhjjF8cUky8wdEtNnLrpywf761FRlLPIgaUTMYrYQAoFqlry-VRkCamo82N4oSkajQII';
+const UI = { tab: (/^#(office|apv|tasks|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '업무', taskFilter: '진행', ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
+const TEAMS = ['콘텐츠기획팀', 'SNS관리팀', '협업팀', '분석팀', '에디터팀', '비서실'];
+const TC = { '콘텐츠기획팀': '#F08C6E', 'SNS관리팀': '#E6B04A', '협업팀': '#5B83C9', '분석팀': '#8A7FC0', '에디터팀': '#6FA06B', '비서실': '#2A2C31' };
 const HAIR = { '지연': '#3A2A24', '수지': '#6B4A38', '성오': '#4A3A30' };
 const KIND = { '협찬 마감': '#D9614A', '촬영': '#7D93B0', '업로드': '#FF6A3D', '콘텐츠': '#93AE8E', '기타': '#B5B5B0' };
 const CATS = ['미싱', '요리', '집·살림', '선물', '콘텐츠 참고', '일', '기타'];
 const RANKS = ['사원', '대리', '과장', '팀장', '실장'];
 const APPS = ['뮤즈', '피클', '부비', '키링'];
 const TEAM_ROLE = {
-  '기획팀': '릴스·콘텐츠 아이디어, 재촬영 시나리오와 대본, 아이디어함 정리, 촬영 계획',
-  '마케팅팀': '이웃 댓글·소통, 캡션과 해시태그, 게시 시간, 팔로워 반응 관리',
-  '영업팀': '협찬·체험단 찾기와 신청, 네이버 메일 확인, 브랜드 제안·콜드메일, 구매평',
-  '전략팀': '성과 분석, 주간 리포트, 잘 된 콘텐츠·경쟁 계정 분석, 다음 방향 제안',
-  '편집팀': '컷 편집 포인트, 자막·썸네일 문구, 블로그 글 정리, 업로드 준비',
+  '콘텐츠기획팀': '릴스·콘텐츠 아이디어, 재촬영 시나리오와 대본, 아이디어함 정리, 촬영 계획',
+  'SNS관리팀': '이웃 댓글·소통, 캡션과 해시태그, 게시 시간, 팔로워 반응 관리',
+  '협업팀': '협찬·체험단 찾기와 신청, 네이버 메일 확인, 브랜드 제안·콜드메일, 구매평',
+  '분석팀': '성과 분석, 주간 리포트, 잘 된 콘텐츠·경쟁 계정 분석, 다음 방향 제안',
+  '에디터팀': '컷 편집 포인트, 자막·썸네일 문구, 블로그 글 정리, 업로드 준비',
   '비서실': '아침 브리핑, 일정·마감 관리, 팀 간 업무 조율, 대표 요청 접수'
 };
 const STAT_STYLE = { '대기': ['#F5F5F3', '#111'], '진행 중': ['#F5F5F3', '#111'], '결재 대기': ['#FFF4CC', '#7A5A00'], '수정 요청': ['#FFE9E0', '#D9481C'], '선택 필요': ['#FFE9E0', '#D9481C'], '승인됨': ['#E6EEFF', '#2A4A9A'], '완료': ['#E8F5EC', '#1F6B43'], '반려': ['#EFEFEF', '#6E6E73'] };
@@ -312,7 +314,7 @@ function refresh() {
     online = true;
     if (r && r.ok) { S = r.data; try { localStorage.setItem(DATA_KEY, JSON.stringify(r.data)); } catch (e) {} outbox.forEach(op => { try { applyOp(op); } catch (e) {} }); render(!LOADED); LOADED = true; }
     else if (r && /접속 키/.test(r.error || '')) { try { localStorage.removeItem('aico_key'); } catch (e) {} showLogin('접속 키가 맞지 않아요. 다시 입력해주세요.'); return; }
-  }).catch(() => { online = false; syncPill(); }).finally(() => scheduleRefresh(LOADED ? 60000 : 3000));
+  }).catch(() => { online = false; syncPill(); }).finally(() => scheduleRefresh(60000));
 }
 
 /* 화면에 바로 반영 (서버 저장 전) */
@@ -421,7 +423,9 @@ let pendingRender = false;
 function typing() { const a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && $('#view').contains(a); }
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !typing()) { pendingRender = false; render(true); } }, 50));
 
-function render(force) {
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { UI.tab = h; closeSheet(); render(true); } });
+function syncBadge() { try { if (!window.google && navigator.setAppBadge) { const n = pendingApprovals().length; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch (e) {} }
+function render(force) { syncBadge();
   if (!force && typing()) { pendingRender = true; return; }
   clipN = 0;
   const v = VIEWS[UI.tab] || VIEWS.office;
@@ -446,11 +450,11 @@ function renderNav() {
 const VIEWS = {};
 
 /* 사무실 */
-const SEATS = { '기획팀': [[8, 56], [32, 56]], '마케팅팀': [[74, 56], [98, 56]], '영업팀': [[20, 88]], '전략팀': [[86, 88]], '편집팀': [[20, 120]], '비서실': [[86, 120]] };
+const SEATS = { '콘텐츠기획팀': [[8, 56], [32, 56]], 'SNS관리팀': [[74, 56], [98, 56]], '협업팀': [[20, 88]], '분석팀': [[86, 88]], '에디터팀': [[20, 120]], '비서실': [[86, 120]] };
 function rankW(r) { return { '실장': 0, '팀장': 1, '과장': 2, '대리': 3, '사원': 4 }[r] ?? 5; }
 VIEWS.office = function () {
   const act = staffActive();
-  let people = '', pins = '', badges = '';
+  let people = '', pins = '', badges = '', signs = '';
   TEAMS.forEach(team => {
     const members = act.filter(s => s['팀'] === team).sort((a, b) => rankW(a['직급']) - rankW(b['직급']) || String(a['직원ID']).localeCompare(String(b['직원ID'])));
     (SEATS[team] || []).forEach((pos, i) => {
@@ -468,10 +472,11 @@ VIEWS.office = function () {
         const pc = { on: ['#E8F5EC', '#1F6B43'], away: ['#FFF4CC', '#7A5A00'], off: ['#F1F1EF', '#6E6E73'] }[pr.color];
         pins += `<span class="pin" style="left:${(x + 18) / 1.3}%;top:${(y - 15) / 1.4}%;background:${pc[0]};color:${pc[1]}">${esc(name)}</span>`;
       }
-      g += `<use href="#desk" x="${x}" y="${y}"/><use href="#mon" x="${x}" y="${y}"/><rect x="${x + 13}" y="${y + 9}" width="8" height="3" fill="${teamColor(team)}"/>`;
+      g += `<use href="#desk" x="${x}" y="${y}"/><use href="#mon" x="${x}" y="${y}"/>`;
       people += g;
     });
     const seats = SEATS[team] || [];
+    if (seats.length) { const xs = seats.map(p => p[0]), cx = (Math.min(...xs) + Math.max(...xs) + 24) / 2, cy = seats[0][1] + 10; signs += `<span class="sign" style="left:${cx / 1.3}%;top:${cy / 1.4}%;border-color:${teamColor(team)};color:${teamColor(team)}">${esc(team)}</span>`; }
     badges += `<button class="chip" data-act="teamTasks" style="display:flex;align-items:center;gap:5px;padding:4px 10px;font-size:12px"><i style="width:8px;height:8px;border-radius:50%;background:${teamColor(team)}"></i>${team} <span class="num muted">${members.length}</span></button>`;
   });
   const pres = act.map(s => presence(s['이름']));
@@ -489,7 +494,7 @@ VIEWS.office = function () {
     <div class="stat tap" data-act="go" data-tab="tasks"><p class="k">오늘 마감</p><p class="v num">${dueToday}</p></div>
   </div>
   ${perfCard()}
-  <div class="scene"><svg viewBox="0 0 130 140" shape-rendering="crispEdges" role="img" aria-label="사무실">${SCENE_BASE}${people}</svg>${pins}</div>
+  <div class="scene"><svg viewBox="0 0 130 140" shape-rendering="crispEdges" role="img" aria-label="사무실">${SCENE_BASE}${people}</svg>${signs}${pins}</div>
   <div class="chips" style="padding-top:10px;padding-bottom:4px">${badges}</div>
   <div class="row pad" style="gap:10px;font-size:11px;color:var(--mu)"><span class="row" style="gap:4px"><i style="width:8px;height:8px;border-radius:50%;background:#7CC69A"></i>근무 중</span><span class="row" style="gap:4px"><i style="width:8px;height:8px;border-radius:50%;background:#F1CF6B"></i>자리 비움·확인 없음</span><span class="row" style="gap:4px"><i style="width:8px;height:8px;border-radius:50%;background:#D5D5D0"></i>출근 전·퇴근</span></div>
   <div class="pad" style="margin-top:14px">
@@ -501,7 +506,7 @@ VIEWS.office = function () {
 };
 
 /* 메신저 */
-const CHANNELS = ['# 전체', '# 기획팀', '# 마케팅팀', '# 영업팀', '# 전략팀', '# 편집팀', '# 비서실', '1:1'];
+const CHANNELS = ['# 전체', '# 콘텐츠기획팀', '# SNS관리팀', '# 협업팀', '# 분석팀', '# 에디터팀', '# 비서실', '1:1'];
 VIEWS.chat = function () {
   const act = staffActive();
   let msgs = (S.messages || []).slice();
@@ -561,9 +566,9 @@ function ideasView(segs) {
   const cards = list.map(i => `<div class="card"><div class="row" style="gap:6px"><span class="tag">${esc(i['출처'] || '기타')}</span>${i['카테고리'] ? `<span class="tag" style="background:#FFF1EC;color:var(--act)">${esc(i['카테고리'])}</span>` : ''}${stTag(i['상태'] || '새로 저장')}<span class="num muted" style="margin-left:auto;font-size:11px">${esc(md(i['저장 일시']))}</span></div>
     ${i['링크'] ? `<a href="${esc(i['링크'])}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:4px;margin-top:8px;font-size:12px;word-break:break-all">${svg('link', 14)}${esc(i['링크'].replace(/^https?:\/\/(www\.)?/, '').slice(0, 48))}</a>` : ''}
     ${i['메모'] ? `<p style="margin:6px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap">${esc(i['메모'])}</p>` : ''}
-    ${i['AI 메모'] ? `<p class="review">기획팀 메모 · ${esc(i['AI 메모'])}</p>` : ''}
+    ${i['AI 메모'] ? `<p class="review">콘텐츠기획팀 메모 · ${esc(i['AI 메모'])}</p>` : ''}
     <div class="row" style="gap:6px;margin-top:10px">${i['연결 업무ID'] ? `<span class="tag">업무 ${esc(i['연결 업무ID'])}</span>` : (i._tmp ? '' : `<button class="btn sm pri" data-act="ideaToTask" data-id="${esc(i['아이디어ID'])}">업무로 넘기기</button>`)}${i._tmp ? '' : `<button class="btn sm" data-act="ideaEdit" data-id="${esc(i['아이디어ID'])}">수정</button>${i['상태'] !== '보관' ? `<button class="btn sm" data-act="ideaArchive" data-id="${esc(i['아이디어ID'])}">보관</button>` : ''}`}</div></div>`).join('');
-  const top = header('업무', '공유한 아이디어는 기획팀이 매일 아침 정리해요');
+  const top = header('업무', '공유한 아이디어는 콘텐츠기획팀이 매일 아침 정리해요');
   const body = segs + `<form class="pad" data-form="idea" style="margin-bottom:14px"><div class="card" style="background:var(--soft);border:0"><input id="ideaUrl" placeholder="릴스·영상 링크 붙여넣기" inputmode="url" autocomplete="off" style="background:#fff"><input id="ideaMemo" placeholder="메모 (왜 저장했는지 한 줄)" autocomplete="off" style="background:#fff;margin-top:8px"><div class="chips" style="padding:10px 0 0">${CATS.map(c => `<button type="button" class="chip" data-act="pickCat" data-c="${c}">${c}</button>`).join('')}</div><button class="btn pri" style="width:100%;margin-top:10px">아이디어 저장</button></div></form>
   <div class="chips">${filters.map(f => `<button class="chip ${UI.ideaFilter === f ? 'on' : ''}" data-act="ideaFilter" data-f="${f}">${f}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">아직 저장한 아이디어가 없어요.<br>인스타에서 공유 → 단축어로도 저장돼요.</div>'}</div>`;
   return { top, body };
@@ -722,8 +727,9 @@ function submitApproval(result) {
 
 /* 성과 */
 const PKEYS = [['팔로워', '팔로워'], ['조회수', '조회'], ['상호작용', '상호작용'], ['프로필 방문', '프로필']];
+function perfName() { const s = staffActive().find(x => x['팀'] === '분석팀'); return s ? s['이름'] : '성오'; }
 function perfReports() {
-  return (S.reports || []).filter(r => r['직원'] === '성오' || /\[팔로워\]|팔로워\s*[:：]/.test(String(r['보고 내용'] || ''))).sort((a, b) => String(b['작성 일시']).localeCompare(String(a['작성 일시'])));
+  return (S.reports || []).filter(r => r['직원'] === perfName() || /\[팔로워\]|팔로워\s*[:：]/.test(String(r['보고 내용'] || ''))).sort((a, b) => String(b['작성 일시']).localeCompare(String(a['작성 일시'])));
 }
 function perfParse(r) {
   const lines = String(r['보고 내용'] || '').split('\n').map(x => x.trim()).filter(Boolean);
@@ -751,7 +757,7 @@ function perfCard() {
   const r = perfReports()[0];
   if (!r || dateOf(r['작성 일시']) !== todayStr()) return '';
   const p = perfParse(r), f = p.m['팔로워'];
-  return `<div class="pad" style="margin-bottom:12px"><div class="card tap" data-act="go" data-tab="perf"><div class="row" style="justify-content:space-between"><p style="margin:0;font-size:12px;font-weight:700">오늘의 성과 <span class="muted" style="font-weight:400">· 성오</span></p>${f ? `<span class="num" style="font-size:13px;font-weight:600">팔로워 ${esc(fmtN(f.num))} <span style="color:${chColor(f.ch)}">${esc(f.ch)}</span></span>` : ''}</div><p style="margin:6px 0 0;font-size:14px;line-height:1.5">${esc(p.concl || '리포트가 올라왔어요')}</p></div></div>`;
+  return `<div class="pad" style="margin-bottom:12px"><div class="card tap" data-act="go" data-tab="perf"><div class="row" style="justify-content:space-between"><p style="margin:0;font-size:12px;font-weight:700">오늘의 성과 <span class="muted" style="font-weight:400">· ${esc(perfName())}</span></p>${f ? `<span class="num" style="font-size:13px;font-weight:600">팔로워 ${esc(fmtN(f.num))} <span style="color:${chColor(f.ch)}">${esc(f.ch)}</span></span>` : ''}</div><p style="margin:6px 0 0;font-size:14px;line-height:1.5">${esc(p.concl || '리포트가 올라왔어요')}</p></div></div>`;
 }
 function profVal(k) { const r = (S.profile || []).find(x => x['항목'] === k); return r ? String(r['값'] || '').trim() : ''; }
 function perfChart(pts) {
@@ -770,8 +776,8 @@ function perfChart(pts) {
 }
 VIEWS.perf = function () {
   const rs = perfReports();
-  const top = header('성과', '전략팀 성오 · 매일 아침 리포트', gearBtn);
-  if (!rs.length) return { top, body: '<div class="empty">아직 성과 리포트가 없어요.<br>성오가 매일 아침 보고 탭에 올리면 여기 보여요.</div>' };
+  const top = header('성과', '분석팀 ' + esc(perfName()) + ' · 매일 아침 리포트', gearBtn);
+  if (!rs.length) return { top, body: '<div class="empty">아직 성과 리포트가 없어요.<br>분석팀이 매일 아침 보고 탭에 올리면 여기 보여요.</div>' };
   const r = rs.find(x => x['보고ID'] === UI.perfSel) || rs[0];
   const p = perfParse(r), f = p.m['팔로워'] || {};
   const byDay = {};
@@ -796,7 +802,7 @@ VIEWS.perf = function () {
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px">${tile('조회수')}${tile('상호작용')}${tile('프로필 방문')}</div>
     <p style="margin:16px 0 0;font-size:13px;font-weight:700">팔로워 추이</p>${perfChart(pts)}
   </div>
-  <div style="margin-top:12px;border-left:3px solid #FF6A3D;background:#FFF8F5;border-radius:0 12px 12px 0;padding:12px 14px"><p style="margin:0;font-size:12px;font-weight:700;color:var(--act)">성오의 결론</p><p style="margin:6px 0 0;font-size:15px;font-weight:700;line-height:1.5">${esc(p.concl || '결론 없음')}</p>${p.detail && p.detail !== p.concl ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--mu)">${esc(p.detail)}</p>` : ''}</div>
+  <div style="margin-top:12px;border-left:3px solid #FF6A3D;background:#FFF8F5;border-radius:0 12px 12px 0;padding:12px 14px"><p style="margin:0;font-size:12px;font-weight:700;color:var(--act)">${esc(perfName())}의 결론</p><p style="margin:6px 0 0;font-size:15px;font-weight:700;line-height:1.5">${esc(p.concl || '결론 없음')}</p>${p.detail && p.detail !== p.concl ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--mu)">${esc(p.detail)}</p>` : ''}</div>
   ${p.sug.length ? `<p class="sec">다음 방향</p>${p.sug.map(x => `<p style="margin:0 0 8px;font-size:14px;line-height:1.6">${linkify(x)}</p>`).join('')}` : ''}
   ${sched ? `<p class="sec">추천 일정 <span class="muted" style="font-weight:400;font-size:12px">눌러서 일정에 넣어요</span></p><div class="list">${sched}</div>` : ''}
   <details style="margin-top:14px"><summary style="font-size:13px;font-weight:700;cursor:pointer">리포트 원문 보기</summary><div style="background:var(--soft);border-radius:12px;padding:12px;margin-top:8px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word">${linkify(r['보고 내용'] || '')}</div></details>
@@ -854,6 +860,17 @@ VIEWS.people = function () {
   const top = header('인사', `재직 ${act.length}명 · ${APPS.map(a => a + ' ' + act.filter(s => s['담당 앱'] === a).length).filter(x => !/ 0$/.test(x)).join(' · ')}`, `<button class="btn pri" data-act="hire">+ 채용</button>`);
   return { top, body: seg + body };
 };
+function personDuties(s, mine) {
+  const name = s['이름'];
+  const regs = (S.recurring || []).filter(r => r['담당 직원'] === name || r['담당 직원'] === '전원');
+  const open = mine.filter(t => !DONE.includes(t['상태']));
+  const reg = regs.map(r => `<div class="li row" style="gap:10px"><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">${esc(r['제목'] || r['업무 종류'])}</p><p class="muted" style="margin:2px 0 0;font-size:12px">${esc(r['주기'] || '')} ${esc(r['요일·시간'] || '')} · ${esc(r['실행 단계'] || '')}</p></div>${truthy(r['사용']) ? '<span class="tag" style="background:#E8F5EC;color:#1F6B43">정기</span>' : '<span class="tag">꺼짐</span>'}</div>`).join('');
+  const op = open.map(t => `<div class="li row tap" data-act="taskDetail" data-k="${esc(t['묶음ID'] || t['업무ID'])}" style="gap:10px"><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">${esc(t['제목'])}</p><p class="muted" style="margin:2px 0 0;font-size:12px">${esc(t['업무ID'])}${t['마감'] ? ' · 마감 ' + esc(md(t['마감'])) : ''}</p></div>${stTag(t['상태'])}</div>`).join('');
+  return `<p class="sec">맡은 업무</p><p class="muted" style="margin:0 0 4px;font-size:12px;line-height:1.5">${esc(s['팀'])} · ${esc(TEAM_ROLE[s['팀']] || '')}</p>
+  <div class="list">${reg || '<p class="muted" style="font-size:12px;margin:6px 0">정기 업무가 없어요.</p>'}</div>
+  <p class="sec">진행 중인 업무 <span class="muted" style="font-weight:400;font-size:12px">${open.length}건</span></p>
+  <div class="list">${op || '<p class="muted" style="font-size:12px;margin:6px 0">지금 진행 중인 업무가 없어요.</p>'}</div>`;
+}
 function openPerson(id) {
   const s = staffAll().find(x => x['직원ID'] === id); if (!s) return;
   const name = s['이름'], p = presence(name);
@@ -878,6 +895,7 @@ function openPerson(id) {
   const mine = (S.tasks || []).filter(t => t['담당 직원'] === name);
   openSheet(`<div class="row" style="gap:12px;margin-top:4px">${av(name, 56)}<div><h2>${esc(name)} <span class="muted" style="font-size:13px;font-weight:500">${esc(s['직급'])} · ${esc(s['팀'])}</span></h2><p class="sub">${esc(s['담당 앱'])} · 입사 ${esc(s['입사일'] || '')}</p></div></div>
   <div class="grid3" style="margin-top:14px"><div class="stat"><p class="k">진행 중</p><p class="v num">${mine.filter(t => !DONE.includes(t['상태'])).length}</p></div><div class="stat"><p class="k">완료</p><p class="v num">${mine.filter(t => t['상태'] === '완료').length}</p></div><div class="stat"><p class="k">상태</p><p style="margin:4px 0 0">${presTag(p)}</p></div></div>
+  ${personDuties(s, mine)}
   <p class="sec">오늘 근무 타임라인 <span class="muted" style="font-weight:400;font-size:12px">${p.first ? p.first + ' 출근' : ''}</span></p><div class="slots">${slots}</div><div class="row num" style="justify-content:space-between;margin-top:4px;font-size:10px;color:var(--mu2)"><span>07</span><span>10</span><span>13</span><span>16</span><span>18</span></div>
   <p class="sec">이번 주 출근</p><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">${week}</div>
   <p class="sec">인사 정보</p>
@@ -887,6 +905,29 @@ function openPerson(id) {
   <div class="btns" style="margin-top:14px"><button class="btn warn" data-act="fire" data-id="${esc(id)}">해고</button><button class="btn pri" data-act="savePerson" data-id="${esc(id)}">저장</button></div>`);
 }
 
+/* 알림 */
+function canPush() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !window.google; }
+function b64ToU8(b) { b = b.replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; const s = atob(b); return Uint8Array.from(s, c => c.charCodeAt(0)); }
+function loadPushInfo() { if (!canPush() || UI.pushLoading) return; UI.pushLoading = true; call('api', [KEY, 'pushInfo', {}, uuid()]).then(r => { UI.pushInfo = r && r.ok ? r.result : null; }).catch(() => {}).finally(() => { UI.pushLoading = false; if (UI.tab === 'settings') render(true); }); }
+function pushBlock() {
+  if (!canPush()) return `<p class="muted" style="font-size:12px;margin:4px 0 0">홈 화면에 추가한 앱에서 켤 수 있어요. 아이폰은 iOS 16.4 이상이 필요해요.</p>`;
+  const perm = Notification.permission;
+  if (perm === 'denied') return `<p class="muted" style="font-size:12px;margin:4px 0 0">알림이 막혀 있어요. 아이폰 설정 › 알림 › 이 앱에서 허용으로 바꿔주세요.</p>`;
+  if (UI.pushInfo === undefined) loadPushInfo();
+  const info = UI.pushInfo, on = perm === 'granted' && info && info.devices > 0;
+  if (!on) return `<button class="btn pri" data-act="pushOn" style="width:100%">알림 켜기</button><p class="muted" style="font-size:12px;margin:6px 0 0">결재 대기, 나를 부른 메시지, 오늘 마감을 아이폰 알림으로 받아요.</p>`;
+  const pr = info.prefs || {};
+  const row = (k, t) => `<label class="li row" style="justify-content:space-between"><span style="font-size:14px">${t}</span><input type="checkbox" data-act="pushPref" data-k="${k}" ${pr[k] !== false ? 'checked' : ''} style="width:22px;height:22px"></label>`;
+  const hours = sel => Array.from({ length: 25 }, (_, h) => `<option value="${h}" ${sel === h ? 'selected' : ''}>${h}시</option>`).join('');
+  return `<div class="list">${row('apv', '결재 대기')}${row('msg', '나를 부른 메시지')}${row('due', '오늘 마감')}
+  <div class="li"><p style="margin:0 0 6px;font-size:14px">조용한 시간 <span class="muted" style="font-size:11px">이 시간엔 알림을 모았다가 끝나면 보내요</span></p><div class="row" style="gap:6px"><select data-act="pushQuiet" data-k="quietFrom" style="flex:1">${hours(pr.quietFrom)}</select><span class="muted">부터</span><select data-act="pushQuiet" data-k="quietTo" style="flex:1">${hours(pr.quietTo)}</select><span class="muted">까지</span></div></div></div>
+  <div class="btns" style="margin-top:10px"><button class="btn" data-act="pushTest">테스트 알림 보내기</button><button class="btn" data-act="pushOn">이 기기 다시 연결</button></div>
+  ${info.ready ? '' : '<p class="muted" style="font-size:12px;margin:6px 0 0">알림 서버 연결 전이에요. 연결되면 바로 와요.</p>'}`;
+}
+function pushPrefSave(patch) {
+  UI.pushInfo = UI.pushInfo || {}; UI.pushInfo.prefs = Object.assign({}, UI.pushInfo.prefs, patch);
+  call('api', [KEY, 'pushPrefs', patch, uuid()]).then(r => { if (!r || !r.ok) toast('저장 실패: ' + (r && r.error || '')); else toast('알림 설정을 저장했어요'); }).catch(() => toast('저장 실패, 다시 해주세요'));
+}
 /* 설정 */
 VIEWS.settings = function () {
   const prof = (S.profile || []).filter(r => r['항목'] !== '계좌');
@@ -899,6 +940,7 @@ VIEWS.settings = function () {
   <form data-form="account"><div class="row" style="gap:6px"><input id="accBank" placeholder="은행" value="${esc(S.account ? S.account.bank : '')}" style="flex:1"><input id="accHolder" placeholder="예금주" value="${esc(S.account ? S.account.holder : '')}" style="flex:1"></div><input id="accNum" placeholder="${S.account ? '바꿀 때만 계좌번호 입력' : '계좌번호'}" inputmode="numeric" style="margin-top:8px" autocomplete="off"><p class="muted" style="font-size:11px;margin:6px 0 0">시트가 아니라 별도 보관함에 저장돼요. 승인한 신청에만 48시간 동안 전달돼요.</p><div class="btns" style="margin-top:8px">${S.account ? '<button type="button" class="btn warn" data-act="accDel">삭제</button>' : ''}<button class="btn pri">계좌 저장</button></div></form>
   <p class="sec">업무 매뉴얼 <span class="muted" style="font-weight:400;font-size:12px">고치면 다음 확인부터 반영돼요</span></p>
   <div class="row" style="flex-wrap:wrap;gap:6px">${(S.manuals || []).map(mn => `<button class="chip" data-act="manual" data-t="${esc(mn['업무 종류'])}">${esc(mn['업무 종류'])}</button>`).join('')}<button class="chip" data-act="manual" data-t="">+ 추가</button></div>
+  <p class="sec">아이폰 알림</p>${pushBlock()}
   <p class="sec">AI 신호</p><div class="list">${sig}</div>
   <p class="sec">연결</p>
   <div class="list"><a class="li row" href="${esc(S.sheetUrl)}" target="_blank" style="text-decoration:none;color:var(--ink)">구글 시트 열기 ↗</a><div class="li"><p style="margin:0;font-size:14px">아이폰 단축어 주소</p><p class="muted" style="margin:4px 0 0;font-size:12px;word-break:break-all">${esc(S.appUrl || '배포 후 표시돼요')}</p><p class="muted" style="margin:4px 0 0;font-size:12px">키 · <span class="num">${esc(KEY)}</span></p></div></div>
@@ -937,6 +979,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.act === 'recToggle') enqueue('toggleRecurring', { id: el.dataset.id, use: el.checked }, el.checked ? '정기 업무를 켰어요' : '정기 업무를 껐어요');
+  if (el.dataset.act === 'pushQuiet') pushPrefSave({ [el.dataset.k]: Number(el.value) });
   if (el.dataset.act === 'sig') enqueue('setSignal', { app: el.dataset.app, value: el.checked, text: '대표가 신호를 켰어요' });
 });
 document.addEventListener('submit', e => {
@@ -969,6 +1012,20 @@ document.addEventListener('submit', e => {
 });
 
 const HANDLERS = {
+  pushOn: async () => {
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { toast('알림이 허용되지 않았어요'); render(true); return; }
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUB) });
+      const r = await call('api', [KEY, 'pushSub', { sub: sub.toJSON(), device: /iPhone/.test(navigator.userAgent) ? 'iPhone' : (/iPad/.test(navigator.userAgent) ? 'iPad' : '기기') }, uuid()]);
+      if (!r || !r.ok) throw new Error(r && r.error || '저장 실패');
+      toast('알림을 켰어요'); UI.pushInfo = undefined; render(true);
+    } catch (e) { toast('알림 켜기 실패: ' + e.message); }
+  },
+  pushTest: () => { toast('테스트 알림을 보냈어요'); call('api', [KEY, 'pushTest', {}, uuid()]).then(r => { if (!r || !r.ok) toast('실패: ' + (r && r.error || '')); }).catch(() => toast('실패, 다시 해주세요')); },
+  pushPref: el => pushPrefSave({ [el.dataset.k]: el.checked }),
   go: el => { UI.tab = el.dataset.tab; UI.chatScroll = true; closeSheet(); render(true); if (UI.tab !== 'chat') $('#view').scrollTop = 0; },
   teamTasks: () => { UI.tab = 'tasks'; UI.taskSeg = '업무'; render(true); },
   chan: el => { UI.chan = el.dataset.c; UI.chatScroll = true; render(true); },
@@ -1014,7 +1071,7 @@ const HANDLERS = {
   itemCmt: el => { const c = $('[data-cmt]', el.closest('.item')); c.classList.toggle('hidden'); if (!c.classList.contains('hidden')) c.focus(); },
   rmRow: el => { const row = el.closest('.sched, .next'); if (!row) return; const nx = row.nextElementSibling; if (nx && nx.classList.contains('reason')) nx.remove(); row.remove(); },
   perfSel: el => { UI.perfSel = el.dataset.id; render(true); $('#view').scrollTop = 0; },
-  perfSched: el => { const rs = perfReports(); const r = rs.find(x => x['보고ID'] === UI.perfSel) || rs[0]; const sc = perfParse(r).sched[Number(el.dataset.i)]; if (!sc) return; enqueue('addEvent', { title: sc.title, date: sc.date, time: sc.time || '', kind: sc.kind, memo: (sc.reason || '') + ' · 성오 리포트 ' + r['보고ID'] }, '일정에 넣었어요'); },
+  perfSched: el => { const rs = perfReports(); const r = rs.find(x => x['보고ID'] === UI.perfSel) || rs[0]; const sc = perfParse(r).sched[Number(el.dataset.i)]; if (!sc) return; enqueue('addEvent', { title: sc.title, date: sc.date, time: sc.time || '', kind: sc.kind, memo: (sc.reason || '') + ' · 성과 리포트 ' + r['보고ID'] }, '일정에 넣었어요'); },
   wholeEdit: el => { const ed = $('#wholeEdit'), v = $('#wholeView'); ed.classList.toggle('hidden'); v.classList.toggle('hidden', !ed.classList.contains('hidden')); el.textContent = ed.classList.contains('hidden') ? '고치기' : '미리보기'; if (ed.classList.contains('hidden')) v.innerHTML = linkify(ed.value); else ed.focus(); },
   wholeCopy: () => { const ed = $('#wholeEdit'); if (ed) copyText(ed.value.trim()); },
   itemCopy: el => { const it = el.closest('.item'); const ed = $('[data-edit]', it); copyText(ed && !ed.classList.contains('hidden') ? ed.value.trim() : $('[data-orig]', it).dataset.orig); },
@@ -1040,8 +1097,8 @@ const HANDLERS = {
   rejectTask: el => { if (!confirm('반려할까요?')) return; enqueue('setTaskStatus', { taskIds: [el.dataset.id], status: '반려' }, '반려했어요'); },
   ideaToTask: el => {
     const i = S.ideas.find(x => x['아이디어ID'] === el.dataset.id); if (!i) return;
-    const plan = staffActive().filter(s => s['팀'] === '기획팀').map(s => s['이름']);
-    taskForm({ targets: plan, title: (i['메모'] || i['출처'] + ' 아이디어').slice(0, 40), content: [i['링크'], i['메모'], i['AI 메모'] ? '기획팀 메모: ' + i['AI 메모'] : ''].filter(Boolean).join('\n') + '\n\n이 아이디어로 재촬영 시나리오를 만들어주세요.', ideaId: i['아이디어ID'], source: '웹앱' });
+    const plan = staffActive().filter(s => s['팀'] === '콘텐츠기획팀').map(s => s['이름']);
+    taskForm({ targets: plan, title: (i['메모'] || i['출처'] + ' 아이디어').slice(0, 40), content: [i['링크'], i['메모'], i['AI 메모'] ? '콘텐츠기획팀 메모: ' + i['AI 메모'] : ''].filter(Boolean).join('\n') + '\n\n이 아이디어로 재촬영 시나리오를 만들어주세요.', ideaId: i['아이디어ID'], source: '웹앱' });
   },
   ideaEdit: el => {
     const i = S.ideas.find(x => x['아이디어ID'] === el.dataset.id); if (!i) return;
