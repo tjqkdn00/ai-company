@@ -41,7 +41,7 @@ a{color:inherit;overflow-wrap:anywhere}
 .card+.card{margin-top:8px}
 .card p{margin:0}
 .tag{display:inline-block;flex-shrink:0;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap;background:var(--soft);color:var(--ink)}
-.t-블로그{background:#EAF3DE;color:#27500A}.t-릴스{background:#FBEAF0;color:#72243E}.t-피드{background:#E6F1FB;color:#0C447C}.t-쇼츠{background:#FAEEDA;color:#633806}
+.t-블로그{background:#EAF3DE;color:#27500A}.t-릴스{background:#FBEAF0;color:#72243E}.t-피드{background:#E6F1FB;color:#0C447C}.t-쇼츠{background:#FAEEDA;color:#633806}.t-구매평{background:#EEEDFE;color:#3C3489}
 .btn{font:inherit;font-size:13px;font-weight:700;height:44px;border-radius:12px;padding:0 14px;border:1px solid #DADAD6;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap;line-height:1.2}
 .btn.pri{background:var(--ink);border-color:var(--ink);color:#fff}
 .btn.ac{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -52,7 +52,15 @@ a{color:inherit;overflow-wrap:anywhere}
 input,textarea,select{font:inherit;font-size:16px;color:var(--ink);border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:10px 12px;width:100%;outline:none}
 textarea{resize:vertical;line-height:1.5}
 input:focus,textarea:focus,select:focus{border-color:#BDBDB8;background:#fff}
-label.f{display:block;margin-top:12px}
+label.f{display:block;margin-top:12px;min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px;line-height:22px}
+.fsec{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;font-weight:700}
+.ph .star{position:absolute;top:4px;right:4px;left:auto;bottom:auto;width:26px;height:26px;border-radius:13px;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:14px;padding:0;cursor:pointer}
+.ph .star.on{background:#FFD43B;color:#111}
+.ph .no{position:absolute;top:4px;left:4px;right:auto;bottom:auto;font-size:10px;font-weight:700;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:1px 5px}
+.ph .bad{outline:2px solid #E24B4A}
+.titlepick{display:block;width:100%;text-align:left;font:inherit;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px;cursor:pointer}
+.titlepick.on{border-color:var(--ink);font-weight:700;background:#F4F9EC}
 label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .box{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.65;white-space:pre-wrap;max-height:260px;overflow-y:auto}
 .note{background:#FFF4CC;color:#5C4300;border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.5;white-space:pre-wrap}
@@ -91,7 +99,11 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 const API = 'https://script.google.com/macros/s/AKfycbxbAxPShilPxDUNTic-ZJnmsfVVnSeW5hjNfOnqSlixuQDTCtaQK30LJqvCMg42w6lXJg/exec';
 const VAPID_PUB = 'BFWpKq-URJAGrzrCuXrfhjjF8cUky8wdEtNnLrpywf761FRlLPIgaUTMYrYQAoFqlry-VRkCamo82N4oSkajQII';
 const DATA_KEY = 'aico_studio_v1';
-const CH = ['블로그', '릴스', '피드', '쇼츠'];
+const CH = ['블로그', '릴스', '피드', '쇼츠', '구매평'];
+const KINDS = ['일반', '협찬·체험단', '큐레이션'];
+const GOALS = ['저장', '방문', '구매', '팔로우'];
+const DRAFT_KEY = 'aico_studio_draft';
+const MAX_PHOTOS = 30;
 const STAGES = ['기획', '초안', '영상 편집', '최종점검', '완료'];
 const STAGE_COLOR = { '기획': '#F08C6E', '초안': '#6FA06B', '영상 편집': '#E24B4A', '최종점검': '#111111', '완료': '#97C459' };
 const $ = s => document.querySelector(s);
@@ -99,11 +111,11 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const uuid = () => (crypto && crypto.randomUUID) ? crypto.randomUUID() : 'op' + Date.now() + Math.random().toString(36).slice(2);
 const KEY = (() => {
   const q = new URLSearchParams(location.search).get('k');
-  if (q) { try { localStorage.setItem('aico_key', q); } catch (e) {} history.replaceState(null, '', location.pathname + location.hash); return q; }
+  if (q) { try { localStorage.setItem('aico_key', q); } catch (e) {} const sp = new URLSearchParams(location.search).get('sp'); history.replaceState(null, '', location.pathname + (sp ? '?sp=' + encodeURIComponent(sp) : '') + location.hash); return q; }
   try { return localStorage.getItem('aico_key') || ''; } catch (e) { return ''; }
 })();
 let S = (() => { try { return JSON.parse(localStorage.getItem(DATA_KEY) || 'null'); } catch (e) { return null; } })() || { items: [], staff: [] };
-const UI = { tab: 'home', ch: '전체', open: null, busy: false };
+const UI = { tab: 'home', ch: '전체', open: null, busy: false, sp: new URLSearchParams(location.search).get('sp') || '' };
 const hashTab = () => { const h = location.hash.slice(1); if (/^c=/.test(h)) { UI.open = h.slice(2); return; } if (['home', 'board', 'review', 'archive'].includes(h)) UI.tab = h; };
 hashTab();
 
@@ -177,10 +189,10 @@ function scene() {
   ${plan ? `<span class="pin" style="left:13%;top:34%">${esc(plan)}</span>` : ''}
   ${draft ? `<span class="pin" style="left:37%;top:37%">${esc(draft)}</span>` : ''}
   ${edit ? '<span class="pin" style="left:82%;top:46%;background:#FFE9E0;color:#B23A12">Claude · 편집 중</span>' : ''}
-  <span class="sign" style="left:13%;top:63%;border-color:#F08C6E;color:#C4553A">기획석</span>
-  <span class="sign" style="left:37%;top:63%;border-color:#6FA06B;color:#3B6D11">글쓰기석</span>
-  <span class="sign" style="left:82%;top:63%;border-color:#E24B4A;color:#B23A12">영상 편집실</span>
-  <span class="sign" style="left:52%;top:91%;border-color:#111;color:#111">벨라 최종점검대${rv ? ' · ' + rv : ''}</span></div>`;
+  <span class="sign" style="left:13%;top:63%;border-color:#F08C6E;color:#C4553A">기획</span>
+  <span class="sign" style="left:37%;top:63%;border-color:#6FA06B;color:#3B6D11">원고편집</span>
+  <span class="sign" style="left:82%;top:63%;border-color:#E24B4A;color:#B23A12">영상편집</span>
+  <span class="sign" style="left:52%;top:91%;border-color:#111;color:#111">검수대${rv ? ' · ' + rv : ''}</span></div>`;
 }
 
 /* 카드 */
@@ -275,7 +287,16 @@ function copyBlock(label, text, key) {
   if (!text) return '';
   return `<p class="sec" style="margin-top:14px">${label}<button class="btn sm" data-act="copy" data-k="${key}" style="margin-left:auto">전체 복사</button></p><div class="box">${esc(text)}</div>`;
 }
+function titleBlock(it) {
+  const cands = String(it['제목 후보'] || '').split('\n').map(s => s.replace(/^\s*(\d+[.)]|[①②③-])\s*/, '').trim()).filter(Boolean);
+  if (!cands.length && !it['확정 제목']) return '';
+  const cur = it['확정 제목'];
+  return `<p class="sec" style="margin-top:14px">제목 ${cur ? '<span class="muted" style="font-weight:400">· 확정</span>' : '<span class="muted" style="font-weight:400">· 하나 골라주세요</span>'}${cur ? '<button class="btn sm" data-act="copy" data-k="확정 제목" style="margin-left:auto">복사</button>' : ''}</p>
+  ${cands.map(t => `<button class="titlepick ${t === cur ? 'on' : ''}" data-act="pickTitle" data-id="${esc(it['콘텐츠ID'])}" data-t="${esc(t)}">${t === cur ? '✓ ' : ''}${esc(t)}</button>`).join('')}
+  ${cur && cands.indexOf(cur) < 0 ? `<div class="box">${esc(cur)}</div>` : ''}`;
+}
 function openItem(id) {
+  if (UI.open !== id) UI.allPh = false;
   const it = byId(id); if (!it) return;
   UI.open = id;
   const ph = photos(it);
@@ -284,15 +305,19 @@ function openItem(id) {
   openSheet(`<div class="row" style="margin-right:44px;flex-wrap:wrap">${chTag(it['채널'])}<span class="muted" style="font-size:12px">${esc(id)} · ${esc(it['담당 직원'] || '담당 없음')}${it['마감'] ? ' · 마감 ' + md(it['마감']) : ''}</span></div>
   <h2>${esc(it['제목'])}</h2>
   <div class="row" style="margin-top:6px"><span class="muted" style="font-size:12px">단계</span>${stageSel}${Number(it['수정 횟수']) ? `<span class="muted" style="font-size:12px">수정 요청 ${it['수정 횟수']}회</span>` : ''}</div>
-  ${it['요청 메모'] ? `<p class="sec" style="margin-top:14px">벨라가 적은 요청</p><div class="box" style="max-height:none">${esc(it['요청 메모'])}</div>` : ''}
+  ${it['글 유형'] && it['글 유형'] !== '일반' || it['목적'] ? `<div class="row" style="margin-top:8px;flex-wrap:wrap">${it['글 유형'] && it['글 유형'] !== '일반' ? `<span class="tag" style="background:#FFF4CC;color:#5C4300">${esc(it['글 유형'])}</span>` : ''}${it['목적'] ? `<span class="tag" style="background:var(--soft)">목적 · ${esc(it['목적'])}</span>` : ''}${it['연결 협찬ID'] ? `<span class="tag" style="background:var(--soft)">${esc(it['연결 협찬ID'])}</span>` : ''}</div>` : ''}
+  ${it['요청서'] ? `<p class="sec" style="margin-top:14px">요청서</p><div class="box" style="max-height:none">${esc(it['요청서'])}</div>` : ''}
   ${it['직원 메모'] ? `<p class="sec" style="margin-top:14px">직원 메모</p><div class="note">${esc(it['직원 메모'])}</div>` : ''}
   <p class="sec" style="margin-top:14px">사진 <span class="muted" style="font-weight:400">${ph.length}장</span>${it['사진 폴더'] ? `<a class="btn sm" href="${esc(it['사진 폴더'])}" target="_blank" rel="noopener" style="margin-left:auto;display:inline-flex;align-items:center;text-decoration:none">드라이브 열기</a>` : ''}</p>
-  ${ph.length ? `<div class="ph">${ph.slice(0, 9).map(p => `<a href="https://drive.google.com/file/d/${esc(p.id)}/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${esc(p.id)}&sz=w300" alt="" loading="lazy" onerror="this.remove()">${p.note ? `<span>${esc(p.note)}</span>` : ''}</a>`).join('')}</div>` : ''}
+  ${ph.length ? `<div class="ph">${ph.slice(0, UI.allPh ? 99 : 9).map((p, i) => `<a href="https://drive.google.com/file/d/${esc(p.id)}/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${esc(p.id)}&sz=w300" alt="" loading="lazy" onerror="this.remove()"><b class="no">${p.no || i + 1}</b><button class="star ${p.star ? 'on' : ''}" data-act="starSaved" data-id="${esc(id)}" data-f="${esc(p.id)}" aria-label="대표 컷">★</button>${p.note ? `<span>${esc(p.note)}</span>` : ''}</a>`).join('')}</div>${ph.length > 9 && !UI.allPh ? `<button class="btn sm" data-act="allPh" data-id="${esc(id)}" style="margin-top:6px">사진 ${ph.length - 9}장 더 보기</button>` : ''}` : ''}
   <label class="btn sm" style="display:inline-flex;align-items:center;margin-top:8px">+ 사진 더 올리기<input type="file" accept="image/*" multiple data-act="morePhotos" data-id="${esc(id)}" style="display:none"></label>
   <div id="upProg"></div>
-  ${copyBlock(it['채널'] === '블로그' ? '블로그 본문' : '본문·대본', it['본문'], '본문')}
+  ${titleBlock(it)}
+  ${copyBlock(it['채널'] === '블로그' ? '블로그 본문' : it['채널'] === '구매평' ? '구매평' : '본문·대본', it['본문'], '본문')}
   ${copyBlock('캡션', it['캡션'], '캡션')}
   ${copyBlock('해시태그', it['해시태그'], '해시태그')}
+  ${copyBlock('태그', it['태그'], '태그')}
+  ${copyBlock('영상 설명 (장면·자막·길이)', it['영상 설명'], '영상 설명')}
   ${it['영상 링크'] ? `<p class="sec" style="margin-top:14px">영상</p><a class="btn" href="${esc(it['영상 링크'])}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">영상 최종본 열기</a>` : ''}
   ${!it['본문'] && !it['캡션'] && !it['영상 링크'] ? '<p class="muted" style="font-size:13px;margin-top:14px">아직 직원이 결과물을 올리지 않았어요.</p>' : ''}
   ${it['수정 요청'] ? `<p class="sec" style="margin-top:14px">수정 요청 기록</p><div class="box" style="font-size:12px">${esc(it['수정 요청'])}</div>` : ''}
@@ -304,27 +329,92 @@ function openItem(id) {
   <input id="upLink" placeholder="게시물 링크 (선택)">
   <div class="btns" style="margin-top:8px"><button class="btn ac" data-act="done" data-id="${esc(id)}">업로드 완료 표시</button></div>`}`);
 }
-function newForm() {
-  const staff = S.staff || [];
-  UI.form = { ch: '블로그', files: [] };
-  const opts = ch => { const def = defaultWho(ch); return `<option value="">자동 (${esc(def || '없음')})</option>` + staff.map(s => `<option value="${esc(s['이름'])}">${esc(s['이름'])} · ${esc(s['팀'])}</option>`).join(''); };
-  openSheet(`<h2>새 콘텐츠</h2><p class="muted" style="font-size:12px;margin:0">담당 직원에게 업무로 바로 전달돼요.</p>
-  <label class="f"><span>채널</span></label><div class="row" style="flex-wrap:wrap" id="chPick">${CH.map(c => `<button class="chip ${c === '블로그' ? 'on' : ''}" data-act="pickCh" data-c="${c}">${c}</button>`).join('')}</div>
-  <label class="f"><span>주제 한 줄</span><input id="fTitle" placeholder="예) 쿠팡 체험단 · 접이식 수납함 후기"></label>
-  <label class="f"><span>꼭 넣을 것 (제품명, 링크, 체험단 조건, 하고 싶은 말)</span><textarea id="fMemo" rows="4" placeholder="메모하듯 적어도 돼요"></textarea></label>
-  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
-    <label class="f"><span>마감 (선택)</span><input id="fDue" type="date"></label>
-    <label class="f"><span>담당</span><select id="fWho">${opts('블로그')}</select></label></div>
-  <label class="f"><span>사진 (선택 · 자동으로 줄여서 올려요)</span></label>
-  <label class="btn" style="display:flex;align-items:center;justify-content:center">사진 고르기<input type="file" accept="image/*" multiple data-act="pickPhotos" style="display:none"></label>
-  <div id="fPhotos" class="ph" style="margin-top:8px"></div>
-  <p class="muted" style="font-size:11px;margin:8px 0 0">영상 원본은 용량이 커서 드라이브 앱으로 콘텐츠 폴더에 넣어주세요.</p>
-  <div class="btns" style="margin-top:16px"><button class="btn pri" data-act="submitNew">등록하기</button></div><div id="upProg"></div>`);
+function emptyForm() { return { ch: '블로그', kind: '일반', goal: '', files: [], v: {}, sponsorId: '' }; }
+function saveDraft() { if (!UI.form) return; const v = Object.assign({}, UI.form.v); document.querySelectorAll('#sheet [data-fk]').forEach(el => { v[el.dataset.fk] = el.value; }); UI.form.v = v; try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ch: UI.form.ch, kind: UI.form.kind, goal: UI.form.goal, v, sponsorId: UI.form.sponsorId, at: Date.now() })); } catch (e) {} }
+function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return d && Date.now() - d.at < 14 * 864e5 ? d : null; } catch (e) { return null; } }
+function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+const isVideo = ch => ch === '릴스' || ch === '쇼츠';
+const fv = k => esc((UI.form.v || {})[k] || '');
+const fIn = (k, label, ph, opt) => `<label class="f"><span>${label}</span><input data-fk="${k}" placeholder="${esc(ph || '')}" value="${fv(k)}"${opt || ''}></label>`;
+const fTa = (k, label, ph, rows) => `<label class="f"><span>${label}</span><textarea data-fk="${k}" rows="${rows || 2}" placeholder="${esc(ph || '')}">${fv(k)}</textarea></label>`;
+const chipRow = (act, list, cur) => `<div class="row" style="flex-wrap:wrap;gap:6px">${list.map(c => `<button class="chip ${c === cur ? 'on' : ''}" data-act="${act}" data-c="${c}">${c}</button>`).join('')}</div>`;
+function sponsorToForm(sp) {
+  const v = {};
+  v.title = [sp['브랜드'], sp['제품']].filter(Boolean).join(' ') + ' 협찬 후기';
+  v.product = [sp['브랜드'], sp['제품']].filter(Boolean).join(' ') + (sp['금액·제공'] ? ' · ' + sp['금액·제공'] : '');
+  v.disclose = sp['표기 문구'] || ''; v.keywords = sp['필수 키워드'] || ''; v.guide = sp['가이드 링크'] || ''; v.due = /^\d{4}-\d{2}-\d{2}/.test(String(sp['업로드 마감'])) ? String(sp['업로드 마감']).slice(0, 10) : '';
+  const ch = CH.find(c => String(sp['채널'] || '').indexOf(c) >= 0) || '블로그';
+  return { ch, kind: '협찬·체험단', goal: '', files: [], v, sponsorId: sp['협찬ID'] };
 }
-function defaultWho(ch) { const team = (ch === '블로그' || ch === '피드') ? '에디터팀' : '콘텐츠기획팀'; const s = (S.staff || []).find(x => x['팀'] === team); return s ? s['이름'] : ''; }
+function newForm(fresh) {
+  if (fresh || !UI.form) {
+    const d = !fresh && loadDraft();
+    UI.form = d ? Object.assign(emptyForm(), d, { files: [] }) : emptyForm();
+    UI.form.restored = !!d && Object.values(d.v || {}).some(Boolean);
+  }
+  drawForm();
+}
+function drawForm() {
+  const F = UI.form, staff = S.staff || [];
+  const def = defaultWho(F.ch);
+  const opts = `<option value="">자동 (${esc(def || '없음')})</option>` + staff.map(s => `<option value="${esc(s['이름'])}" ${F.v.who === s['이름'] ? 'selected' : ''}>${esc(s['이름'])} · ${esc(s['팀'])}</option>`).join('');
+  const sp = F.kind === '협찬·체험단';
+  openSheet(`<h2>새 콘텐츠</h2><p class="muted" style="font-size:12px;margin:0">적는 내용은 자동 저장돼요. 담당 직원에게 업무로 바로 전달돼요.</p>
+  ${F.restored ? `<div class="note" style="margin-top:10px">쓰던 내용을 불러왔어요. <button class="btn sm" data-act="resetForm" style="margin-left:6px">새로 쓰기</button></div>` : ''}
+  ${F.sponsorId ? `<div class="note" style="margin-top:10px">협찬 ${esc(F.sponsorId)} 정보로 채웠어요.</div>` : ''}
+  <label class="f"><span>채널</span></label>${chipRow('pickCh', CH, F.ch)}
+  <label class="f"><span>글 유형</span></label>${chipRow('pickKind', KINDS, F.kind)}
+  <label class="f"><span>목적 (선택)</span></label>${chipRow('pickGoal', GOALS, F.goal)}
+  ${fIn('title', '주제 한 줄', '예) 쿠팡 체험단 · 접이식 수납함 후기')}
+  ${sp ? `<p class="fsec">협찬 조건</p>${fIn('disclose', '표기 문구', '예) 본 포스팅은 업체로부터 제품을 제공받아 작성했어요')}${fIn('keywords', '필수 키워드', '쉼표로 구분')}${fIn('guide', '가이드 링크', 'https://', ' inputmode="url"')}` : ''}
+  <p class="fsec">내용</p>
+  ${fTa('why', '계기 (왜 샀는지·왜 갔는지)', '예) 아기 장난감이 거실에 넘쳐서')}
+  ${fIn('who', '누구에게 좋은지', '예) 좁은 집 신혼부부, 아기 있는 집')}
+  ${fTa('product', '제품·가게 정보', '이름, 가격, 산 곳 / 가게면 주소, 영업시간')}
+  ${fIn('tip', '단점 or 꿀팁 한 줄 (필수 · 없으면 "없음")', '예) 뚜껑이 좀 뻑뻑해요')}
+  ${fTa('detail', '사진에 안 보이는 디테일', '냄새, 촉감, 소리, 기다린 시간 같은 것')}
+  ${fIn('mood', '원하는 분위기 (선택)', '예) 담백하게, 수다 떨듯이')}
+  ${fTa('must', '꼭 넣을 것', '제품명, 가격, 산 곳, 단점, 하고 싶은 말', 3)}
+  ${isVideo(F.ch) ? `<p class="fsec">영상 주문서</p>
+  ${fTa('vShot', '찍은 영상 설명', '예) 언박싱 3컷, 사용 장면 2컷, 아기 반응 1컷')}
+  <label class="f"><span>길이</span></label>${chipRow('pickLen', ['15초', '30초', '60초'], F.v.vLen || '')}
+  ${fIn('vMood', '편집 분위기', '예) 빠른 컷, 귀여운 효과음')}
+  ${fIn('vRef', '레퍼런스 링크 (선택)', 'https://', ' inputmode="url"')}
+  ${fTa('vNarr', '자막 / 나레이션', '예) 내 말투 자막만, 나레이션 없이')}
+  ${fIn('vHigh', '하이라이트 장면', '예) 아기가 상자에서 장난감 꺼내는 장면')}
+  ${fIn('vSub', '꼭 넣을 자막', '')}
+  ${fIn('vBgm', 'BGM 방향', '예) 잔잔한 어쿠스틱')}` : ''}
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+    <label class="f"><span>업로드 예정일</span><input data-fk="due" type="date" value="${fv('due')}"></label>
+    <label class="f"><span>담당</span><select data-fk="who">${opts}</select></label></div>
+  <p class="fsec">사진 <span class="muted" style="font-weight:400">${F.files.length}/${MAX_PHOTOS}장 · 고른 순서대로 번호 · ★ 대표 컷</span></p>
+  <label class="btn" style="display:flex;align-items:center;justify-content:center;margin-top:8px">사진 고르기<input type="file" accept="image/*" multiple data-act="pickPhotos" style="display:none"></label>
+  <div id="fPhotos" class="ph" style="margin-top:8px"></div>
+  ${isVideo(F.ch) ? '<p class="muted" style="font-size:12px;margin:8px 0 0">영상 원본은 등록 후 나오는 드라이브 폴더에 드라이브 앱으로 넣어주세요.</p>' : ''}
+  <div class="btns" style="margin-top:16px"><button class="btn pri" data-act="submitNew">등록하기</button></div><div id="upProg"></div>`);
+  drawPicked();
+}
+function defaultWho(ch) { const team = (ch === '블로그' || ch === '피드' || ch === '구매평') ? '에디터팀' : '콘텐츠기획팀'; const s = (S.staff || []).find(x => x['팀'] === team); return s ? s['이름'] : ''; }
 function drawPicked() {
   const box = $('#fPhotos'); if (!box) return;
-  box.innerHTML = UI.form.files.map((f, i) => `<div><img src="${f.url}" alt=""><span><input data-act="pnote" data-i="${i}" placeholder="설명" value="${esc(f.note || '')}" style="font-size:10px;padding:0;border:0;background:none"></span></div>`).join('');
+  box.innerHTML = UI.form.files.map((f, i) => `<div class="${f.fail ? 'bad' : ''}"><img src="${f.url}" alt=""><b class="no">${i + 1}</b><button class="star ${f.star ? 'on' : ''}" data-act="starPick" data-i="${i}" aria-label="대표 컷">★</button><span><input data-act="pnote" data-i="${i}" placeholder="설명" value="${esc(f.note || '')}" style="font-size:10px;padding:0;border:0;background:none"></span></div>`).join('');
+}
+function buildBrief(F) {
+  const v = F.v, L = [];
+  const add = (k, label) => { if (v[k] && String(v[k]).trim()) L.push('■ ' + label + ': ' + String(v[k]).trim()); };
+  if (F.kind === '협찬·체험단') { add('disclose', '표기 문구'); add('keywords', '필수 키워드'); add('guide', '가이드 링크'); }
+  add('why', '계기'); add('who', '대상'); add('product', '제품·가게 정보'); add('tip', '단점·꿀팁'); add('detail', '사진에 안 보이는 디테일'); add('mood', '원하는 분위기'); add('must', '꼭 넣을 것');
+  if (isVideo(F.ch)) { const V = []; const a2 = (k, l) => { if (v[k]) V.push('- ' + l + ': ' + v[k]); }; a2('vShot', '찍은 영상'); a2('vLen', '길이'); a2('vMood', '편집 분위기'); a2('vRef', '레퍼런스'); a2('vNarr', '자막/나레이션'); a2('vHigh', '하이라이트'); a2('vSub', '꼭 넣을 자막'); a2('vBgm', 'BGM'); if (V.length) L.push('■ 영상 주문서\n' + V.join('\n')); }
+  const st = F.files.map((f, i) => f.star ? i + 1 : 0).filter(Boolean); if (st.length) L.push('■ 대표 컷: ' + st.map(n => n + '번').join(', '));
+  return L.join('\n');
+}
+function showDone(r) {
+  openSheet(`<div style="text-align:center;padding:10px 0 4px"><div style="font-size:40px">✅</div><h2 style="margin-top:6px">등록됐어요</h2>
+  <p style="font-size:15px;font-weight:700;margin:4px 0">${esc(r.id)}</p>
+  <p class="muted" style="font-size:13px;margin:0">${esc(r.assignee || '담당 없음')}에게 전달했어요${r.photos ? ' · 사진 ' + r.photos + '장' : ''}${r.failed ? ` · <b style="color:var(--act)">실패 ${r.failed}장</b>` : ''}</p></div>
+  ${r.failed ? `<div class="btns" style="margin-top:12px"><button class="btn ac" data-act="retryFail" data-id="${esc(r.id)}">실패한 ${r.failed}장만 다시 올리기</button></div><div id="upProg"></div>` : ''}
+  ${r.folder ? `<p class="sec" style="margin-top:16px">영상 원본 넣을 곳</p><p class="muted" style="font-size:12px;margin:0 0 8px">드라이브 앱에서 이 폴더를 열고 영상을 올려주세요.</p><a class="btn" href="${esc(r.folder)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">드라이브 폴더 열기</a>` : ''}
+  <div class="btns" style="margin-top:14px"><button class="btn" data-act="open" data-id="${esc(r.id)}">콘텐츠 보기</button><button class="btn pri" data-act="close">닫기</button></div>`);
 }
 
 /* 사진: 줄여서 올리기 */
@@ -352,13 +442,14 @@ async function uploadPhotos(id, files) {
       const { f, i } = queue.shift();
       try {
         const data = await shrink(f.file || f);
-        const r = await call('studioPhoto', { id, name: ((f.file || f).name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', data, note: f.note || '' });
+        const r = await call('studioPhoto', { id, name: String(f.no || i + 1).padStart(2, '0') + '_' + ((f.file || f).name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', data, note: f.note || '', no: f.no || 0, star: !!f.star });
         if (!r || !r.ok) throw new Error(r && r.error);
-      } catch (e) { fail++; }
+        f.fail = false;
+      } catch (e) { fail++; f.fail = true; }
       done++; show();
     }
   };
-  await Promise.all([worker(), worker()]);
+  await Promise.all([worker(), worker(), worker()]);
   if (prog) prog.innerHTML = fail ? `<p style="font-size:12px;color:var(--act);margin:10px 0 0">${fail}장은 실패했어요. 다시 올려주세요.</p>` : '';
   return files.length - fail;
 }
@@ -384,23 +475,38 @@ const H = {
   ch: el => { UI.ch = el.dataset.c; render(); },
   open: el => openItem(el.dataset.id),
   close: () => closeSheet(),
-  new: () => newForm(),
+  new: () => newForm(false),
   settings: () => openSettings(),
-  pickCh: el => { UI.form.ch = el.dataset.c; document.querySelectorAll('#chPick .chip').forEach(b => b.classList.toggle('on', b === el)); const sel = $('#fWho'); if (sel) sel.options[0].textContent = '자동 (' + (defaultWho(el.dataset.c) || '없음') + ')'; },
+  pickCh: el => { saveDraft(); UI.form.ch = el.dataset.c; saveDraft(); drawForm(); },
+  pickKind: el => { saveDraft(); UI.form.kind = el.dataset.c; saveDraft(); drawForm(); },
+  pickGoal: el => { saveDraft(); UI.form.goal = UI.form.goal === el.dataset.c ? '' : el.dataset.c; saveDraft(); drawForm(); },
+  pickLen: el => { saveDraft(); UI.form.v.vLen = UI.form.v.vLen === el.dataset.c ? '' : el.dataset.c; saveDraft(); drawForm(); },
+  resetForm: () => { clearDraft(); UI.form = emptyForm(); drawForm(); },
+  starPick: el => { const f = UI.form.files[Number(el.dataset.i)]; f.star = !f.star; drawPicked(); },
+  starSaved: async (el, e) => { e.preventDefault(); e.stopPropagation(); el.classList.toggle('on'); try { await act('studioStar', { id: el.dataset.id, fileId: el.dataset.f }); openItem(el.dataset.id); } catch (er) {} },
+  allPh: el => { UI.allPh = true; openItem(el.dataset.id); },
+  pickTitle: async el => { try { await act('studioUpdate', { id: el.dataset.id, fields: { '확정 제목': el.dataset.t } }, '제목을 정했어요'); openItem(el.dataset.id); } catch (e) {} },
+  retryFail: async el => { if (UI.busy) return; UI.busy = true; el.textContent = '다시 올리는 중…'; const left = (UI.lastFiles || []).filter(f => f.fail); const n = await uploadPhotos(el.dataset.id, left); UI.busy = false; const still = left.length - n; toast(still ? still + '장은 또 실패했어요' : '모두 올렸어요'); if (!still) { el.closest('.btns').remove(); await refresh(); } else el.textContent = `실패한 ${still}장만 다시 올리기`; },
   copy: el => { const it = byId(UI.open); const t = it && it[el.dataset.k]; if (!t) return; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('복사했어요')).catch(() => { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('복사했어요'); }); },
   request: async el => { const t = ($('#reqText') || {}).value || ''; if (!t.trim()) { toast('수정할 내용을 적어주세요'); return; } if (UI.busy) return; UI.busy = true; el.textContent = '보내는 중…'; try { await act('studioRequest', { id: el.dataset.id, text: t.trim() }, '수정 요청을 보냈어요'); closeSheet(); } catch (e) {} UI.busy = false; },
   done: async el => { if (UI.busy) return; UI.busy = true; el.textContent = '저장 중…'; try { await act('studioDone', { id: el.dataset.id, link: ($('#upLink') || {}).value || '' }, '업로드 완료! 보관함으로 옮겼어요'); closeSheet(); } catch (e) {} UI.busy = false; },
   submitNew: async el => {
-    const title = $('#fTitle').value.trim(); if (!title) { toast('주제를 적어주세요'); return; }
+    saveDraft();
+    const F = UI.form, v = F.v;
+    const title = (v.title || '').trim(); if (!title) { toast('주제를 적어주세요'); return; }
+    if (!(v.tip || '').trim()) { toast('단점 or 꿀팁 한 줄을 적어주세요 (없으면 "없음")'); return; }
     if (UI.busy) return; UI.busy = true; el.textContent = '등록 중…';
     try {
-      const r = await call('studioAdd', { channel: UI.form.ch, title, memo: $('#fMemo').value.trim(), due: $('#fDue').value, assignee: $('#fWho').value });
+      const r = await call('studioAdd', { channel: F.ch, kind: F.kind, goal: F.goal, title, brief: buildBrief(F), due: v.due || '', assignee: v.who || '', sponsorId: F.sponsorId || '', makeFolder: isVideo(F.ch) });
       if (!r || !r.ok) throw new Error(r && r.error || '실패');
-      const id = r.result.id;
+      const res = r.result;
+      clearDraft();
+      F.files.forEach((f, i) => { f.no = i + 1; });
       el.textContent = '사진 올리는 중…';
-      const n = await uploadPhotos(id, UI.form.files);
-      toast(`등록했어요 · ${r.result.assignee || '담당 없음'}에게 전달${n ? ' · 사진 ' + n + '장' : ''}`);
-      await refresh(); closeSheet(); UI.tab = 'board'; render();
+      const n = await uploadPhotos(res.id, F.files);
+      UI.lastFiles = F.files; UI.form = null; UI.sp = '';
+      await refresh();
+      showDone({ id: res.id, assignee: res.assignee, folder: res.folder, photos: n, failed: F.files.length - n });
     } catch (e) { toast('등록 실패: ' + e.message); el.textContent = '등록하기'; }
     UI.busy = false;
   },
@@ -428,16 +534,18 @@ document.addEventListener('click', e => {
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.act === 'stage') { try { await act('studioUpdate', { id: el.dataset.id, fields: { '단계': el.value } }, '단계를 바꿨어요'); openItem(el.dataset.id); } catch (er) {} }
-  if (el.dataset.act === 'pickPhotos') { [...el.files].forEach(f => UI.form.files.push({ file: f, url: URL.createObjectURL(f), note: '' })); el.value = ''; drawPicked(); }
-  if (el.dataset.act === 'morePhotos') { const files = [...el.files].map(f => ({ file: f, note: '' })); el.value = ''; const n = await uploadPhotos(el.dataset.id, files); if (n) { toast('사진 ' + n + '장 올렸어요'); await refresh(); openItem(el.dataset.id); } }
+  if (el.dataset.act === 'pickPhotos') { const room = MAX_PHOTOS - UI.form.files.length; const fs = [...el.files]; fs.slice(0, room).forEach(f => UI.form.files.push({ file: f, url: URL.createObjectURL(f), note: '' })); el.value = ''; if (fs.length > room) toast('사진은 ' + MAX_PHOTOS + '장까지예요. ' + (fs.length - Math.max(room, 0)) + '장은 빠졌어요'); saveDraft(); drawForm(); }
+  if (el.dataset.fk) saveDraft();
+  if (el.dataset.act === 'morePhotos') { const base = photos(byId(el.dataset.id) || {}).length; const files = [...el.files].slice(0, MAX_PHOTOS).map((f, i) => ({ file: f, note: '', no: base + i + 1 })); el.value = ''; const n = await uploadPhotos(el.dataset.id, files); if (n) { toast('사진 ' + n + '장 올렸어요'); await refresh(); openItem(el.dataset.id); } }
 });
-document.addEventListener('input', e => { const el = e.target; if (el.dataset.act === 'pnote' && UI.form) UI.form.files[Number(el.dataset.i)].note = el.value; });
+let draftT;
+document.addEventListener('input', e => { const el = e.target; if (el.dataset.act === 'pnote' && UI.form) UI.form.files[Number(el.dataset.i)].note = el.value; if (el.dataset.fk) { clearTimeout(draftT); draftT = setTimeout(saveDraft, 400); } });
 window.addEventListener('hashchange', () => { hashTab(); render(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 
 /* 시작 */
 render();
-refresh();
+refresh().then(() => { if (UI.sp) { const sp = (S.sponsors || []).find(x => x['협찬ID'] === UI.sp); if (sp) { UI.form = sponsorToForm(sp); drawForm(); saveDraft(); } else toast('협찬 ' + UI.sp + '을 찾지 못했어요'); UI.sp = ''; history.replaceState(null, '', location.pathname + location.hash); } });
 setInterval(() => { if (document.visibilityState === 'visible' && $('#sheetWrap').classList.contains('hidden')) refresh(); }, 60000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>

@@ -129,10 +129,13 @@ const SCENE_BASE = "\n<defs>\n<pattern id=\"fl\" width=\"20\" height=\"20\" patt
 /* ───────── 기본 ───────── */
 let S = BOOT;
 const VAPID_PUB = 'BFWpKq-URJAGrzrCuXrfhjjF8cUky8wdEtNnLrpywf761FRlLPIgaUTMYrYQAoFqlry-VRkCamo82N4oSkajQII';
-const UI = { tab: (/^#(office|apv|tasks|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '업무', taskFilter: '진행', ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
+const UI = { tab: (/^#(office|apv|tasks|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '업무', taskFilter: '진행', teamF: '전체', spFilter: '진행 중', spOpen: null, ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
 const TEAMS = ['콘텐츠기획팀', 'SNS관리팀', '협업팀', '분석팀', '에디터팀', '비서실'];
 const TC = { '콘텐츠기획팀': '#F08C6E', 'SNS관리팀': '#E6B04A', '협업팀': '#5B83C9', '분석팀': '#8A7FC0', '에디터팀': '#6FA06B', '비서실': '#2A2C31' };
 const HAIR = { '지연': '#3A2A24', '수지': '#6B4A38', '성오': '#4A3A30' };
+const STUDIO_PAGE = 'https://tjqkdn00.github.io/ai-company/studio.html';
+const SP_STAGES = ['정리 대기', '제안받음', '진행 확정', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료', '취소'];
+const SP_FIELDS = ['브랜드', '제품', '채널', '금액·제공', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '메모'];
 const KIND = { '협찬 마감': '#D9614A', '촬영': '#7D93B0', '업로드': '#FF6A3D', '콘텐츠': '#93AE8E', '기타': '#B5B5B0' };
 const CATS = ['미싱', '요리', '집·살림', '선물', '콘텐츠 참고', '일', '기타'];
 const RANKS = ['사원', '대리', '과장', '팀장', '실장'];
@@ -369,6 +372,8 @@ function applyOp(op) {
       break;
     case 'addEvent': S.events.push({ '일정ID': tmpId(op), '날짜': p.date, '시간': p.time || '', '종류': p.kind || '기타', '제목': p.title, '메모': p.memo || '', '등록자': '벨라', _tmp: 1 }); break;
     case 'updateEvent': { const e = S.events.find(x => x['일정ID'] === p.id); if (e) Object.assign(e, p.fields); break; }
+    case 'sponsorDrop': (S.sponsors = S.sponsors || []).push({ '협찬ID': tmpId(op), '등록 일시': now, '원문': p.text, '단계': '정리 대기', _tmp: 1 }); break;
+    case 'sponsorUpdate': { const s = (S.sponsors || []).find(x => x['협찬ID'] === p.id); if (s) Object.assign(s, p.fields); break; }
     case 'deleteEvent': S.events = S.events.filter(x => x['일정ID'] !== p.id); break;
     case 'addIdea': S.ideas.push({ '아이디어ID': tmpId(op), '저장 일시': now, '저장 경로': '웹앱', '출처': srcOf(p.url), '링크': p.url || '', '메모': p.memo || '', '카테고리': p.category || '', '상태': '새로 저장', 'AI 메모': '', _tmp: 1 }); break;
     case 'updateIdea': { const i = S.ideas.find(x => x['아이디어ID'] === p.id); if (i) Object.assign(i, p.fields); break; }
@@ -556,12 +561,14 @@ VIEWS.chat = function () {
 
 /* 업무 */
 VIEWS.tasks = function () {
-  const segs = `<div class="chips">${['업무', '아이디어', '정기'].map(s => `<button class="chip ${UI.taskSeg === s ? 'on' : ''}" data-act="taskSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
+  const segs = `<div class="chips">${['업무', '아이디어', '협찬', '정기'].map(s => `<button class="chip ${UI.taskSeg === s ? 'on' : ''}" data-act="taskSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
   if (UI.taskSeg === '아이디어') return ideasView(segs);
   if (UI.taskSeg === '정기') return recurringView(segs);
+  if (UI.taskSeg === '협찬') return sponsorView(segs);
   const F = { '진행': g => !g.tasks.every(t => DONE.includes(t['상태'])), '결재 대기': g => ['결재 대기', '선택 필요'].includes(gStatus(g)), '마감 임박': g => g.due && !g.tasks.every(t => DONE.includes(t['상태'])) && dateOf(g.due) <= addDays(todayStr(), 2), '완료': g => g.tasks.every(t => DONE.includes(t['상태'])) };
   const all = groups();
-  const list = all.filter(F[UI.taskFilter] || F['진행']);
+  const teamsHave = [...new Set(all.map(g => g.tasks[0]['팀']).filter(Boolean))].sort((x, y) => (TEAMS.indexOf(x) + 99) % 99 - (TEAMS.indexOf(y) + 99) % 99);
+  const list = all.filter(F[UI.taskFilter] || F['진행']).filter(g => UI.teamF === '전체' || g.tasks[0]['팀'] === UI.teamF);
   const cards = list.map(g => {
     const st = gStatus(g), t0 = g.tasks[0];
     const members = g.tasks.map(t => t['담당 직원']).join(' · ');
@@ -571,7 +578,7 @@ VIEWS.tasks = function () {
     return `<div class="card tap" data-act="taskDetail" data-k="${esc(g.key)}"><div class="row" style="gap:6px">${stTag(st)}${teamTag(t0['팀'])}<span class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(members)}</span><span class="num" style="margin-left:auto;font-size:12px;font-weight:600;color:${['오늘', 'D-1'].includes(dd) || dd.startsWith('D+') ? 'var(--act)' : 'var(--mu)'}">${dd}</span></div><p style="margin:8px 0 0;font-size:15px;font-weight:700">${esc(g.title)}</p><p class="muted" style="margin:3px 0 0;font-size:12px">${esc(t0['실행 단계'] || '')}${g.tasks.length > 1 ? ` · 보고 ${reported}/${g.tasks.length}` : ''}${prog ? ' · ' + esc(prog) : ''}</p></div>`;
   }).join('');
   const top = header('업무', `진행 ${all.filter(F['진행']).length} · 결재 대기 ${all.filter(F['결재 대기']).length}`, `<button class="btn ac" data-act="newTask">+ 업무 지시</button>`);
-  const body = segs + `<div class="chips">${Object.keys(F).map(f => `<button class="chip ${UI.taskFilter === f ? 'on' : ''}" data-act="taskFilter" data-f="${f}">${f}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">해당하는 업무가 없어요.</div>'}</div>`;
+  const body = segs + `<div class="chips">${Object.keys(F).map(f => `<button class="chip ${UI.taskFilter === f ? 'on' : ''}" data-act="taskFilter" data-f="${f}">${f}</button>`).join('')}</div><div class="chips" style="padding-top:0">${['전체', ...teamsHave].map(tm => `<button class="chip ${UI.teamF === tm ? 'on' : ''}" data-act="teamF" data-t="${tm}" style="font-size:12px;padding:4px 10px">${tm}${tm === '전체' ? '' : ' ' + all.filter(F[UI.taskFilter] || F['진행']).filter(g => g.tasks[0]['팀'] === tm).length}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">해당하는 업무가 없어요.</div>'}</div>`;
   return { top, body };
 };
 function ideasView(segs) {
@@ -587,6 +594,44 @@ function ideasView(segs) {
   const body = segs + `<form class="pad" data-form="idea" style="margin-bottom:14px"><div class="card" style="background:var(--soft);border:0"><input id="ideaUrl" placeholder="릴스·영상 링크 붙여넣기" inputmode="url" autocomplete="off" style="background:#fff"><input id="ideaMemo" placeholder="메모 (왜 저장했는지 한 줄)" autocomplete="off" style="background:#fff;margin-top:8px"><div class="chips" style="padding:10px 0 0">${CATS.map(c => `<button type="button" class="chip" data-act="pickCat" data-c="${c}">${c}</button>`).join('')}</div><button class="btn pri" style="width:100%;margin-top:10px">아이디어 저장</button></div></form>
   <div class="chips">${filters.map(f => `<button class="chip ${UI.ideaFilter === f ? 'on' : ''}" data-act="ideaFilter" data-f="${f}">${f}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">아직 저장한 아이디어가 없어요.<br>인스타에서 공유 → 단축어로도 저장돼요.</div>'}</div>`;
   return { top, body };
+}
+const spDone = s => ['업로드 완료', '정산 완료', '취소'].includes(s['단계']);
+const spName = s => [s['브랜드'], s['제품']].filter(Boolean).join(' · ') || String(s['원문'] || '').replace(/\s+/g, ' ').slice(0, 40) || s['협찬ID'];
+function spStageTag(st) { const col = st === '정리 대기' ? 'background:#FFF4CC;color:#5C4300' : spDone({ '단계': st }) ? 'background:#EAF3DE;color:#27500A' : 'background:#FFF1EC;color:var(--act)'; return `<span class="tag" style="${col}">${esc(st || '정리 대기')}</span>`; }
+function sponsorView(segs) {
+  const all = (S.sponsors || []).slice().sort((a, b) => String(dateOf(a['업로드 마감']) || '9999').localeCompare(String(dateOf(b['업로드 마감']) || '9999')) || String(b['등록 일시']).localeCompare(String(a['등록 일시'])));
+  const FL = { '진행 중': s => !spDone(s), '정산 대기': s => s['단계'] === '업로드 완료', '끝': s => ['정산 완료', '취소'].includes(s['단계']) };
+  const list = all.filter(FL[UI.spFilter] || FL['진행 중']);
+  const cards = list.map(s => {
+    const dd = s['업로드 마감'] && !spDone(s) ? dday(s['업로드 마감']) : '';
+    const i = Math.max(0, SP_STAGES.indexOf(s['단계'] || '정리 대기'));
+    const bar = SP_STAGES.slice(1, 9).map((x, k) => `<i style="flex:1;height:4px;border-radius:2px;background:${k + 1 <= i ? 'var(--act)' : 'var(--line)'}"></i>`).join('');
+    return `<div class="card tap" data-act="spOpen" data-id="${esc(s['협찬ID'])}"><div class="row" style="gap:6px">${spStageTag(s['단계'])}${s['채널'] ? `<span class="tag">${esc(s['채널'])}</span>` : ''}<span class="num" style="margin-left:auto;font-size:12px;font-weight:600;color:${['오늘', 'D-1', 'D-2'].includes(dd) || String(dd).startsWith('D+') ? 'var(--act)' : 'var(--mu)'}">${esc(dd)}</span></div>
+      <p style="margin:8px 0 0;font-size:15px;font-weight:700">${esc(spName(s))}</p>
+      ${s['금액·제공'] ? `<p class="muted" style="margin:3px 0 0;font-size:12px">${esc(s['금액·제공'])}${s['정산'] ? ' · 정산 ' + esc(s['정산']) : ''}</p>` : ''}
+      ${s['단계'] && s['단계'] !== '정리 대기' && s['단계'] !== '취소' ? `<div class="row" style="gap:3px;margin-top:8px">${bar}</div>` : ''}
+      ${s['빠진 정보'] ? `<p class="review" style="margin-top:8px">빠진 정보 · ${esc(s['빠진 정보'])}</p>` : ''}
+      ${s['단계'] === '정리 대기' ? '<p class="muted" style="margin:6px 0 0;font-size:12px">협업팀이 정리 중이에요</p>' : ''}</div>`;
+  }).join('');
+  const top = header('업무', '대충 던지면 협업팀 대성이 정리해요');
+  const body = segs + `<div class="pad" style="margin-bottom:14px"><div class="card" style="background:var(--soft);border:0"><textarea id="spText" rows="3" placeholder="협찬 링크, 메일 내용, 대충 메모 그대로 붙여넣기" style="background:#fff"></textarea><button class="btn pri" style="width:100%;margin-top:10px" data-act="spDrop">협찬 던지기</button></div></div>
+  <div class="chips">${Object.keys(FL).map(f => `<button class="chip ${UI.spFilter === f ? 'on' : ''}" data-act="spFilter" data-f="${f}">${f} ${all.filter(FL[f]).length}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">해당하는 협찬이 없어요.</div>'}</div>`;
+  return { top, body };
+}
+function spSheet(id) {
+  const s = (S.sponsors || []).find(x => x['협찬ID'] === id); if (!s) return;
+  UI.spOpen = id;
+  const big = { '표기 문구': 1, '빠진 정보': 1, '메모': 1 };
+  const fld = k => big[k] ? `<label class="f"><span>${k}</span><textarea data-spf="${k}" rows="2">${esc(s[k] || '')}</textarea></label>` : `<label class="f"><span>${k}</span><input data-spf="${k}" value="${esc(k === '업로드 마감' ? dateOf(s[k]) || s[k] || '' : s[k] || '')}"${k === '업로드 마감' ? ' type="date"' : ''}></label>`;
+  const canReq = !s['연결 콘텐츠ID'] && !spDone(s) && s['단계'] !== '정리 대기';
+  openSheet(`<div class="row" style="gap:6px;margin-right:44px">${spStageTag(s['단계'])}<span class="muted" style="font-size:12px">${esc(s['협찬ID'])}${s['연결 콘텐츠ID'] ? ' · 콘텐츠 ' + esc(s['연결 콘텐츠ID']) : ''}</span></div>
+  <h2 style="margin-top:6px">${esc(spName(s))}</h2>
+  ${canReq ? `<a class="btn ac" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px" href="${STUDIO_PAGE}?k=${encodeURIComponent(KEY)}&sp=${encodeURIComponent(s['협찬ID'])}" target="_top">🎬 스튜디오로 원고 요청</a>` : ''}
+  ${s['가이드 링크'] ? `<a href="${esc(s['가이드 링크'])}" target="_blank" rel="noopener" class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px">가이드 열기</a>` : ''}
+  <label class="f"><span>단계</span><select data-spf="단계">${SP_STAGES.map(x => `<option ${x === (s['단계'] || '정리 대기') ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+  ${SP_FIELDS.map(fld).join('')}
+  ${s['원문'] ? `<p class="sec" style="margin-top:14px">벨라가 던진 원문</p><div class="card" style="background:var(--soft);border:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(s['원문'])}</div>` : ''}
+  <button class="btn pri" style="width:100%;margin-top:14px" data-act="spSave" data-id="${esc(id)}">저장</button>`);
 }
 function recurringView(segs) {
   const list = (S.recurring || []).map(r => `<div class="li row"><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">${esc(r['제목'] || r['업무 종류'])}</p><p class="muted" style="margin:2px 0 0;font-size:12px">${esc(r['담당 직원'])} · ${esc(r['주기'])} ${esc(r['요일·시간'])} · ${esc(r['실행 단계'])}</p></div><label class="row" style="gap:6px;font-size:12px"><input type="checkbox" style="width:22px;height:22px" data-act="recToggle" data-id="${esc(r['정기ID'])}" ${truthy(r['사용']) ? 'checked' : ''}>사용</label></div>`).join('');
@@ -833,7 +878,7 @@ VIEWS.cal = function () {
   const [y, m] = ym.split('-').map(Number);
   const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
   const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const evs = (S.events || []);
+  const evs = (S.events || []).concat((S.sponsors || []).filter(s => !spDone(s) && dateOf(s['업로드 마감'])).map(s => ({ '일정ID': 'sp:' + s['협찬ID'], '날짜': dateOf(s['업로드 마감']), '시간': '', '종류': '협찬 마감', '제목': '[협찬] ' + spName(s), '등록자': '협찬판' })));
   const byDay = {};
   evs.forEach(e => { const d = dateOf(e['날짜']); (byDay[d] = byDay[d] || []).push(e); });
   let cells = '';
@@ -1055,6 +1100,11 @@ const HANDLERS = {
     taskForm({ targets: names, title: String(m['내용']).replace(/@\S+\s*/g, '').slice(0, 40), content: m['내용'], msgId: m['메시지ID'], source: '메신저' });
   },
   taskSeg: el => { UI.taskSeg = el.dataset.s; render(true); },
+  teamF: el => { UI.teamF = el.dataset.t; render(true); },
+  spFilter: el => { UI.spFilter = el.dataset.f; render(true); },
+  spOpen: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (s && s._tmp) { toast('저장 중이에요. 잠시 후 열어주세요.'); return; } spSheet(el.dataset.id); },
+  spDrop: () => { const t = ($('#spText').value || '').trim(); if (!t) { toast('협찬 내용을 붙여넣어 주세요.'); return; } enqueue('sponsorDrop', { text: t }, '던졌어요 · 협업팀이 정리할게요'); },
+  spSave: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return; const f = {}; document.querySelectorAll('#sheet [data-spf]').forEach(i => { const k = i.dataset.spf; const old = k === '업로드 마감' ? dateOf(s[k]) || s[k] || '' : s[k] || ''; if (String(i.value) !== String(old)) f[k] = i.value; }); closeSheet(); if (Object.keys(f).length) enqueue('sponsorUpdate', { id: el.dataset.id, fields: f }, '협찬을 저장했어요'); },
   taskFilter: el => { UI.taskFilter = el.dataset.f; render(true); },
   ideaFilter: el => { UI.ideaFilter = el.dataset.f; render(true); },
   newTask: () => taskForm(),
@@ -1129,7 +1179,7 @@ const HANDLERS = {
   calMove: el => { const [y, m] = UI.calMonth.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + Number(el.dataset.n), 1)); UI.calMonth = d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); UI.calSel = null; render(true); },
   calSel: el => { UI.calSel = el.dataset.d || null; render(true); },
   newEvent: () => evForm({ '날짜': UI.calSel || todayStr(), '종류': '콘텐츠' }),
-  evEdit: el => { const e = S.events.find(x => x['일정ID'] === el.dataset.id); if (e && !e._tmp) evForm(e); },
+  evEdit: el => { if (/^sp:/.test(el.dataset.id)) { spSheet(el.dataset.id.slice(3)); return; } const e = S.events.find(x => x['일정ID'] === el.dataset.id); if (e && !e._tmp) evForm(e); },
   evGo: el => {
     const f = { '제목': $('#eTitle').value.trim(), '날짜': $('#eDate').value, '시간': $('#eTime').value, '종류': $('#eKind').value, '메모': $('#eMemo').value.trim() };
     if (!f['제목'] || !f['날짜']) { toast('제목과 날짜가 필요해요.'); return; }
@@ -1164,7 +1214,7 @@ const HANDLERS = {
   opDrop: el => { if (!confirm('이 변경을 버릴까요? 시트에 저장되지 않아요.')) return; outbox = outbox.filter(x => x.opId !== el.dataset.id); obSave(); closeSheet(); refresh(); },
   forceRefresh: () => { closeSheet(); refresh(); toast('새로 불러왔어요'); }
 };
-const OPNAME = { createTask: '업무 지시', setTaskStatus: '상태 변경', decide: '결재', choose: '선택 후 신청', sendMessage: '메시지', addEvent: '일정 등록', updateEvent: '일정 수정', deleteEvent: '일정 삭제', addIdea: '아이디어 저장', updateIdea: '아이디어 수정', updateStaff: '인사 수정', hire: '채용', fire: '해고', saveProfile: '내 정보', saveAccount: '계좌', updateManual: '매뉴얼', toggleRecurring: '정기 업무', addRecurring: '정기 업무 추가', setSignal: '신호' };
+const OPNAME = { createTask: '업무 지시', setTaskStatus: '상태 변경', decide: '결재', choose: '선택 후 신청', sendMessage: '메시지', addEvent: '일정 등록', updateEvent: '일정 수정', deleteEvent: '일정 삭제', addIdea: '아이디어 저장', updateIdea: '아이디어 수정', updateStaff: '인사 수정', hire: '채용', fire: '해고', saveProfile: '내 정보', saveAccount: '계좌', updateManual: '매뉴얼', toggleRecurring: '정기 업무', addRecurring: '정기 업무 추가', setSignal: '신호', sponsorDrop: '협찬 던지기', sponsorUpdate: '협찬 수정' };
 function evForm(e) {
   openSheet(`<h2>${e['일정ID'] ? '일정 수정' : '새 일정'}</h2><label class="f"><span>제목</span><input id="eTitle" value="${esc(e['제목'] || '')}"></label><div class="row" style="gap:8px"><label class="f" style="flex:1.2"><span>날짜</span><input type="date" id="eDate" value="${esc(dateOf(e['날짜']))}"></label><label class="f" style="flex:1"><span>시간 (선택)</span><input type="time" id="eTime" value="${esc(e['시간'] || '')}"></label></div><label class="f"><span>종류</span><select id="eKind">${Object.keys(KIND).map(k => `<option ${k === e['종류'] ? 'selected' : ''}>${k}</option>`).join('')}</select></label><label class="f"><span>메모</span><textarea id="eMemo" rows="2">${esc(e['메모'] || '')}</textarea></label><div class="btns" style="margin-top:14px">${e['일정ID'] ? `<button class="btn warn" data-act="evDel" data-id="${esc(e['일정ID'])}">삭제</button>` : ''}<button class="btn pri" data-act="evGo" data-id="${esc(e['일정ID'] || '')}">저장</button></div>`);
 }
