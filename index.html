@@ -56,7 +56,10 @@ a{overflow-wrap:anywhere}
 input,textarea,select{font:inherit;font-size:16px;color:var(--ink);border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:10px 12px;width:100%;outline:none}
 textarea{resize:vertical;line-height:1.5}
 input:focus,textarea:focus,select:focus{border-color:#BDBDB8;background:#fff}
-label.f{display:block;margin-top:12px}
+label.f{display:block;margin-top:12px;min-width:0}
+.row>label.f,.row>input,.row>select{min-width:0}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
 label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .stat{background:var(--soft);border-radius:14px;padding:10px 12px}
 .stat p{margin:0}.stat .k{font-size:11px;color:var(--mu)}.stat .v{font-size:20px;font-weight:600;margin-top:2px}
@@ -414,7 +417,7 @@ function groups(filterFn) {
 const ORDER = ['선택 필요', '결재 대기', '수정 요청', '승인됨', '진행 중', '대기', '완료', '반려'];
 function gStatus(g) { const s = g.tasks.map(t => t['상태']); for (const o of ORDER) if (s.includes(o)) return o; return s[0] || '대기'; }
 function latestReport(taskId) {
-  const rs = (S.reports || []).filter(r => r['업무ID'] === taskId);
+  const rs = (S.reports || []).filter(r => String(r['업무ID']).split(/[·,\s]+/).includes(taskId));
   rs.sort((a, b) => String(a['작성 일시']).localeCompare(String(b['작성 일시'])) || String(a['버전']).localeCompare(String(b['버전'])));
   return rs[rs.length - 1];
 }
@@ -444,7 +447,8 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender
 
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { UI.tab = h; if (h === 'chat') jumpUnread(); closeSheet(); render(true); } });
 if (UI.tab === 'chat') setTimeout(() => { jumpUnread(); render(true); }, 0);
-function syncBadge() { try { if (!window.google && navigator.setAppBadge) { const n = pendingApprovals().length + (S.tasks || []).filter(t => !DONE.includes(t['상태']) && dateOf(t['마감']) === todayStr()).length; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch (e) {} }
+let lastUnreadSent = -1;
+function syncBadge() { try { if (!window.google && navigator.setAppBadge) { const un = unread(); const n = pendingApprovals().length + (S.tasks || []).filter(t => !DONE.includes(t['상태']) && dateOf(t['마감']) === todayStr()).length + un; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); if (S.now && un !== lastUnreadSent && !document.hidden) { lastUnreadSent = un; call('api', [KEY, 'pushSeen', { msg: un }, uuid()]).catch(() => { lastUnreadSent = -1; }); } } } catch (e) {} }
 function render(force) { syncBadge();
   if (!force && typing()) { pendingRender = true; return; }
   clipN = 0;
@@ -1153,7 +1157,7 @@ const HANDLERS = {
   taskDetail: el => {
     const g = groups().find(x => x.key === el.dataset.k); if (!g) return;
     const t0 = g.tasks[0];
-    const rows = g.tasks.map(t => { const r = latestReport(t['업무ID']); return `<div class="li"><div class="row">${av(t['담당 직원'], 28)}<p style="margin:0;font-size:14px;font-weight:700;flex:1">${esc(t['담당 직원'])} <span class="muted" style="font-weight:400;font-size:12px">${esc(t['업무ID'])}</span></p>${stTag(t['상태'])}</div>${t['진행'] ? `<p class="muted" style="margin:6px 0 0;font-size:12px">진행 · ${esc(t['진행'])}</p>` : ''}${r ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.5">${esc(r['한 줄 요약'] || String(r['보고 내용']).slice(0, 120))}</p>` : ''}</div>`; }).join('');
+    const rows = g.tasks.map(t => { const r = latestReport(t['업무ID']); return `<div class="li"><div class="row">${av(t['담당 직원'], 28)}<p style="margin:0;font-size:14px;font-weight:700;flex:1">${esc(t['담당 직원'])} <span class="muted" style="font-weight:400;font-size:12px">${esc(t['업무ID'])}</span></p>${stTag(t['상태'])}</div>${t['진행'] ? `<p class="muted" style="margin:6px 0 0;font-size:12px">진행 · ${esc(t['진행'])}</p>` : ''}${r ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.5">${esc(r['한 줄 요약'] || String(r['보고 내용']).slice(0, 120))}</p>${r['보고 내용'] ? `<details style="margin-top:6px"><summary style="font-size:12px;font-weight:600;cursor:pointer">보고 내용 전체 보기 (${esc(r['보고ID'] || '')})</summary><div style="font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;background:var(--soft);border-radius:10px;padding:10px">${linkify(r['보고 내용'])}</div></details>` : ''}` : ''}</div>`; }).join('');
     const open = g.tasks.filter(t => !DONE.includes(t['상태']) && !t._tmp).map(t => t['업무ID']);
     openSheet(`<h2>${esc(g.title)}</h2><p class="sub">${teamTag(t0['팀'])} ${esc(t0['실행 단계'])}${g.due ? ' · 마감 ' + esc(md(g.due)) + ' (' + dday(g.due) + ')' : ''} · ${esc(t0['출처'] || '')}</p>${t0['내용'] ? `<p style="font-size:13px;line-height:1.55;white-space:pre-wrap;margin:10px 0 0">${linkify(t0['내용'])}</p>` : ''}<div class="list" style="margin-top:10px">${rows}</div>
     ${g.tasks.some(t => t['상태'] === '결재 대기') ? `<button class="btn pri" style="width:100%;margin-top:12px" data-act="apvOpen" data-k="${esc(g.key)}">결재하기</button>` : ''}
