@@ -47,6 +47,11 @@ html,body{margin:0;height:100%;background:#F2F2F0;color:var(--ink);font-family:'
 .btn.warn{color:var(--act)}
 .btn.sm{height:32px;font-size:12px;padding:0 10px;border-radius:10px}
 .btns{display:flex;gap:8px}.btns .btn{flex:1}
+html,body{word-break:keep-all;overflow-wrap:break-word}
+a{overflow-wrap:anywhere}
+.btn{white-space:nowrap;line-height:1.2}
+.btns{flex-wrap:wrap}.btns .btn{flex:1 1 auto;min-width:max-content}
+.tag,.chip{flex-shrink:0}
 .icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);flex-shrink:0}
 input,textarea,select{font:inherit;font-size:16px;color:var(--ink);border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:10px 12px;width:100%;outline:none}
 textarea{resize:vertical;line-height:1.5}
@@ -75,7 +80,7 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .badge{position:absolute;transform:translate(-50%,0);display:flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.06);cursor:pointer}
 .badge i{width:8px;height:8px;border-radius:50%}
-.sign{position:absolute;transform:translate(-50%,-50%);font-size:8.5px;font-weight:800;line-height:1;padding:2px 4px;border-radius:3px;background:#fff;border:1.5px solid;white-space:nowrap;letter-spacing:-.2px;pointer-events:none;box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.sign{position:absolute;transform:translate(-50%,-50%);font-size:8px;font-weight:800;line-height:1;padding:1px 4px;border-radius:3px;background:#fff;border:1.5px solid;white-space:nowrap;letter-spacing:-.2px;pointer-events:none;box-shadow:0 1px 0 rgba(0,0,0,.12)}
 .pin{position:absolute;transform:translate(-50%,-100%);font-size:10px;font-weight:700;border-radius:9px;padding:2px 6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .msg{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
 .bub{display:inline-block;background:var(--soft);border-radius:4px 16px 16px 16px;padding:8px 12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
@@ -476,7 +481,7 @@ VIEWS.office = function () {
       people += g;
     });
     const seats = SEATS[team] || [];
-    if (seats.length) { const xs = seats.map(p => p[0]), cx = (Math.min(...xs) + Math.max(...xs) + 24) / 2, cy = seats[0][1] + 10; signs += `<span class="sign" style="left:${cx / 1.3}%;top:${cy / 1.4}%;border-color:${teamColor(team)};color:${teamColor(team)}">${esc(team)}</span>`; }
+    if (seats.length) { const xs = seats.map(p => p[0]), cx = (Math.min(...xs) + Math.max(...xs) + 24) / 2, cy = seats[0][1] + 8.5; signs += `<span class="sign" style="left:${cx / 1.3}%;top:${cy / 1.4}%;border-color:${teamColor(team)};color:${teamColor(team)}">${esc(team)}</span>`; }
     badges += `<button class="chip" data-act="teamTasks" style="display:flex;align-items:center;gap:5px;padding:4px 10px;font-size:12px"><i style="width:8px;height:8px;border-radius:50%;background:${teamColor(team)}"></i>${team} <span class="num muted">${members.length}</span></button>`;
   });
   const pres = act.map(s => presence(s['이름']));
@@ -495,7 +500,7 @@ VIEWS.office = function () {
   </div>
   ${perfCard()}
   <div class="scene"><svg viewBox="0 0 130 140" shape-rendering="crispEdges" role="img" aria-label="사무실">${SCENE_BASE}${people}</svg>${signs}${pins}</div>
-  <div class="chips" style="padding-top:10px;padding-bottom:4px">${badges}</div>
+  <div class="chips" style="padding-top:10px;padding-bottom:4px;flex-wrap:wrap;overflow:visible">${badges}</div>
   <div class="row pad" style="gap:10px;font-size:11px;color:var(--mu)"><span class="row" style="gap:4px"><i style="width:8px;height:8px;border-radius:50%;background:#7CC69A"></i>근무 중</span><span class="row" style="gap:4px"><i style="width:8px;height:8px;border-radius:50%;background:#F1CF6B"></i>자리 비움·확인 없음</span><span class="row" style="gap:4px"><i style="width:8px;height:8px;border-radius:50%;background:#D5D5D0"></i>출근 전·퇴근</span></div>
   <div class="pad" style="margin-top:14px">
     ${brief ? `<div class="card tap" data-act="go" data-tab="chat"><div class="row">${av(brief['보낸 사람'], 34)}<div><p style="margin:0;font-size:13px;font-weight:700">${esc(brief['보낸 사람'])} <span class="muted" style="font-weight:400">· 오늘의 브리핑</span></p><p class="num muted" style="margin:2px 0 0;font-size:11px">${esc(String(brief['일시']).slice(11, 16))}</p></div></div><p style="margin:10px 0 0;font-size:14px;line-height:1.55;white-space:pre-wrap">${esc(brief['내용'])}</p><p style="margin:8px 0 0;font-size:13px;font-weight:700;color:var(--act)">메신저에서 전체 보기 →</p></div>`
