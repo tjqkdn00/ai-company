@@ -312,7 +312,7 @@ function refresh() {
     online = true;
     if (r && r.ok) { S = r.data; try { localStorage.setItem(DATA_KEY, JSON.stringify(r.data)); } catch (e) {} outbox.forEach(op => { try { applyOp(op); } catch (e) {} }); render(!LOADED); LOADED = true; }
     else if (r && /접속 키/.test(r.error || '')) { try { localStorage.removeItem('aico_key'); } catch (e) {} showLogin('접속 키가 맞지 않아요. 다시 입력해주세요.'); return; }
-  }).catch(() => { online = false; syncPill(); }).finally(() => scheduleRefresh(60000));
+  }).catch(() => { online = false; syncPill(); }).finally(() => scheduleRefresh(LOADED ? 60000 : 3000));
 }
 
 /* 화면에 바로 반영 (서버 저장 전) */
