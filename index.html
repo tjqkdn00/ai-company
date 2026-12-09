@@ -863,13 +863,16 @@ VIEWS.people = function () {
 function personDuties(s, mine) {
   const name = s['이름'];
   const regs = (S.recurring || []).filter(r => r['담당 직원'] === name || r['담당 직원'] === '전원');
+  const on = regs.filter(r => truthy(r['사용'])), off = regs.filter(r => !truthy(r['사용']));
   const open = mine.filter(t => !DONE.includes(t['상태']));
-  const reg = regs.map(r => `<div class="li row" style="gap:10px"><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">${esc(r['제목'] || r['업무 종류'])}</p><p class="muted" style="margin:2px 0 0;font-size:12px">${esc(r['주기'] || '')} ${esc(r['요일·시간'] || '')} · ${esc(r['실행 단계'] || '')}</p></div>${truthy(r['사용']) ? '<span class="tag" style="background:#E8F5EC;color:#1F6B43">정기</span>' : '<span class="tag">꺼짐</span>'}</div>`).join('');
-  const op = open.map(t => `<div class="li row tap" data-act="taskDetail" data-k="${esc(t['묶음ID'] || t['업무ID'])}" style="gap:10px"><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">${esc(t['제목'])}</p><p class="muted" style="margin:2px 0 0;font-size:12px">${esc(t['업무ID'])}${t['마감'] ? ' · 마감 ' + esc(md(t['마감'])) : ''}</p></div>${stTag(t['상태'])}</div>`).join('');
-  return `<p class="sec">맡은 업무</p><p class="muted" style="margin:0 0 4px;font-size:12px;line-height:1.5">${esc(s['팀'])} · ${esc(TEAM_ROLE[s['팀']] || '')}</p>
-  <div class="list">${reg || '<p class="muted" style="font-size:12px;margin:6px 0">정기 업무가 없어요.</p>'}</div>
-  <p class="sec">진행 중인 업무 <span class="muted" style="font-weight:400;font-size:12px">${open.length}건</span></p>
-  <div class="list">${op || '<p class="muted" style="font-size:12px;margin:6px 0">지금 진행 중인 업무가 없어요.</p>'}</div>`;
+  const STEP = { '바로 실행': '바로 실행', '승인 후 실행': '승인 후 실행', '제안만': '제안만' };
+  const line = (title, when, tag, dim) => `<div class="li" style="display:flex;align-items:center;gap:10px${dim ? ';opacity:.5' : ''}"><p style="margin:0;flex:1;min-width:0;font-size:14px;line-height:1.45;word-break:keep-all"><b>${esc(title)}</b> <span style="color:var(--mu)">/ ${esc(when)}</span></p>${tag}</div>`;
+  const reg = on.map(r => line(r['제목'] || r['업무 종류'], [r['주기'], r['요일·시간']].filter(Boolean).join(' '), `<span class="tag" style="flex-shrink:0">${esc(STEP[r['실행 단계']] || r['실행 단계'] || '')}</span>`)).join('');
+  const regOff = off.map(r => line(r['제목'] || r['업무 종류'], [r['주기'], r['요일·시간']].filter(Boolean).join(' '), '<span class="tag" style="flex-shrink:0">꺼짐</span>', true)).join('');
+  const op = open.map(t => `<div class="li tap" data-act="taskDetail" data-k="${esc(t['묶음ID'] || t['업무ID'])}" style="display:flex;align-items:center;gap:10px"><p style="margin:0;flex:1;min-width:0;font-size:14px;line-height:1.45;word-break:keep-all"><b>${esc(t['제목'])}</b> <span style="color:var(--mu)">/ ${t['마감'] ? '마감 ' + esc(md(t['마감'])) : '한 번'}</span></p>${stTag(t['상태'])}</div>`).join('');
+  return `<p class="sec">맡은 업무 <span class="muted" style="font-weight:400;font-size:12px">정기 ${on.length}개 · 진행 중 ${open.length}건</span></p><p class="muted" style="margin:0 0 4px;font-size:12px;line-height:1.5">${esc(s['팀'])} · ${esc(TEAM_ROLE[s['팀']] || '')}</p>
+  <div class="list">${reg || '<p class="muted" style="font-size:12px;margin:6px 0">켜진 정기 업무가 없어요.</p>'}${op}</div>
+  ${regOff ? `<p class="muted" style="margin:10px 0 0;font-size:12px">꺼진 정기 업무</p><div class="list">${regOff}</div>` : ''}`;
 }
 function openPerson(id) {
   const s = staffAll().find(x => x['직원ID'] === id); if (!s) return;
