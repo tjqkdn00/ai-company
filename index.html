@@ -923,11 +923,11 @@ function pushBlock() {
   if (perm === 'denied') return `<p class="muted" style="font-size:12px;margin:4px 0 0">알림이 막혀 있어요. 아이폰 설정 › 알림 › 이 앱에서 허용으로 바꿔주세요.</p>`;
   if (UI.pushInfo === undefined) loadPushInfo();
   const info = UI.pushInfo, on = perm === 'granted' && info && info.devices > 0;
-  if (!on) return `<button class="btn pri" data-act="pushOn" style="width:100%">알림 켜기</button><p class="muted" style="font-size:12px;margin:6px 0 0">결재 대기, 나를 부른 메시지, 오늘 마감을 아이폰 알림으로 받아요.</p>`;
+  if (!on) return `<button class="btn pri" data-act="pushOn" style="width:100%">알림 켜기</button><p class="muted" style="font-size:12px;margin:6px 0 0">결재 대기, 직원 메시지, 새 보고, 오늘 마감을 아이폰 알림으로 받아요.</p>`;
   const pr = info.prefs || {};
   const row = (k, t) => `<label class="li row" style="justify-content:space-between"><span style="font-size:14px">${t}</span><input type="checkbox" data-act="pushPref" data-k="${k}" ${pr[k] !== false ? 'checked' : ''} style="width:22px;height:22px"></label>`;
   const hours = sel => Array.from({ length: 25 }, (_, h) => `<option value="${h}" ${sel === h ? 'selected' : ''}>${h}시</option>`).join('');
-  return `<div class="list">${row('apv', '결재 대기')}${row('msg', '나를 부른 메시지')}${row('due', '오늘 마감')}
+  return `<div class="list">${row('apv', '결재 대기')}${row('msg', '직원 메시지')}${row('rpt', '새 보고')}${row('due', '오늘 마감')}
   <div class="li"><p style="margin:0 0 6px;font-size:14px">조용한 시간 <span class="muted" style="font-size:11px">이 시간엔 알림을 모았다가 끝나면 보내요</span></p><div class="row" style="gap:6px"><select data-act="pushQuiet" data-k="quietFrom" style="flex:1">${hours(pr.quietFrom)}</select><span class="muted">부터</span><select data-act="pushQuiet" data-k="quietTo" style="flex:1">${hours(pr.quietTo)}</select><span class="muted">까지</span></div></div></div>
   <div class="btns" style="margin-top:10px"><button class="btn" data-act="pushTest">테스트 알림 보내기</button><button class="btn" data-act="pushOn">이 기기 다시 연결</button></div>
   ${info.ready ? '' : '<p class="muted" style="font-size:12px;margin:6px 0 0">알림 서버 연결 전이에요. 연결되면 바로 와요.</p>'}`;
