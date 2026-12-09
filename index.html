@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>벨라지니 AI 컴퍼니</title>
+<title>벨라지니 사무실</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -429,7 +429,7 @@ function typing() { const a = document.activeElement; return a && /INPUT|TEXTARE
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !typing()) { pendingRender = false; render(true); } }, 50));
 
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { UI.tab = h; closeSheet(); render(true); } });
-function syncBadge() { try { if (!window.google && navigator.setAppBadge) { const n = pendingApprovals().length; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch (e) {} }
+function syncBadge() { try { if (!window.google && navigator.setAppBadge) { const n = pendingApprovals().length + (S.tasks || []).filter(t => !DONE.includes(t['상태']) && dateOf(t['마감']) === todayStr()).length; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } } catch (e) {} }
 function render(force) { syncBadge();
   if (!force && typing()) { pendingRender = true; return; }
   clipN = 0;

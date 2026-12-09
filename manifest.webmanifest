@@ -1,6 +1,6 @@
 {
-  "name": "벨라지니 AI 컴퍼니",
-  "short_name": "AI 컴퍼니",
+  "name": "벨라지니 사무실",
+  "short_name": "벨라지니 사무실",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
