@@ -1,4 +1,4 @@
-const V = 'aico-v18';
+const V = 'aico-v19';
 const SHELL = ['./', 'index.html', 'studio.html', 'manifest.webmanifest', 'studio.webmanifest', 'studio2-192.png', 'icon.svg', 'icon-16.png', 'icon-32.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
