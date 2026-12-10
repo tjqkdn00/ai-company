@@ -137,7 +137,8 @@ const TEAMS = ['콘텐츠기획팀', 'SNS관리팀', '협업팀', '분석팀', '
 const TC = { '콘텐츠기획팀': '#F08C6E', 'SNS관리팀': '#E6B04A', '협업팀': '#5B83C9', '분석팀': '#8A7FC0', '에디터팀': '#6FA06B', '비서실': '#2A2C31' };
 const HAIR = { '지연': '#3A2A24', '수지': '#6B4A38', '성오': '#4A3A30' };
 const STUDIO_PAGE = 'https://tjqkdn00.github.io/ai-company/studio.html';
-const SP_STAGES = ['정리 대기', '제안받음', '진행 확정', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료', '취소'];
+const SP_STAGES = ['정리 대기', '신청함', '제안받음', '진행 확정', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료', '미선정', '취소'];
+const SP_FLOW = ['신청함', '제안받음', '진행 확정', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'];
 const SP_FIELDS = ['브랜드', '제품', '채널', '금액·제공', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '메모'];
 const KIND = { '협찬 마감': '#D9614A', '촬영': '#7D93B0', '업로드': '#FF6A3D', '콘텐츠': '#93AE8E', '기타': '#B5B5B0' };
 const CATS = ['미싱', '요리', '집·살림', '선물', '콘텐츠 참고', '일', '기타'];
@@ -601,21 +602,21 @@ function ideasView(segs) {
   <div class="chips">${filters.map(f => `<button class="chip ${UI.ideaFilter === f ? 'on' : ''}" data-act="ideaFilter" data-f="${f}">${f}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">아직 저장한 아이디어가 없어요.<br>인스타에서 공유 → 단축어로도 저장돼요.</div>'}</div>`;
   return { top, body };
 }
-const spDone = s => ['업로드 완료', '정산 완료', '취소'].includes(s['단계']);
+const spDone = s => ['업로드 완료', '정산 완료', '미선정', '취소'].includes(s['단계']);
 const spName = s => [s['브랜드'], s['제품']].filter(Boolean).join(' · ') || String(s['원문'] || '').replace(/\s+/g, ' ').slice(0, 40) || s['협찬ID'];
-function spStageTag(st) { const col = st === '정리 대기' ? 'background:#FFF4CC;color:#5C4300' : spDone({ '단계': st }) ? 'background:#EAF3DE;color:#27500A' : 'background:#FFF1EC;color:var(--act)'; return `<span class="tag" style="${col}">${esc(st || '정리 대기')}</span>`; }
+function spStageTag(st) { const col = st === '정리 대기' ? 'background:#FFF4CC;color:#5C4300' : ['미선정', '취소'].includes(st) ? 'background:#EFEFEF;color:#6E6E73' : spDone({ '단계': st }) ? 'background:#EAF3DE;color:#27500A' : 'background:#FFF1EC;color:var(--act)'; return `<span class="tag" style="${col}">${esc(st || '정리 대기')}</span>`; }
 function sponsorView(segs) {
   const all = (S.sponsors || []).slice().sort((a, b) => String(dateOf(a['업로드 마감']) || '9999').localeCompare(String(dateOf(b['업로드 마감']) || '9999')) || String(b['등록 일시']).localeCompare(String(a['등록 일시'])));
-  const FL = { '진행 중': s => !spDone(s), '정산 대기': s => s['단계'] === '업로드 완료', '끝': s => ['정산 완료', '취소'].includes(s['단계']) };
+  const FL = { '진행 중': s => !spDone(s), '정산 대기': s => s['단계'] === '업로드 완료', '끝': s => ['정산 완료', '미선정', '취소'].includes(s['단계']) };
   const list = all.filter(FL[UI.spFilter] || FL['진행 중']);
   const cards = list.map(s => {
-    const dd = s['업로드 마감'] && !spDone(s) ? dday(s['업로드 마감']) : '';
-    const i = Math.max(0, SP_STAGES.indexOf(s['단계'] || '정리 대기'));
-    const bar = SP_STAGES.slice(1, 9).map((x, k) => `<i style="flex:1;height:4px;border-radius:2px;background:${k + 1 <= i ? 'var(--act)' : 'var(--line)'}"></i>`).join('');
-    return `<div class="card tap" data-act="spOpen" data-id="${esc(s['협찬ID'])}"><div class="row" style="gap:6px">${spStageTag(s['단계'])}${s['채널'] ? `<span class="tag">${esc(s['채널'])}</span>` : ''}<span class="num" style="margin-left:auto;font-size:12px;font-weight:600;color:${['오늘', 'D-1', 'D-2'].includes(dd) || String(dd).startsWith('D+') ? 'var(--act)' : 'var(--mu)'}">${esc(dd)}</span></div>
+    const dd = s['업로드 마감'] && !spDone(s) ? (s['단계'] === '신청함' ? '발표 ' : '') + dday(s['업로드 마감']) : '';
+    const i = SP_FLOW.indexOf(s['단계']);
+    const bar = SP_FLOW.map((x, k) => `<i style="flex:1;height:4px;border-radius:2px;background:${k <= i ? 'var(--act)' : 'var(--line)'}"></i>`).join('');
+    return `<div class="card tap" data-act="spOpen" data-id="${esc(s['협찬ID'])}"><div class="row" style="gap:6px">${spStageTag(s['단계'])}${s['채널'] ? `<span class="tag">${esc(s['채널'])}</span>` : ''}<span class="num" style="margin-left:auto;font-size:12px;font-weight:600;color:${/(^| )(오늘|D-1|D-2|D\+\d+)$/.test(dd) ? 'var(--act)' : 'var(--mu)'}">${esc(dd)}</span></div>
       <p style="margin:8px 0 0;font-size:15px;font-weight:700">${esc(spName(s))}</p>
       ${s['금액·제공'] ? `<p class="muted" style="margin:3px 0 0;font-size:12px">${esc(s['금액·제공'])}${s['정산'] ? ' · 정산 ' + esc(s['정산']) : ''}</p>` : ''}
-      ${s['단계'] && s['단계'] !== '정리 대기' && s['단계'] !== '취소' ? `<div class="row" style="gap:3px;margin-top:8px">${bar}</div>` : ''}
+      ${i >= 0 ? `<div class="row" style="gap:3px;margin-top:8px">${bar}</div>` : ''}
       ${s['빠진 정보'] ? `<p class="review" style="margin-top:8px">빠진 정보 · ${esc(s['빠진 정보'])}</p>` : ''}
       ${s['단계'] === '정리 대기' ? '<p class="muted" style="margin:6px 0 0;font-size:12px">협업팀이 정리 중이에요</p>' : ''}</div>`;
   }).join('');
@@ -629,7 +630,7 @@ function spSheet(id) {
   UI.spOpen = id;
   const big = { '표기 문구': 1, '빠진 정보': 1, '메모': 1 };
   const fld = k => big[k] ? `<label class="f"><span>${k}</span><textarea data-spf="${k}" rows="2">${esc(s[k] || '')}</textarea></label>` : `<label class="f"><span>${k}</span><input data-spf="${k}" value="${esc(k === '업로드 마감' ? dateOf(s[k]) || s[k] || '' : s[k] || '')}"${k === '업로드 마감' ? ' type="date"' : ''}></label>`;
-  const canReq = !s['연결 콘텐츠ID'] && !spDone(s) && s['단계'] !== '정리 대기';
+  const canReq = !s['연결 콘텐츠ID'] && !spDone(s) && !['정리 대기', '신청함'].includes(s['단계']);
   openSheet(`<div class="row" style="gap:6px;margin-right:44px">${spStageTag(s['단계'])}<span class="muted" style="font-size:12px">${esc(s['협찬ID'])}${s['연결 콘텐츠ID'] ? ' · 콘텐츠 ' + esc(s['연결 콘텐츠ID']) : ''}</span></div>
   <h2 style="margin-top:6px">${esc(spName(s))}</h2>
   ${canReq ? `<a class="btn ac" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px" href="${STUDIO_PAGE}?k=${encodeURIComponent(KEY)}&sp=${encodeURIComponent(s['협찬ID'])}" target="_top">🎬 스튜디오로 원고 요청</a>` : ''}
@@ -743,7 +744,7 @@ function openApproval(key) {
 }
 function schedRow(s) {
   s = s || { title: '', date: todayStr(), time: '', kind: '콘텐츠' };
-  return `<div class="row sched" style="gap:6px;margin-top:6px"><input data-k="title" value="${esc(s.title)}" placeholder="무엇 (예: 촬영)" style="flex:1.3;padding:8px 10px;font-size:14px"><input type="date" data-k="date" value="${esc(s.date)}" style="flex:1;padding:8px;font-size:14px"><select data-k="kind" style="flex:.9;padding:8px;font-size:13px">${Object.keys(KIND).map(k => `<option ${k === s.kind ? 'selected' : ''}>${k}</option>`).join('')}</select><button type="button" class="btn sm" data-act="rmRow" aria-label="이 줄 지우기" style="flex:0 0 auto;padding:0 11px">✕</button></div>${s.reason ? `<p class="muted reason" style="margin:2px 0 0;font-size:11px">근거 · ${esc(s.reason)}</p>` : ''}`;
+  return `<div class="sched" style="margin-top:8px;background:var(--soft);border-radius:12px;padding:8px"><div class="row" style="gap:6px"><input data-k="title" value="${esc(s.title)}" placeholder="무엇 (예: 촬영)" style="flex:1;min-height:44px;padding:8px 10px;font-size:15px;background:#fff"><button type="button" class="btn sm" data-act="rmRow" aria-label="이 줄 지우기" style="flex:0 0 44px;height:44px;padding:0">✕</button></div><div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px;margin-top:6px"><input type="date" data-k="date" value="${esc(s.date)}" style="padding:8px 10px;font-size:15px;background:#fff"><select data-k="kind" style="min-height:44px;padding:8px 10px;font-size:15px;background:#fff">${Object.keys(KIND).map(k => `<option ${k === s.kind ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>${s.reason ? `<p class="muted reason" style="margin:2px 0 0;font-size:11px">근거 · ${esc(s.reason)}</p>` : ''}`;
 }
 function nextRow() {
   return `<div class="next" style="background:var(--soft);border-radius:12px;padding:8px;margin-top:6px"><div class="row" style="gap:6px"><select data-k="target" style="flex:1;padding:8px;font-size:13px;background:#fff">${staffActive().map(s => `<option>${esc(s['이름'])}</option>`).join('')}</select><input type="date" data-k="due" style="flex:1;padding:8px;font-size:13px;background:#fff"><button type="button" class="btn sm" data-act="rmRow" aria-label="이 줄 지우기" style="flex:0 0 auto;padding:0 11px">✕</button></div><input data-k="title" placeholder="업무 제목 (예: 대본 초안)" style="margin-top:6px;padding:8px 10px;font-size:14px;background:#fff"></div>`;
