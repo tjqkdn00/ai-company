@@ -86,10 +86,11 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .sign{position:absolute;transform:translate(-50%,-50%);font-size:8px;font-weight:800;line-height:1;padding:1px 4px;border-radius:3px;background:#fff;border:1.5px solid;white-space:nowrap;letter-spacing:-.2px;pointer-events:none;box-shadow:0 1px 0 rgba(0,0,0,.12)}
 .pin{position:absolute;transform:translate(-50%,-100%);font-size:10px;font-weight:700;border-radius:9px;padding:2px 6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .msg{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
-.bub{display:inline-block;background:var(--soft);border-radius:4px 16px 16px 16px;padding:8px 12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.bub{display:inline-block;background:var(--soft);border-radius:4px 16px 16px 16px;padding:8px 12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .me{display:flex;flex-direction:column;align-items:flex-end;margin-top:12px}
 .me .bub{background:var(--ink);color:#fff;border-radius:16px 4px 16px 16px;max-width:80%}
-.composer{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 18px;display:flex;gap:8px;margin-top:12px}
+.composer{position:sticky;bottom:0;z-index:4;background:#fff;border-top:1px solid var(--line);padding:10px 18px;display:flex;gap:8px;margin-top:12px;box-shadow:0 24px 0 0 #fff}
+.nw{white-space:nowrap}
 .composer input{border-radius:22px}
 .send{width:44px;height:44px;border-radius:22px;border:0;background:var(--ac);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -100,7 +101,7 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .dots{display:flex;gap:2px}.dots i{width:5px;height:5px;border-radius:3px}
 .slots{display:flex;gap:2px}.slots i{flex:1;height:22px;border-radius:3px;background:#ECECEA}
 .item{padding:10px 0;border-top:1px solid var(--line)}
-.item .txt{font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.item .txt{font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .cmt{margin-top:6px;font-size:12px;background:#FFF1EC;color:var(--act);border-radius:8px;padding:5px 9px}
 .review{font-size:12px;line-height:1.5;background:#F1F3F8;border-radius:10px;padding:8px 10px;color:#3A4560;margin-top:10px;white-space:pre-wrap}
 .hidden{display:none!important}
@@ -158,7 +159,17 @@ const DONE = ['완료', '반려'];
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const linkify = v => esc(v).replace(/https?:\/\/[^\s<"'|]+/g, u => `<a href="${u}" target="_blank" rel="noopener" style="word-break:break-all">${u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 36)}${u.length > 44 ? '…' : ''} ↗</a>`);
+/* 숫자가 붙은 짧은 말(7건, 12/14, 11:07~11:30)은 중간에서 줄바꿈하지 않아요 */
+const nobr = s => s.replace(/[^\s<>]*\d[^\s<>]*/g, w => w.length <= 18 ? `<span class="nw">${w}</span>` : w);
+/* 직원이 한 줄로 길게 쓴 글을 읽기 좋게: 1) 2) 목록, | 구분, 긴 글은 문장마다 줄바꿈 */
+function tidy(v) {
+  let s = String(v == null ? '' : v);
+  if ((s.match(/(^|\s)\d{1,2}\)\s/g) || []).length >= 2) s = s.replace(/[ \t]+(\d{1,2}\)\s)/g, '\n$1');
+  s = s.replace(/[ \t]+\|[ \t]+/g, '\n');
+  if (s.length > 140) s = s.replace(/([다요][.!])[ \t]+(?=\S)/g, '$1\n');
+  return s;
+}
+const linkify = v => esc(tidy(v)).split(/(https?:\/\/[^\s<"'|]+)/g).map((part, i) => i % 2 ? `<a href="${part}" target="_blank" rel="noopener" style="display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom">${part.replace(/^https?:\/\/(www\.)?/, '').slice(0, 36)}${part.length > 44 ? '…' : ''} ↗</a>` : nobr(part)).join('');
 const firstLink = v => (String(v || '').match(/https?:\/\/[^\s<"'|]+/) || [])[0] || '';
 function copyText(t) {
   let ok = false;
@@ -468,8 +479,9 @@ const gearBtn = `<button class="icon" data-act="go" data-tab="settings" aria-lab
 function renderNav() {
   const n = pendingApprovals().length;
   const un = unread();
+  const dueN = (S.tasks || []).filter(t => !DONE.includes(t['상태']) && dateOf(t['마감']) === todayStr()).length;
   const items = [['office', '사무실', 'office'], ['chat', '메신저', 'chat'], ['tasks', '업무', 'task'], ['apv', '결재', 'apv'], ['perf', '성과', 'chart'], ['cal', '일정', 'cal'], ['people', '인사', 'people']];
-  $('#nav').innerHTML = items.map(([k, label, ic]) => `<button class="${UI.tab === k ? 'on' : ''}" data-act="go" data-tab="${k}">${svg(ic, 22, UI.tab === k ? 2.2 : 1.8)}${label}${k === 'apv' && n ? `<span class="bd">${n}</span>` : ''}${k === 'chat' && un ? `<span class="bd">${un > 99 ? '99+' : un}</span>` : ''}</button>`).join('');
+  $('#nav').innerHTML = items.map(([k, label, ic]) => `<button class="${UI.tab === k ? 'on' : ''}" data-act="go" data-tab="${k}">${svg(ic, 22, UI.tab === k ? 2.2 : 1.8)}${label}${k === 'apv' && n ? `<span class="bd">${n}</span>` : ''}${k === 'chat' && un ? `<span class="bd">${un > 99 ? '99+' : un}</span>` : ''}${k === 'tasks' && dueN ? `<span class="bd">${dueN}</span>` : ''}</button>`).join('');
 }
 
 const VIEWS = {};
@@ -541,7 +553,8 @@ VIEWS.chat = function () {
     msgs = msgs.filter(m => m['채널'] === '1:1' && (m['보낸 사람'] === dm || m['받는 사람'] === dm));
   } else msgs = msgs.filter(m => (m['채널'] || '# 전체') === UI.chan);
   markSeen(UI.chan === '1:1' ? '1:1:' + UI.dm : UI.chan);
-  msgs.sort((a, b) => String(a['일시']).localeCompare(String(b['일시'])));
+  /* 시트에 올라온 순서대로 (직원 앱 시계가 조금 틀려도 순서가 안 꼬이게) */
+  msgs.sort((a, b) => (a._tmp ? 1e9 : Number(a._r) || 0) - (b._tmp ? 1e9 : Number(b._r) || 0) || String(a['일시']).localeCompare(String(b['일시'])));
   msgs = msgs.slice(-120);
   let lastDay = '';
   const rows = msgs.map(m => {
@@ -753,7 +766,7 @@ function openApproval(key) {
     const full = String(r['보고 내용'] || '').trim();
     const numbered = lines.filter(ln => /^\s*(\d+[.)]|[①-⑳])/.test(ln)).length;
     const listMode = lines.length > 1 && numbered >= Math.max(2, Math.ceil(lines.length * 0.6));
-    const items = !listMode ? `<div class="row" style="justify-content:space-between;margin:14px 0 6px"><span style="font-size:13px;font-weight:700">본문 <span class="muted" style="font-weight:400;font-size:12px">한 번에 복사해서 쓰는 글</span></span><div class="row" style="gap:6px"><button class="btn sm" data-act="wholeEdit">고치기</button><button class="btn sm pri" data-act="wholeCopy">복사하기</button></div></div><div id="wholeView" style="background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word">${linkify(full)}</div><textarea id="wholeEdit" class="hidden" rows="14" data-orig="${esc(full)}" style="font-size:14px;line-height:1.6">${esc(full)}</textarea>` : lines.map((ln, i) => {
+    const items = !listMode ? `<div class="row" style="justify-content:space-between;margin:14px 0 6px"><span style="font-size:13px;font-weight:700">본문 <span class="muted" style="font-weight:400;font-size:12px">한 번에 복사해서 쓰는 글</span></span><div class="row" style="gap:6px"><button class="btn sm" data-act="wholeEdit">고치기</button><button class="btn sm pri" data-act="wholeCopy">복사하기</button></div></div><div id="wholeView" style="background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere">${linkify(full)}</div><textarea id="wholeEdit" class="hidden" rows="14" data-orig="${esc(full)}" style="font-size:14px;line-height:1.6">${esc(full)}</textarea>` : lines.map((ln, i) => {
       const n = (ln.match(/^\s*(\d+)[.)]/) || [])[1] || (('①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'.indexOf(ln[0]) + 1) || '') || String(i + 1);
       return `<div class="item" data-item="${n}"><div class="row" style="align-items:flex-start;gap:8px"><input type="checkbox" data-sel checked aria-label="이 항목 선택" style="width:20px;height:20px;margin-top:2px;flex-shrink:0"><div style="flex:1;min-width:0"><div class="txt" data-orig="${esc(ln)}">${linkify(ln)}</div><textarea data-edit class="hidden" rows="3" style="margin-top:6px;font-size:14px">${esc(ln)}</textarea><input data-cmt class="hidden" placeholder="이 항목 코멘트" style="margin-top:6px;font-size:14px"><div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-act="itemEdit">고치기</button><button class="btn sm" data-act="itemCmt">코멘트</button><button class="btn sm" data-act="itemCopy">복사</button></div></div></div></div>`;
     }).join('');
@@ -906,7 +919,7 @@ VIEWS.perf = function () {
   <div style="margin-top:12px;border-left:3px solid #FF6A3D;background:#FFF8F5;border-radius:0 12px 12px 0;padding:12px 14px"><p style="margin:0;font-size:12px;font-weight:700;color:var(--act)">${esc(perfName())}의 결론</p><p style="margin:6px 0 0;font-size:15px;font-weight:700;line-height:1.5">${esc(p.concl || '결론 없음')}</p>${p.detail && p.detail !== p.concl ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--mu)">${esc(p.detail)}</p>` : ''}</div>
   ${p.sug.length ? `<p class="sec">다음 방향</p>${p.sug.map(x => `<p style="margin:0 0 8px;font-size:14px;line-height:1.6">${linkify(x)}</p>`).join('')}` : ''}
   ${sched ? `<p class="sec">추천 일정 <span class="muted" style="font-weight:400;font-size:12px">눌러서 일정에 넣어요</span></p><div class="list">${sched}</div>` : ''}
-  <details style="margin-top:14px"><summary style="font-size:13px;font-weight:700;cursor:pointer">리포트 원문 보기</summary><div style="background:var(--soft);border-radius:12px;padding:12px;margin-top:8px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word">${linkify(r['보고 내용'] || '')}</div></details>
+  <details style="margin-top:14px"><summary style="font-size:13px;font-weight:700;cursor:pointer">리포트 원문 보기</summary><div style="background:var(--soft);border-radius:12px;padding:12px;margin-top:8px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere">${linkify(r['보고 내용'] || '')}</div></details>
   <p class="sec">지난 리포트</p><div class="list">${list}</div></div>`;
   return { top, body };
 };
