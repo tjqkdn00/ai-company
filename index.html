@@ -467,7 +467,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { UI.tab = h; if (h === 'chat') jumpUnread(); closeSheet(); render(true); } });
 if (UI.tab === 'chat') setTimeout(() => { jumpUnread(); render(true); }, 0);
 let lastUnreadSent = -1;
-function syncBadge() { try { if (!window.google && navigator.setAppBadge) { const un = unread(); const n = pendingApprovals().length + (S.tasks || []).filter(t => !DONE.includes(t['상태']) && dateOf(t['마감']) === todayStr()).length + un; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); if (S.now && un !== lastUnreadSent && !document.hidden) { lastUnreadSent = un; call('api', [KEY, 'pushSeen', { msg: un }, uuid()]).catch(() => { lastUnreadSent = -1; }); } } } catch (e) {} }
+function syncBadge() { try { if (!window.google && navigator.setAppBadge) { const un = unread(); const n = pendingApprovals().length + un; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); if (S.now && un !== lastUnreadSent && !document.hidden) { lastUnreadSent = un; call('api', [KEY, 'pushSeen', { msg: un }, uuid()]).catch(() => { lastUnreadSent = -1; }); } } } catch (e) {} }
 function render(force) { syncBadge();
   if (!force && typing()) { pendingRender = true; return; }
   clipN = 0;
