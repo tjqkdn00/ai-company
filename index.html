@@ -651,20 +651,31 @@ const SPF_KIND = ['제품 제공', '광고비', '페이백', '기타'];
 function spFormDraw() {
   const F = UI.spf;
   const chip = (act, v, on, label) => `<button type="button" class="chip ${on ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${esc(label || v)}</button>`;
-  const amtPh = { '광고비': '예) 광고비 10만원', '페이백': '예) 8,700원 구매 후 4,000원 페이백', '제품 제공': '예) 머플러 1개 (8,700원 상당)', '기타': '예) 제품 + 원고료 3만원' }[F.kind] || '금액이나 제공 내용';
   openSheet(`<h2>협찬 등록</h2><p class="muted" style="font-size:12px;margin:0">아는 것만 적어도 돼요. 나머지는 협업팀이 채우고 역할을 나눠요.</p>
   <label class="f"><span>상태</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${SPF_STAGE.map(([v, l]) => chip('spfStage', v, F.stage === v, l)).join('')}</div>
-  <label class="f"><span>협찬처 (브랜드·채널명)</span><input data-spk="brand" value="${esc(F.brand || '')}" placeholder="예) 스타일씨"></label>
+  <label class="f"><span>협찬처 (브랜드·채널명)</span><input data-spk="brand" value="${esc(F.brand || '')}" placeholder="예) 스타일씨" autocomplete="off"></label><div id="spSug" class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"></div>
   <label class="f"><span>제품</span><input data-spk="product" value="${esc(F.product || '')}" placeholder="예) 남녀공용 체크 머플러"></label>
   <label class="f"><span>올릴 채널 (여러 개 가능)</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${SPF_CH.map(v => chip('spfCh', v, F.ch.includes(v))).join('')}</div>
   <label class="f"><span>유형</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${SPF_KIND.map(v => chip('spfKind', v, F.kind === v)).join('')}</div>
-  <label class="f"><span>금액·제공 내용</span><input data-spk="amount" value="${esc(F.amount || '')}" placeholder="${esc(amtPh)}"></label>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${spfMoney(F.kind).map(([k, l]) => `<label class="f"><span>${l} (원)</span><input data-spk="${k}" inputmode="numeric" value="${esc(F[k] || '')}" placeholder="0"></label>`).join('')}</div>
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label class="f"><span>업로드 마감</span><input type="date" data-spk="due" value="${esc(F.due || '')}"></label><label class="f"><span>발표일 (선택)</span><input type="date" data-spk="announce" value="${esc(F.announce || '')}"></label></div>
   <label class="f"><span>가이드 (링크나 내용)</span><textarea data-spk="guide" rows="3" placeholder="가이드 링크, 필수 키워드, 사진 장수 같은 조건">${esc(F.guide || '')}</textarea></label>
   <label class="f"><span>가이드·공지 캡처 사진</span></label><label class="btn" style="display:flex;align-items:center;justify-content:center">사진 고르기${F.files.length ? ' · ' + F.files.length + '장' : ''}<input type="file" accept="image/*" multiple data-act="spfPhotos" style="display:none"></label>
   <div class="ph" style="margin-top:8px">${F.files.map(f => `<div><img src="${f.url}" alt=""></div>`).join('')}</div>
   <label class="f"><span>메모 (대충 붙여넣어도 돼요)</span><textarea data-spk="text" rows="3" placeholder="메일·공지 내용 그대로">${esc(F.text || '')}</textarea></label>
   <button class="btn pri" style="width:100%;margin-top:14px" data-act="spfSave">등록하기</button><div id="spfProg" class="muted" style="font-size:12px;text-align:center;margin-top:6px"></div>`);
+}
+/* 유형마다 숫자 칸만: 페이백은 구매가·페이백, 광고비는 광고비, 제품 제공은 제품가 */
+function spfMoney(kind) { return ({ '페이백': [['price', '구매가'], ['payback', '페이백']], '광고비': [['fee', '광고비']], '제품 제공': [['price', '제품가']] })[kind] || [['price', '구매가'], ['payback', '페이백'], ['fee', '광고비']]; }
+const won = v => { const n = Number(String(v || '').replace(/[^\d]/g, '')); return n ? n.toLocaleString('ko-KR') + '원' : ''; };
+function spfAmount(F) { return spfMoney(F.kind).map(([k, l]) => won(F[k]) && l + ' ' + won(F[k])).filter(Boolean).join(' · '); }
+/* 예전에 등록한 협찬처를 한두 글자만 쳐도 아래에 띄워요 */
+function spBrands() { const seen = {}; return (S.sponsors || []).slice().reverse().map(s => String(s['브랜드'] || '').trim()).filter(b => b && !seen[b] && (seen[b] = 1)); }
+function spSuggest(v) {
+  const box = $('#spSug'); if (!box) return;
+  const q = String(v || '').trim().toLowerCase();
+  const list = q ? spBrands().filter(b => b.toLowerCase().includes(q) && b.toLowerCase() !== q).slice(0, 6) : [];
+  box.innerHTML = list.map(b => `<button type="button" class="chip" data-act="spPick" data-v="${esc(b)}" style="font-size:13px;padding:5px 12px">${esc(b)}</button>`).join('');
 }
 function spfSync() { document.querySelectorAll('#sheet [data-spk]').forEach(el => { UI.spf[el.dataset.spk] = el.value; }); }
 function shrinkImg(file, max) {
@@ -1159,7 +1170,7 @@ document.addEventListener('change', e => {
 });
 /* 메신저 입력: 엔터는 줄바꿈, 보내기는 버튼으로. 쓰던 글은 화면이 새로 그려져도 남아요 */
 function growMsg(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 132) + 'px'; }
-document.addEventListener('input', e => { if (e.target.id === 'msgIn') { UI.msgDraft = e.target.value; growMsg(e.target); } });
+document.addEventListener('input', e => { if (e.target.id === 'msgIn') { UI.msgDraft = e.target.value; growMsg(e.target); } if (e.target.dataset && e.target.dataset.spk === 'brand') spSuggest(e.target.value); });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return;
   e.preventDefault();
@@ -1219,24 +1230,36 @@ const HANDLERS = {
   taskView: el => { UI.taskView = el.dataset.v; render(true); },
   spFilter: el => { UI.spFilter = el.dataset.f; render(true); },
   spForm: () => { UI.spf = { stage: '진행 확정', ch: [], kind: '', files: [] }; spFormDraw(); },
+  spPick: el => { const i = $('#sheet [data-spk=brand]'); if (i) i.value = el.dataset.v; if (UI.spf) UI.spf.brand = el.dataset.v; spSuggest(''); },
   spfStage: el => { spfSync(); UI.spf.stage = el.dataset.v; spFormDraw(); },
   spfKind: el => { spfSync(); UI.spf.kind = UI.spf.kind === el.dataset.v ? '' : el.dataset.v; spFormDraw(); },
   spfCh: el => { spfSync(); const a = UI.spf.ch, i = a.indexOf(el.dataset.v); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); spFormDraw(); },
-  spfSave: async el => {
+  spfSave: el => {
     spfSync(); const F = UI.spf;
     if (!(F.brand || '').trim() && !(F.text || '').trim()) { toast('협찬처나 메모 중 하나는 적어주세요.'); return; }
-    if (UI.spBusy) return; UI.spBusy = true; el.textContent = '등록 중…';
-    try {
-      const r = await call('api', [KEY, 'sponsorAdd', { stage: F.stage, brand: F.brand, product: F.product, channel: F.ch.join(', '), kind: F.kind, amount: F.amount, due: F.due, announce: F.announce, guide: F.guide, text: F.text }, uuid()]);
-      if (!r || !r.ok) throw new Error(r && r.error || '실패');
-      const id = r.result.id; let fail = 0;
-      for (let i = 0; i < F.files.length; i++) {
-        const pr = $('#spfProg'); if (pr) pr.textContent = `가이드 사진 올리는 중 ${i + 1}/${F.files.length}`;
-        try { const data = await shrinkImg(F.files[i].file); const pr2 = await call('api', [KEY, 'sponsorPhoto', { id, data, mime: 'image/jpeg', name: (i + 1) + '.jpg' }, uuid()]); if (!pr2 || !pr2.ok) fail++; } catch (e) { fail++; }
+    /* 바로 닫고 목록에 먼저 보여준 뒤, 저장과 사진 업로드는 뒤에서 해요 */
+    const payload = { stage: F.stage, brand: F.brand, product: F.product, channel: F.ch.join(', '), kind: F.kind, amount: spfAmount(F), due: F.due, announce: F.announce, guide: F.guide, text: F.text };
+    const tmpId = 'tmp' + Date.now(), files = F.files.slice();
+    (S.sponsors = S.sponsors || []).push({ '협찬ID': tmpId, '등록 일시': nowStr(), '브랜드': F.brand, '제품': F.product, '채널': payload.channel, '유형': F.kind, '금액·제공': payload.amount, '업로드 마감': F.due, '단계': F.stage, '원문': F.text, _tmp: 1 });
+    UI.spf = null; closeSheet(); render(true); toast('등록했어요 · 협업팀이 이어받아요');
+    (async () => {
+      try {
+        const r = await call('api', [KEY, 'sponsorAdd', payload, uuid()]);
+        if (!r || !r.ok) throw new Error(r && r.error || '실패');
+        const id = r.result.id; let fail = 0;
+        const sp = S.sponsors.find(x => x['협찬ID'] === tmpId); if (sp) { sp['협찬ID'] = id; delete sp._tmp; }
+        render(true);
+        for (let i = 0; i < files.length; i++) {
+          try { const data = await shrinkImg(files[i].file); const pr2 = await call('api', [KEY, 'sponsorPhoto', { id, data, mime: 'image/jpeg', name: (i + 1) + '.jpg' }, uuid()]); if (!pr2 || !pr2.ok) fail++; } catch (e) { fail++; }
+        }
+        if (files.length) toast(fail ? `가이드 사진 ${fail}장은 못 올렸어요` : `가이드 사진 ${files.length}장 올렸어요`);
+        refresh();
+      } catch (e) {
+        S.sponsors = S.sponsors.filter(x => x['협찬ID'] !== tmpId); render(true);
+        UI.spf = Object.assign({ stage: payload.stage, ch: payload.channel ? payload.channel.split(', ') : [], kind: payload.kind, files }, F);
+        toast('등록이 안 됐어요. 다시 눌러주세요 (' + e.message + ')'); spFormDraw();
       }
-      closeSheet(); toast(`등록했어요 (${id})${fail ? ' · 사진 ' + fail + '장 실패' : ''} · 협업팀이 이어받아요`); UI.spf = null; refresh();
-    } catch (e) { toast('등록 실패: ' + e.message); el.textContent = '등록하기'; }
-    UI.spBusy = false;
+    })();
   },
   spOpen: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (s && s._tmp) { toast('저장 중이에요. 잠시 후 열어주세요.'); return; } spSheet(el.dataset.id); },
   spDrop: () => { const t = ($('#spText').value || '').trim(); if (!t) { toast('협찬 내용을 붙여넣어 주세요.'); return; } enqueue('sponsorDrop', { text: t }, '던졌어요 · 협업팀이 정리할게요'); },
