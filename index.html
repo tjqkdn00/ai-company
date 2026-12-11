@@ -135,7 +135,7 @@ const SCENE_BASE = "\n<defs>\n<pattern id=\"fl\" width=\"20\" height=\"20\" patt
 /* ───────── 기본 ───────── */
 let S = BOOT;
 const VAPID_PUB = 'BFWpKq-URJAGrzrCuXrfhjjF8cUky8wdEtNnLrpywf761FRlLPIgaUTMYrYQAoFqlry-VRkCamo82N4oSkajQII';
-const UI = { tab: (/^#(office|apv|tasks|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '업무', taskFilter: '진행', teamF: '전체', taskView: '진행 업무', spFilter: '진행 중', spOpen: null, ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
+const UI = { tab: (/^#rpt=/.test(location.hash) ? 'tasks' : /^#(office|apv|tasks|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '업무', taskFilter: '진행', teamF: '전체', taskView: '진행 업무', spFilter: '진행 중', spOpen: null, ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
 const TEAMS = ['콘텐츠기획팀', 'SNS관리팀', '협업팀', '분석팀', '에디터팀', '비서실'];
 const TC = { '콘텐츠기획팀': '#F08C6E', 'SNS관리팀': '#E6B04A', '협업팀': '#5B83C9', '분석팀': '#8A7FC0', '에디터팀': '#6FA06B', '비서실': '#2A2C31' };
 const HAIR = { '지연': '#3A2A24', '수지': '#6B4A38', '성오': '#4A3A30' };
@@ -464,8 +464,10 @@ let pendingRender = false;
 function typing() { const a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && $('#view').contains(a); }
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !typing()) { pendingRender = false; render(true); } }, 50));
 
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS[h]) { UI.tab = h; if (h === 'chat') jumpUnread(); closeSheet(); render(true); } });
+function rptFromHash() { const m = location.hash.match(/^#rpt=(.+)$/); if (!m) return; const id = decodeURIComponent(m[1]); UI.tab = 'tasks'; UI.taskSeg = '업무'; UI.taskView = '진행 업무'; UI.taskFilter = '진행'; closeSheet(); render(true); let n = 0; const go = () => { if (openReport(id)) { history.replaceState(null, '', '#tasks'); return; } if (++n < 20) setTimeout(go, 500); }; go(); }
+window.addEventListener('hashchange', () => { if (/^#rpt=/.test(location.hash)) return rptFromHash(); const h = location.hash.slice(1); if (VIEWS[h]) { UI.tab = h; if (h === 'chat') jumpUnread(); closeSheet(); render(true); } });
 if (UI.tab === 'chat') setTimeout(() => { jumpUnread(); render(true); }, 0);
+if (/^#rpt=/.test(location.hash)) setTimeout(rptFromHash, 0);
 let lastUnreadSent = -1;
 function syncBadge() { try { if (!window.google && navigator.setAppBadge) { const un = unread(); const n = pendingApprovals().length + un; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); if (S.now && un !== lastUnreadSent && !document.hidden) { lastUnreadSent = un; call('api', [KEY, 'pushSeen', { msg: un }, uuid()]).catch(() => { lastUnreadSent = -1; }); } } } catch (e) {} }
 function render(force) { syncBadge();
@@ -606,9 +608,30 @@ VIEWS.tasks = function () {
     return `<div class="card tap" data-act="taskDetail" data-k="${esc(g.key)}"><div class="row" style="gap:6px">${stTag(st)}${teamTag(t0['팀'])}<span class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(members)}</span><span class="num" style="margin-left:auto;font-size:12px;font-weight:600;color:${['오늘', 'D-1'].includes(dd) || dd.startsWith('D+') ? 'var(--act)' : 'var(--mu)'}">${dd}</span></div><p style="margin:8px 0 0;font-size:15px;font-weight:700">${esc(g.title)}</p><p class="muted" style="margin:3px 0 0;font-size:12px">${esc(t0['실행 단계'] || '')}${g.tasks.length > 1 ? ` · 보고 ${reported}/${g.tasks.length}` : ''}${prog ? ' · ' + esc(prog) : ''}</p></div>`;
   }).join('');
   const top = header('업무', `진행 ${all.filter(F['진행']).length} · 결재 대기 ${all.filter(F['결재 대기']).length}`, `<button class="btn ac" data-act="newTask">+ 업무 지시</button>`);
-  const body = segs + viewChips + `<div class="chips">${Object.keys(F).map(f => `<button class="chip ${UI.taskFilter === f ? 'on' : ''}" data-act="taskFilter" data-f="${f}">${f}</button>`).join('')}</div><div class="chips" style="padding-top:0">${['전체', ...teamsHave].map(tm => `<button class="chip ${UI.teamF === tm ? 'on' : ''}" data-act="teamF" data-t="${tm}" style="font-size:12px;padding:4px 10px">${tm}${tm === '전체' ? '' : ' ' + all.filter(F[UI.taskFilter] || F['진행']).filter(g => g.tasks[0]['팀'] === tm).length}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">해당하는 업무가 없어요.</div>'}</div>`;
+  const body = segs + viewChips + `<div class="chips">${Object.keys(F).map(f => `<button class="chip ${UI.taskFilter === f ? 'on' : ''}" data-act="taskFilter" data-f="${f}">${f}</button>`).join('')}</div><div class="chips" style="padding-top:0">${['전체', ...teamsHave].map(tm => `<button class="chip ${UI.teamF === tm ? 'on' : ''}" data-act="teamF" data-t="${tm}" style="font-size:12px;padding:4px 10px">${tm}${tm === '전체' ? '' : ' ' + all.filter(F[UI.taskFilter] || F['진행']).filter(g => g.tasks[0]['팀'] === tm).length}</button>`).join('')}</div><div class="pad">${UI.taskFilter === '진행' ? todayReports() : ''}${cards || '<div class="empty">해당하는 업무가 없어요.</div>'}</div>`;
   return { top, body };
 };
+/* 오늘 들어온 보고: 끝난 업무의 보고도 여기서 바로 봐요 */
+function rptGroupKey(r) {
+  const ids = String(r['업무ID'] || '').split(/[·,\s]+/).filter(Boolean);
+  const g = groups().find(x => x.tasks.some(t => ids.includes(t['업무ID'])));
+  return g ? g.key : '';
+}
+function todayReports() {
+  const rs = (S.reports || []).filter(r => dateOf(r['작성 일시']) === todayStr()).sort((a, b) => String(b['작성 일시']).localeCompare(String(a['작성 일시'])));
+  if (!rs.length) return '';
+  const row = r => `<div class="li tap" data-act="rptOpen" data-id="${esc(r['보고ID'])}" data-r="${esc(r._r || '')}" style="display:flex;gap:10px;align-items:flex-start">${av(r['직원'], 28)}<div style="flex:1;min-width:0"><p style="margin:0;font-size:12px;font-weight:700">${esc(r['직원'])} <span class="muted num" style="font-weight:400">${esc(String(r['작성 일시']).slice(11, 16))}</span></p><p style="margin:2px 0 0;font-size:13px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(r['한 줄 요약'] || String(r['보고 내용'] || '').slice(0, 100))}</p></div></div>`;
+  const more = rs.length > 3 ? `<details><summary style="font-size:12px;font-weight:600;cursor:pointer;padding:8px 0 0">${rs.length - 3}건 더 보기</summary>${rs.slice(3).map(row).join('')}</details>` : '';
+  return `<div class="card" style="padding:12px 14px;margin-bottom:12px"><p style="margin:0 0 4px;font-size:13px;font-weight:800">오늘 들어온 보고 <span class="num muted" style="font-weight:600">${rs.length}</span></p><div class="list">${rs.slice(0, 3).map(row).join('')}${more}</div></div>`;
+}
+function openReport(id, rr) {
+  const r = (S.reports || []).find(x => (rr && String(x._r) === String(rr)) || (!rr && x['보고ID'] === id)) || (S.reports || []).find(x => x['보고ID'] === id);
+  if (!r) return false;
+  const k = rptGroupKey(r);
+  if (k) { HANDLERS.taskDetail({ dataset: { k } }); return true; }
+  openSheet(`<h2>${esc(r['직원'])}의 보고</h2><p class="sub">${esc(r['업무ID'] || '')} · ${esc(String(r['작성 일시'] || '').slice(0, 16))}</p><p style="font-size:14px;font-weight:700;margin:10px 0 6px">${esc(r['한 줄 요약'] || '')}</p><div style="font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:10px;padding:10px">${linkify(r['보고 내용'] || '')}</div>`);
+  return true;
+}
 function ideasView(segs) {
   const filters = ['전체', '새로 저장', '검토됨', '업무 연결', '보관'];
   let list = (S.ideas || []).slice().sort((a, b) => String(b['저장 일시']).localeCompare(String(a['저장 일시'])));
@@ -1322,6 +1345,7 @@ const HANDLERS = {
     closeSheet();
     enqueue('createTask', p, targets.length > 1 ? targets.length + '명에게 업무를 보냈어요' : targets[0] + '에게 업무를 보냈어요');
   },
+  rptOpen: el => { openReport(el.dataset.id, el.dataset.r); },
   taskDetail: el => {
     const g = groups().find(x => x.key === el.dataset.k); if (!g) return;
     const t0 = g.tasks[0];
