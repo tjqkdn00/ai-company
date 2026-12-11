@@ -827,7 +827,7 @@ VIEWS.chat = function () {
       return sep + `<div class="me"><span class="bub">${linkify(m['내용'])}</span><div class="row" style="gap:8px;margin-top:4px"><span style="font-size:11px;color:var(--mu2)">${esc(String(m['일시']).slice(11, 16))} · ${st}</span>${linked ? `<span class="tag">업무 등록됨</span>` : (m._tmp ? '' : `<button class="btn sm" data-act="msgToTask" data-id="${esc(m['메시지ID'])}">업무로 등록</button>`)}</div></div>`;
     }
     const st = staffBy(m['보낸 사람']);
-    return sep + `<div class="msg">${st ? av(m['보낸 사람'], 34) : '<span style="width:34px"></span>'}<div style="min-width:0;flex:1"><p style="margin:0;font-size:13px;font-weight:700">${esc(m['보낸 사람'])} <span class="muted" style="font-weight:400">${st ? esc(st['직급'] + ' · ' + st['팀']) : ''}</span> <span class="num" style="font-size:11px;color:var(--mu2);font-weight:500">${esc(String(m['일시']).slice(11, 16))}</span></p><div style="margin-top:4px"><span class="bub">${/\[\[협찬:/.test(m['내용']) ? spMsg(m['내용']) : sx(m['내용'])}</span></div></div></div>`;
+    return sep + `<div class="msg">${st ? av(m['보낸 사람'], 34) : '<span style="width:34px"></span>'}<div style="min-width:0;flex:1"><p style="margin:0;font-size:13px;font-weight:700">${esc(m['보낸 사람'])} <span class="muted" style="font-weight:400">${st ? esc(st['직급'] + ' · ' + st['팀']) : ''}</span> <span class="num" style="font-size:11px;color:var(--mu2);font-weight:500">${esc(String(m['일시']).slice(11, 16))}</span></p><div style="margin-top:4px"><span class="bub">${/\[\[(협찬|스튜디오):/.test(m['내용']) ? spMsg(m['내용']) : sx(m['내용'])}</span></div></div></div>`;
   }).join('');
   const top = header('메신저', `${staffActive().filter(s => presence(s['이름']).color === 'on').length}명 근무 중 · 답장은 최대 30분 안에`);
   const body = `<div style="position:sticky;top:0;z-index:5;background:#fff;padding-top:8px"><div class="seg" style="margin-bottom:0;border-bottom:0">${CHANNELS.map(c => `<button class="${UI.chan === c ? 'on' : ''}" data-act="chan" data-c="${c}">${c.replace('# ', '')}${cnt(unread(c))}</button>`).join('')}</div>
@@ -914,7 +914,8 @@ function taskTitles(r) {
   return ts.length ? ts.slice(0, 2).join(' · ') + (ts.length > 2 ? ' 외 ' + (ts.length - 2) : '') : '';
 }
 function josa(w) { const ch = String(w).slice(-1).charCodeAt(0) - 0xAC00; return ch >= 0 && ch <= 11171 && ch % 28 ? '을' : '를'; }
-function spMsg(raw) { return String(raw || '').split(/(\[\[협찬:SP\d+>[^\]]+\]\])/).map((part, i) => i % 2 ? spTokens(esc(part)) : sx(part.replace(/^\n+|\n+$/g, ''))).join(''); }
+function spMsg(raw) { return String(raw || '').split(/(\[\[(?:협찬:SP\d+>[^\]]+|스튜디오:C\d+)\]\])/).map((part, i) => i % 2 ? (/^\[\[스튜디오:/.test(part) ? stTok(part.slice(7, -2)) : spTokens(esc(part))) : sx(part.replace(/^\n+|\n+$/g, ''))).join(''); }
+function stTok(id) { return `<span style="display:block;margin-bottom:12px"><a class="spbtn" style="text-decoration:none" href="${STUDIO_PAGE}#c=${encodeURIComponent(id)}">🎬 스튜디오에서 사진 올리기</a></span>`; }
 function spTokens(html) {
   return html.replace(/\[\[협찬:(SP\d+)&gt;([^\]]+)\]\]/g, (all, id, to) => {
     const s = (S.sponsors || []).find(x => x['협찬ID'] === id); if (!s || SP_STAGES.indexOf(to) < 0) return '';
