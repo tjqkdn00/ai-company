@@ -964,9 +964,15 @@ function spMoneyCard() {
   </div>`;
 }
 VIEWS.perf = function () {
+  /* 성과 화면 나누기: SNS 리포트(인스타·유튜브·블로그) / 협찬 리포트 */
+  const seg = UI.perfSeg || 'SNS 리포트', ch = UI.perfCh || '인스타그램';
+  const segs = `<div class="chips">${['SNS 리포트', '협찬 리포트'].map(s => `<button class="chip ${seg === s ? 'on' : ''}" data-act="perfSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
+  if (seg === '협찬 리포트') return { top: header('성과', '협찬 수입 · 업로드 마감 기준', gearBtn), body: segs + `<div class="pad">${spMoneyCard()}</div>` };
+  const chs = `<div class="chips" style="padding-top:0">${['인스타그램', '유튜브', '블로그'].map(s => `<button class="chip ${ch === s ? 'on' : ''}" data-act="perfCh" data-s="${s}" style="font-size:12px;padding:4px 12px">${s}</button>`).join('')}</div>`;
+  if (ch !== '인스타그램') return { top: header('성과', ch + ' 리포트', gearBtn), body: segs + chs + `<div class="empty">아직 ${ch} 리포트가 없어요.<br>분석팀이 ${ch} 성과를 보고하기 시작하면 여기 보여요.</div>` };
   const rs = perfReports();
   const top = header('성과', '분석팀 ' + esc(perfName()) + ' · 매일 아침 리포트', gearBtn);
-  if (!rs.length) return { top, body: '<div class="pad">' + spMoneyCard() + '</div><div class="empty">아직 성과 리포트가 없어요.<br>분석팀이 매일 아침 보고 탭에 올리면 여기 보여요.</div>' };
+  if (!rs.length) return { top, body: segs + chs + '<div class="empty">아직 성과 리포트가 없어요.<br>분석팀이 매일 아침 보고 탭에 올리면 여기 보여요.</div>' };
   const r = rs.find(x => x['보고ID'] === UI.perfSel) || rs[0];
   const p = perfParse(r), f = p.m['팔로워'] || {};
   const byDay = {};
@@ -983,8 +989,7 @@ VIEWS.perf = function () {
   const evs = S.events || [];
   const sched = p.sched.map((s, i) => { const done = evs.some(e => dateOf(e['날짜']) === s.date && e['제목'] === s.title); return `<div class="li row" style="gap:10px"><span class="num" style="width:44px;flex-shrink:0;font-size:13px;font-weight:600">${esc(md(s.date))}</span><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px">${esc(s.title)}</p>${s.reason ? `<p class="muted" style="margin:1px 0 0;font-size:11px">${esc(s.reason)}</p>` : ''}</div>${done ? '<span class="tag" style="background:#E8F5EC;color:#1F6B43">등록됨</span>' : `<button class="btn sm" data-act="perfSched" data-i="${i}">일정 등록</button>`}</div>`; }).join('');
   const list = rs.slice(0, 30).map(x => { const q = perfParse(x), fx = q.m['팔로워']; return `<div class="li row tap" data-act="perfSel" data-id="${esc(x['보고ID'])}" style="${x === r ? 'background:var(--soft);border-radius:10px;padding-left:8px;padding-right:8px' : ''}"><span class="num" style="width:44px;font-size:13px;font-weight:600;flex-shrink:0">${esc(md(x['작성 일시']))}</span><span style="flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.concl || '')}</span>${fx && fx.ch ? `<span class="num" style="font-size:12px;font-weight:600;color:${chColor(fx.ch)}">${esc(fx.ch)}</span>` : ''}</div>`; }).join('');
-  const body = `<div class="pad">
-  ${spMoneyCard()}
+  const body = segs + chs + `<div class="pad">
   <div class="card" style="padding:16px">
     <div class="row" style="justify-content:space-between"><p style="margin:0;font-size:13px;font-weight:700">@ 인스타그램 리포트</p><span class="num muted" style="font-size:12px">${esc(dateOf(r['작성 일시']))} 기준</span></div>
     <div class="row" style="gap:10px;margin-top:10px;align-items:baseline;flex-wrap:wrap"><span class="num" style="font-size:44px;font-weight:600;line-height:1">${esc(fmtN(f.num))}</span><span style="font-size:14px">팔로워</span>${f.ch ? `<span class="num" style="font-size:12px;font-weight:700;border-radius:12px;padding:3px 10px;background:${chBg(f.ch)};color:${chColor(f.ch)}">${esc(f.ch)} 어제 대비</span>` : ''}</div>
@@ -1263,6 +1268,8 @@ const HANDLERS = {
   spFilter: el => { UI.spFilter = el.dataset.f; render(true); },
   spForm: () => { UI.spf = { stage: '진행 확정', ch: [], kind: '', files: [] }; spFormDraw(); },
   spPick: el => { const i = $('#sheet [data-spk=brand]'); if (i) i.value = el.dataset.v; if (UI.spf) UI.spf.brand = el.dataset.v; spSuggest(''); },
+  perfSeg: el => { UI.perfSeg = el.dataset.s; render(true); },
+  perfCh: el => { UI.perfCh = el.dataset.s; render(true); },
   spMonth: el => { const cur = UI.spMonth || todayStr().slice(0, 7); const [y, m] = cur.split('-').map(Number); UI.spMonth = new Date(Date.UTC(y, m - 1 + Number(el.dataset.d), 1)).toISOString().slice(0, 7); render(true); },
   spfStage: el => { spfSync(); UI.spf.stage = el.dataset.v; spFormDraw(); },
   spfKind: el => { spfSync(); UI.spf.kind = UI.spf.kind === el.dataset.v ? '' : el.dataset.v; spFormDraw(); },
