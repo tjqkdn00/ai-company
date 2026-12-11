@@ -1059,7 +1059,8 @@ function parseChoice(c) {
     if (/여부/.test(line) && /확인 필요/.test(line)) { qs.push({ label: k > 0 ? line.slice(0, k).trim() : '가능 여부', hint: (k > 0 ? line.slice(k + 1) : line).replace(/확인 필요/, '').trim(), opts: ['가능', '불가'] }); return; }
     info.push(line);
   });
-  if (nums.length) qs.unshift({ label: c['항목'], hint: nMax > 1 ? nMax + '개 골라주세요' : '', opts: nums.map(s => s.replace(/^(\d+|[①-⑳])[.)]?\s+/, '')), multi: Number(nMax) > 1 ? Number(nMax) : 0 });
+  const many = /여러\s*개|복수|다\s*골라|모두\s*골라|원하는\s*만큼/.test(String(c['항목']));
+  if (nums.length) qs.unshift({ label: c['항목'], hint: nMax > 1 ? nMax + '개 골라주세요' : many ? '여러 개 골라도 돼요' : '', opts: nums.map(s => s.replace(/^(\d+|[①-⑳])[.)]?\s+/, '')), multi: Number(nMax) > 1 ? Number(nMax) : many ? nums.length : 0 });
   if (!qs.length) qs.push({ label: '전달할 말 (없으면 비워도 돼요)', hint: '', free: true, optional: true });
   return { info, qs };
 }
