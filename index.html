@@ -489,7 +489,7 @@ function renderNav() {
   const un = unread();
   const dueN = (S.tasks || []).filter(t => !DONE.includes(t['상태']) && dateOf(t['마감']) === todayStr()).length;
   const items = [['office', '사무실', 'office'], ['chat', '메신저', 'chat'], ['tasks', '업무', 'task'], ['apv', '결재', 'apv'], ['perf', '성과', 'chart'], ['cal', '일정', 'cal'], ['people', '인사', 'people']];
-  $('#nav').innerHTML = items.map(([k, label, ic]) => `<button class="${UI.tab === k ? 'on' : ''}" data-act="go" data-tab="${k}">${svg(ic, 22, UI.tab === k ? 2.2 : 1.8)}${label}${k === 'apv' && n ? `<span class="bd">${n}</span>` : ''}${k === 'chat' && un ? `<span class="bd">${un > 99 ? '99+' : un}</span>` : ''}${k === 'tasks' && dueN ? `<span class="bd">${dueN}</span>` : ''}</button>`).join('');
+  $('#nav').innerHTML = items.map(([k, label, ic]) => `<button class="${UI.tab === k ? 'on' : ''}" data-act="go" data-tab="${k}">${svg(ic, 22, UI.tab === k ? 2.2 : 1.8)}${label}${k === 'apv' && n ? `<span class="bd">${n}</span>` : ''}${k === 'chat' && un ? `<span class="bd">${un > 99 ? '99+' : un}</span>` : ''}</button>`).join('');
 }
 
 const VIEWS = {};
