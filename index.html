@@ -28,15 +28,26 @@ html,body{margin:0;height:100%;background:#F2F2F0;color:var(--ink);font-family:'
 #nav button.on{color:var(--ink);font-weight:700}
 #nav .bd{position:absolute;top:4px;left:calc(50% + 4px);min-width:16px;height:16px;border-radius:8px;background:var(--ac);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .num{font-family:'Space Grotesk','Noto Sans KR',sans-serif}
-.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px 10px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px 10px;min-height:76px;box-sizing:border-box}
+.hd .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hd h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.3px}
 .sub{margin:2px 0 0;font-size:12px;color:var(--mu)}
 .muted{color:var(--mu)}
 .pad{padding:0 18px}
 .chips{display:flex;gap:6px;padding:0 18px 12px;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex-shrink:0;font:inherit;font-size:13px;font-weight:500;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:6px 12px;white-space:nowrap;cursor:pointer}
-.chip.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
+.chip{flex-shrink:0;font:inherit;font-size:13px;font-weight:600;background:var(--soft);color:var(--mu);border:1px solid transparent;border-radius:18px;padding:6px 12px;white-space:nowrap;cursor:pointer}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg{display:flex;gap:20px;padding:0 18px;margin-bottom:12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex-shrink:0;font:inherit;font-size:15px;font-weight:700;color:var(--mu2);background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:8px 0 9px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:4px}
+.seg button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.rptc{margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;max-width:88%}
+.pager{display:flex;align-items:center;justify-content:space-between;padding:0 12px 10px}
+.pager button{width:36px;height:36px;border-radius:18px;border:0;background:var(--soft);font-size:18px;color:var(--ink);cursor:pointer}
+.pager .dots{display:flex;gap:5px;justify-content:center;margin-top:5px}
+.pager .dots i{width:6px;height:6px;border-radius:3px;background:#DDD}
+.pager .dots i.on{background:var(--ink);width:14px}
 .card{border:1px solid var(--line);border-radius:18px;padding:12px 14px;background:#fff}
 .card+.card{margin-top:10px}
 .tap{cursor:pointer}
@@ -182,18 +193,19 @@ function copyText(t) {
 }
 const SEEN_KEY = 'aico_seen_v1';
 let seen = null;
-function chanKey(m) { return m['채널'] === '1:1' ? '1:1:' + (m['보낸 사람'] === '벨라' ? m['받는 사람'] : m['보낸 사람']) : (m['채널'] || '# 전체'); }
+function chanKey(m) { if (m['채널'] === '1:1') { const who = m['보낸 사람'] === '벨라' ? m['받는 사람'] : m['보낸 사람']; const st = staffBy(who); return st && st['팀'] ? '# ' + st['팀'] : '# 전체'; } return m['채널'] || '# 전체'; }
+function seenAt(m) { const a = seen[chanKey(m)] || ''; if (m['채널'] !== '1:1') return a; const b = seen['1:1:' + (m['보낸 사람'] === '벨라' ? m['받는 사람'] : m['보낸 사람'])] || ''; return a > b ? a : b; }
 function loadSeen() {
   if (seen) return;
   try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) || 'null'); } catch (e) { seen = null; }
   if (!seen) { seen = {}; (S.messages || []).forEach(m => { const k = chanKey(m), d = String(m['일시']); if (d > (seen[k] || '')) seen[k] = d; }); saveSeen(); }
 }
 function saveSeen() { try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch (e) {} }
-function unread(prefix) { loadSeen(); return (S.messages || []).filter(m => m['보낸 사람'] !== '벨라' && !m._tmp && (!prefix || chanKey(m) === prefix || (prefix === '1:1' && chanKey(m).startsWith('1:1:'))) && String(m['일시']) > (seen[chanKey(m)] || '')).length; }
+function unread(prefix) { loadSeen(); return (S.messages || []).filter(m => m['보낸 사람'] !== '벨라' && !m._tmp && (!prefix || chanKey(m) === prefix || (prefix === '1:1' && chanKey(m).startsWith('1:1:'))) && String(m['일시']) > seenAt(m)).length; }
 function jumpUnread() {
   const cur = UI.chan === '1:1' ? '1:1:' + UI.dm : UI.chan;
   if (unread(cur)) return;
-  const un = (S.messages || []).filter(m => m['보낸 사람'] !== '벨라' && !m._tmp && String(m['일시']) > (seen[chanKey(m)] || '')).sort((a, b) => String(b['일시']).localeCompare(String(a['일시'])));
+  const un = (S.messages || []).filter(m => m['보낸 사람'] !== '벨라' && !m._tmp && String(m['일시']) > seenAt(m)).sort((a, b) => String(b['일시']).localeCompare(String(a['일시'])));
   if (!un.length) return;
   const k = chanKey(un[0]);
   if (k.startsWith('1:1:')) { UI.chan = '1:1'; UI.dm = k.slice(4); } else UI.chan = k;
@@ -470,13 +482,17 @@ if (UI.tab === 'chat') setTimeout(() => { jumpUnread(); render(true); }, 0);
 if (/^#rpt=/.test(location.hash)) setTimeout(rptFromHash, 0);
 let lastUnreadSent = -1;
 function syncBadge() { try { if (!window.google && navigator.setAppBadge) { const un = unread(); const n = pendingApprovals().length + un; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); if (S.now && un !== lastUnreadSent && !document.hidden) { lastUnreadSent = un; call('api', [KEY, 'pushSeen', { msg: un }, uuid()]).catch(() => { lastUnreadSent = -1; }); } } } catch (e) {} }
+let lastTab = '';
 function render(force) { syncBadge();
   if (!force && typing()) { pendingRender = true; return; }
   clipN = 0;
   const v = VIEWS[UI.tab] || VIEWS.office;
   const out = v();
+  const keep = UI.tab === lastTab ? [...document.querySelectorAll('#view .chips, #view .seg')].map(e => e.scrollLeft) : [];
+  lastTab = UI.tab;
   $('#top').innerHTML = out.top;
   $('#view').innerHTML = out.body;
+  document.querySelectorAll('#view .chips, #view .seg').forEach((e, i) => { if (keep[i]) e.scrollLeft = keep[i]; const on = e.querySelector('.on'); if (on && (on.offsetLeft < e.scrollLeft || on.offsetLeft + on.offsetWidth > e.scrollLeft + e.clientWidth)) e.scrollLeft = on.offsetLeft - 18; });
   renderNav();
   syncPill();
   if (out.after) out.after();
@@ -495,6 +511,13 @@ function renderNav() {
 }
 
 const VIEWS = {};
+const PERF_CHS = ['인스타그램', '유튜브', '블로그'];
+function perfMove(d) { const i = PERF_CHS.indexOf(UI.perfCh || '인스타그램'); UI.perfCh = PERF_CHS[(i + d + PERF_CHS.length) % PERF_CHS.length]; render(true); }
+/* 성과 SNS 리포트: 옆으로 밀어서 채널 넘기기 */
+(() => { let sx = 0, sy = 0, on = false;
+  document.addEventListener('touchstart', e => { on = UI.tab === 'perf' && (UI.perfSeg || 'SNS 리포트') === 'SNS 리포트' && !e.target.closest('.chips, .seg, #sheet, input, textarea'); if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+  document.addEventListener('touchend', e => { if (!on) return; on = false; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dy) < 45) perfMove(dx < 0 ? 1 : -1); }, { passive: true });
+})();
 
 /* 사무실 */
 const SEATS = { '콘텐츠기획팀': [[8, 56], [32, 56]], 'SNS관리팀': [[74, 56], [98, 56]], '협업팀': [[20, 88]], '분석팀': [[86, 88]], '에디터팀': [[20, 120]], '비서실': [[86, 120]] };
@@ -553,7 +576,7 @@ VIEWS.office = function () {
 };
 
 /* 메신저 */
-const CHANNELS = ['# 전체', '# 콘텐츠기획팀', '# SNS관리팀', '# 협업팀', '# 분석팀', '# 에디터팀', '# 비서실', '1:1'];
+const CHANNELS = ['# 전체', '# 콘텐츠기획팀', '# SNS관리팀', '# 협업팀', '# 분석팀', '# 에디터팀', '# 비서실'];
 VIEWS.chat = function () {
   const act = staffActive();
   let msgs = (S.messages || []).slice();
@@ -561,16 +584,24 @@ VIEWS.chat = function () {
     const dm = UI.dm || (act[0] && act[0]['이름']);
     UI.dm = dm;
     msgs = msgs.filter(m => m['채널'] === '1:1' && (m['보낸 사람'] === dm || m['받는 사람'] === dm));
-  } else msgs = msgs.filter(m => (m['채널'] || '# 전체') === UI.chan);
+  } else msgs = msgs.filter(m => chanKey(m) === UI.chan);
   markSeen(UI.chan === '1:1' ? '1:1:' + UI.dm : UI.chan);
   /* 시트에 올라온 순서대로 (직원 앱 시계가 조금 틀려도 순서가 안 꼬이게) */
   msgs.sort((a, b) => (a._tmp ? 1e9 : Number(a._r) || 0) - (b._tmp ? 1e9 : Number(b._r) || 0) || String(a['일시']).localeCompare(String(b['일시'])));
   msgs = msgs.slice(-120);
+  /* 보고도 대화 흐름에: 올린 직원의 팀 채널에 한 줄 + 보고 보기 */
+  if (UI.chan !== '1:1') {
+    const from = msgs.length ? String(msgs[0]['일시']).slice(0, 16) : addDays(todayStr(), -7);
+    (S.reports || []).filter(r => { const st = staffBy(r['직원']); return st && ('# ' + st['팀']) === UI.chan && String(r['작성 일시']).slice(0, 16) >= from; })
+      .sort((a, b) => String(a['작성 일시']).localeCompare(String(b['작성 일시'])))
+      .forEach(r => { const t = String(r['작성 일시']).slice(0, 16); let i = msgs.length; while (i > 0 && String(msgs[i - 1]['일시']).slice(0, 16) > t) i--; msgs.splice(i, 0, { _rpt: r, '일시': t, '보낸 사람': r['직원'] }); });
+  }
   let lastDay = '';
   const rows = msgs.map(m => {
     let sep = '';
     const d = dateOf(m['일시']);
     if (d !== lastDay) { lastDay = d; sep = `<p class="num" style="text-align:center;font-size:11px;color:var(--mu2);margin:16px 0 0">${esc(d.replace(/-/g, '.'))}</p>`; }
+    if (m._rpt) { const r = m._rpt; return sep + `<div class="msg">${av(r['직원'], 34)}<div style="min-width:0;flex:1"><p style="margin:0;font-size:13px;font-weight:700">${esc(r['직원'])} <span class="num" style="font-size:11px;color:var(--mu2);font-weight:500">${esc(String(r['작성 일시']).slice(11, 16))}</span></p><div class="rptc" data-act="rptOpen" data-id="${esc(r['보고ID'])}" data-r="${esc(r._r || '')}"><p style="margin:0;font-size:11px;font-weight:700;color:var(--mu)">보고 · ${esc(r['업무ID'] || '')}</p><p style="margin:4px 0 0;font-size:14px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere">${esc(r['한 줄 요약'] || String(r['보고 내용'] || '').slice(0, 100))}</p><p style="margin:8px 0 0;font-size:12px;font-weight:700">보고 보기 ›</p></div></div></div>`; }
     if (m['보낸 사람'] === '벨라') {
       const linked = m['연결 업무ID'];
       const st = m._tmp ? '보내는 중' : truthy(m['답변 완료']) ? '답변 완료' : '읽음 대기 · 최대 30분';
@@ -580,7 +611,7 @@ VIEWS.chat = function () {
     return sep + `<div class="msg">${st ? av(m['보낸 사람'], 34) : '<span style="width:34px"></span>'}<div style="min-width:0;flex:1"><p style="margin:0;font-size:13px;font-weight:700">${esc(m['보낸 사람'])} <span class="muted" style="font-weight:400">${st ? esc(st['직급'] + ' · ' + st['팀']) : ''}</span> <span class="num" style="font-size:11px;color:var(--mu2);font-weight:500">${esc(String(m['일시']).slice(11, 16))}</span></p><div style="margin-top:4px"><span class="bub">${linkify(m['내용'])}</span></div></div></div>`;
   }).join('');
   const top = header('메신저', `${staffActive().filter(s => presence(s['이름']).color === 'on').length}명 근무 중 · 답장은 최대 30분 안에`);
-  const body = `<div style="position:sticky;top:0;z-index:5;background:#fff;padding-top:8px"><div class="chips">${CHANNELS.map(c => `<button class="chip ${UI.chan === c ? 'on' : ''}" data-act="chan" data-c="${c}">${c}${cnt(unread(c))}</button>`).join('')}</div>
+  const body = `<div style="position:sticky;top:0;z-index:5;background:#fff;padding-top:8px"><div class="seg" style="margin-bottom:0;border-bottom:0">${CHANNELS.map(c => `<button class="${UI.chan === c ? 'on' : ''}" data-act="chan" data-c="${c}">${c.replace('# ', '')}${cnt(unread(c))}</button>`).join('')}</div>
   ${UI.chan === '1:1' ? `<div class="chips">${act.map(s => `<button class="chip ${UI.dm === s['이름'] ? 'on' : ''}" data-act="dm" data-n="${esc(s['이름'])}">${esc(s['이름'])}${cnt(unread('1:1:' + s['이름']))}</button>`).join('')}</div>` : ''}</div>
   <div class="pad" id="msgs" style="border-top:1px solid var(--line)">${rows || '<div class="empty">아직 메시지가 없어요.</div>'}</div>
   <form class="composer" data-form="send"><textarea id="msgIn" rows="1" placeholder="${UI.chan === '1:1' ? esc(UI.dm) + '에게 메시지' : '@이름 으로 직원을 불러요'}" autocomplete="off">${esc(UI.msgDraft || '')}</textarea><button class="send" aria-label="보내기">${svg('send', 20, 2.2).replace('currentColor', '#fff')}</button></form>`;
@@ -589,12 +620,12 @@ VIEWS.chat = function () {
 
 /* 업무 */
 VIEWS.tasks = function () {
-  const segs = `<div class="chips">${['업무', '아이디어', '협찬', '정기'].map(s => `<button class="chip ${UI.taskSeg === s ? 'on' : ''}" data-act="taskSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
+  const segs = `<div class="seg">${['업무', '팀별 업무', '정기 업무', '협찬', '아이디어'].map(s => `<button class="${UI.taskSeg === s ? 'on' : ''}" data-act="taskSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
   if (UI.taskSeg === '아이디어') return ideasView(segs);
-  if (UI.taskSeg === '정기') return recurringView(segs);
+  if (UI.taskSeg === '정기 업무') return recurringView(segs);
   if (UI.taskSeg === '협찬') return sponsorView(segs);
-  const viewChips = `<div class="chips" style="padding-top:0">${['진행 업무', '팀별 담당'].map(v => `<button class="chip ${UI.taskView === v ? 'on' : ''}" data-act="taskView" data-v="${v}" style="border-radius:10px">${v}</button>`).join('')}</div>`;
-  if (UI.taskView === '팀별 담당') return teamDutyView(segs + viewChips);
+  if (UI.taskSeg === '팀별 업무') return teamDutyView(segs);
+  const viewChips = '';
   const F = { '진행': g => !g.tasks.every(t => DONE.includes(t['상태'])), '결재 대기': g => ['결재 대기', '선택 필요'].includes(gStatus(g)), '마감 임박': g => g.due && !g.tasks.every(t => DONE.includes(t['상태'])) && dateOf(g.due) <= addDays(todayStr(), 2), '완료': g => g.tasks.every(t => DONE.includes(t['상태'])) };
   const all = groups();
   const teamsHave = [...new Set(all.map(g => g.tasks[0]['팀']).filter(Boolean))].sort((x, y) => (TEAMS.indexOf(x) + 99) % 99 - (TEAMS.indexOf(y) + 99) % 99);
@@ -989,9 +1020,10 @@ function spMoneyCard() {
 VIEWS.perf = function () {
   /* 성과 화면 나누기: SNS 리포트(인스타·유튜브·블로그) / 협찬 리포트 */
   const seg = UI.perfSeg || 'SNS 리포트', ch = UI.perfCh || '인스타그램';
-  const segs = `<div class="chips">${['SNS 리포트', '협찬 리포트'].map(s => `<button class="chip ${seg === s ? 'on' : ''}" data-act="perfSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
+  const segs = `<div class="seg">${['SNS 리포트', '협찬 리포트'].map(s => `<button class="${seg === s ? 'on' : ''}" data-act="perfSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
   if (seg === '협찬 리포트') return { top: header('성과', '협찬 수입 · 업로드 마감 기준', gearBtn), body: segs + `<div class="pad">${spMoneyCard()}</div>` };
-  const chs = `<div class="chips" style="padding-top:0">${['인스타그램', '유튜브', '블로그'].map(s => `<button class="chip ${ch === s ? 'on' : ''}" data-act="perfCh" data-s="${s}" style="font-size:12px;padding:4px 12px">${s}</button>`).join('')}</div>`;
+  const CHS = ['인스타그램', '유튜브', '블로그'], ci = Math.max(0, CHS.indexOf(ch));
+  const chs = `<div class="pager"><button data-act="perfCh" data-d="-1" aria-label="이전 채널">‹</button><div style="text-align:center"><p style="margin:0;font-size:15px;font-weight:800">${ch} 리포트</p><div class="dots">${CHS.map((s, k) => `<i class="${k === ci ? 'on' : ''}"></i>`).join('')}</div></div><button data-act="perfCh" data-d="1" aria-label="다음 채널">›</button></div>`;
   if (ch !== '인스타그램') return { top: header('성과', ch + ' 리포트', gearBtn), body: segs + chs + `<div class="empty">아직 ${ch} 리포트가 없어요.<br>분석팀이 ${ch} 성과를 보고하기 시작하면 여기 보여요.</div>` };
   const rs = perfReports();
   const top = header('성과', '분석팀 ' + esc(perfName()) + ' · 매일 아침 리포트', gearBtn);
@@ -1276,7 +1308,7 @@ const HANDLERS = {
   pushTest: () => { toast('테스트 알림을 보냈어요'); call('api', [KEY, 'pushTest', {}, uuid()]).then(r => { if (!r || !r.ok) toast('실패: ' + (r && r.error || '')); }).catch(() => toast('실패, 다시 해주세요')); },
   pushPref: el => pushPrefSave({ [el.dataset.k]: el.checked }),
   go: el => { UI.tab = el.dataset.tab; UI.chatScroll = true; if (UI.tab === 'chat') jumpUnread(); closeSheet(); render(true); if (UI.tab !== 'chat') $('#view').scrollTop = 0; },
-  teamTasks: () => { UI.tab = 'tasks'; UI.taskSeg = '업무'; render(true); },
+  teamTasks: () => { UI.tab = 'tasks'; UI.taskSeg = '팀별 업무'; render(true); },
   chan: el => { UI.chan = el.dataset.c; UI.chatScroll = true; render(true); },
   dm: el => { UI.dm = el.dataset.n; UI.chatScroll = true; render(true); },
   msgToTask: el => {
@@ -1292,7 +1324,7 @@ const HANDLERS = {
   spForm: () => { UI.spf = { stage: '진행 확정', ch: [], kind: '', files: [] }; spFormDraw(); },
   spPick: el => { const i = $('#sheet [data-spk=brand]'); if (i) i.value = el.dataset.v; if (UI.spf) UI.spf.brand = el.dataset.v; spSuggest(''); },
   perfSeg: el => { UI.perfSeg = el.dataset.s; render(true); },
-  perfCh: el => { UI.perfCh = el.dataset.s; render(true); },
+  perfCh: el => { perfMove(Number(el.dataset.d) || 1); },
   spMonth: el => { const cur = UI.spMonth || todayStr().slice(0, 7); const [y, m] = cur.split('-').map(Number); UI.spMonth = new Date(Date.UTC(y, m - 1 + Number(el.dataset.d), 1)).toISOString().slice(0, 7); render(true); },
   spfStage: el => { spfSync(); UI.spf.stage = el.dataset.v; spFormDraw(); },
   spfKind: el => { spfSync(); UI.spf.kind = UI.spf.kind === el.dataset.v ? '' : el.dataset.v; spFormDraw(); },
