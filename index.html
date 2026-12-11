@@ -91,6 +91,7 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .me .bub{background:var(--ink);color:#fff;border-radius:16px 4px 16px 16px;max-width:80%}
 .composer{position:sticky;bottom:0;z-index:4;background:#fff;border-top:1px solid var(--line);padding:10px 18px;display:flex;gap:8px;margin-top:12px;box-shadow:0 24px 0 0 #fff}
 .nw{white-space:nowrap}
+.ph{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;background:var(--soft)}
 .composer{align-items:flex-end}
 .composer textarea{border-radius:22px;resize:none;min-height:44px;max-height:132px;line-height:1.45;padding:11px 16px;overflow-y:auto}
 .send{width:44px;height:44px;border-radius:22px;border:0;background:var(--ac);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
@@ -141,7 +142,7 @@ const HAIR = { '지연': '#3A2A24', '수지': '#6B4A38', '성오': '#4A3A30' };
 const STUDIO_PAGE = 'https://tjqkdn00.github.io/ai-company/studio.html';
 const SP_STAGES = ['정리 대기', '신청함', '제안받음', '진행 확정', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료', '미선정', '취소'];
 const SP_FLOW = ['신청함', '제안받음', '진행 확정', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'];
-const SP_FIELDS = ['브랜드', '제품', '채널', '금액·제공', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '메모'];
+const SP_FIELDS = ['브랜드', '제품', '채널', '유형', '금액·제공', '발표일', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '메모'];
 const KIND = { '협찬 마감': '#D9614A', '촬영': '#7D93B0', '업로드': '#FF6A3D', '콘텐츠': '#93AE8E', '기타': '#B5B5B0' };
 const CATS = ['미싱', '요리', '집·살림', '선물', '콘텐츠 참고', '일', '기타'];
 const RANKS = ['사원', '대리', '과장', '팀장', '실장'];
@@ -434,7 +435,11 @@ function latestReport(taskId) {
   rs.sort((a, b) => String(a['작성 일시']).localeCompare(String(b['작성 일시'])) || String(a['버전']).localeCompare(String(b['버전'])));
   return rs[rs.length - 1];
 }
-function pendingApprovals() { return groups(g => g.tasks.some(t => t['상태'] === '결재 대기' || t['상태'] === '선택 필요')); }
+/* 벨라가 확인할 것은 모두 결재함으로: 결재 대기, 선택 필요, 그리고 상태와 상관없이 아직 안 고른 선택요청 */
+const openChoicesOf = t => (S.choices || []).filter(c => c['업무ID'] === t['업무ID'] && !String(c['대표 선택'] || '').trim());
+const needsChoice = t => !t._tmp && !DONE.includes(t['상태']) && (t['상태'] === '선택 필요' || openChoicesOf(t).length > 0);
+const needsMe = t => !t._tmp && (t['상태'] === '결재 대기' || needsChoice(t));
+function pendingApprovals() { return groups(g => g.tasks.some(needsMe)); }
 function stTag(s) { const c = STAT_STYLE[s] || ['#F5F5F3', '#111']; return `<span class="tag" style="background:${c[0]};color:${c[1]}">${esc(s)}</span>`; }
 function teamTag(team) { return `<span class="tag" style="background:${teamColor(team)}22;color:#111"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${teamColor(team)};margin-right:4px;vertical-align:1px"></i>${esc(team)}</span>`; }
 
@@ -635,21 +640,47 @@ function sponsorView(segs) {
       ${s['빠진 정보'] ? `<p class="review" style="margin-top:8px">빠진 정보 · ${esc(s['빠진 정보'])}</p>` : ''}
       ${s['단계'] === '정리 대기' ? '<p class="muted" style="margin:6px 0 0;font-size:12px">협업팀이 정리 중이에요</p>' : ''}</div>`;
   }).join('');
-  const top = header('업무', '대충 던지면 협업팀 대성이 정리해요');
-  const body = segs + `<div class="pad" style="margin-bottom:14px"><div class="card" style="background:var(--soft);border:0"><textarea id="spText" rows="3" placeholder="협찬 링크, 메일 내용, 대충 메모 그대로 붙여넣기" style="background:#fff"></textarea><button class="btn pri" style="width:100%;margin-top:10px" data-act="spDrop">협찬 던지기</button></div></div>
+  const top = header('업무', '등록하면 협업팀이 이어받아 역할을 나눠요');
+  const body = segs + `<div class="pad" style="margin-bottom:14px"><button class="btn pri" style="width:100%" data-act="spForm">+ 협찬 등록</button><details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer">빠르게: 링크·메일만 대충 던지기</summary><div class="card" style="background:var(--soft);border:0;margin-top:8px"><textarea id="spText" rows="3" placeholder="협찬 링크, 메일 내용, 대충 메모 그대로 붙여넣기" style="background:#fff"></textarea><button class="btn" style="width:100%;margin-top:10px" data-act="spDrop">협찬 던지기</button></div></details></div>
   <div class="chips">${Object.keys(FL).map(f => `<button class="chip ${UI.spFilter === f ? 'on' : ''}" data-act="spFilter" data-f="${f}">${f} ${all.filter(FL[f]).length}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">해당하는 협찬이 없어요.</div>'}</div>`;
   return { top, body };
+}
+const SPF_STAGE = [['진행 확정', '당첨·진행 확정'], ['제안받음', '제안받음'], ['신청함', '신청함']];
+const SPF_CH = ['블로그', '인스타 피드', '릴스', '쇼츠', '구매평', '유튜브'];
+const SPF_KIND = ['제품 제공', '광고비', '페이백', '기타'];
+function spFormDraw() {
+  const F = UI.spf;
+  const chip = (act, v, on, label) => `<button type="button" class="chip ${on ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${esc(label || v)}</button>`;
+  const amtPh = { '광고비': '예) 광고비 10만원', '페이백': '예) 8,700원 구매 후 4,000원 페이백', '제품 제공': '예) 머플러 1개 (8,700원 상당)', '기타': '예) 제품 + 원고료 3만원' }[F.kind] || '금액이나 제공 내용';
+  openSheet(`<h2>협찬 등록</h2><p class="muted" style="font-size:12px;margin:0">아는 것만 적어도 돼요. 나머지는 협업팀이 채우고 역할을 나눠요.</p>
+  <label class="f"><span>상태</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${SPF_STAGE.map(([v, l]) => chip('spfStage', v, F.stage === v, l)).join('')}</div>
+  <label class="f"><span>협찬처 (브랜드·채널명)</span><input data-spk="brand" value="${esc(F.brand || '')}" placeholder="예) 스타일씨"></label>
+  <label class="f"><span>제품</span><input data-spk="product" value="${esc(F.product || '')}" placeholder="예) 남녀공용 체크 머플러"></label>
+  <label class="f"><span>올릴 채널 (여러 개 가능)</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${SPF_CH.map(v => chip('spfCh', v, F.ch.includes(v))).join('')}</div>
+  <label class="f"><span>유형</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${SPF_KIND.map(v => chip('spfKind', v, F.kind === v)).join('')}</div>
+  <label class="f"><span>금액·제공 내용</span><input data-spk="amount" value="${esc(F.amount || '')}" placeholder="${esc(amtPh)}"></label>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label class="f"><span>업로드 마감</span><input type="date" data-spk="due" value="${esc(F.due || '')}"></label><label class="f"><span>발표일 (선택)</span><input type="date" data-spk="announce" value="${esc(F.announce || '')}"></label></div>
+  <label class="f"><span>가이드 (링크나 내용)</span><textarea data-spk="guide" rows="3" placeholder="가이드 링크, 필수 키워드, 사진 장수 같은 조건">${esc(F.guide || '')}</textarea></label>
+  <label class="f"><span>가이드·공지 캡처 사진</span></label><label class="btn" style="display:flex;align-items:center;justify-content:center">사진 고르기${F.files.length ? ' · ' + F.files.length + '장' : ''}<input type="file" accept="image/*" multiple data-act="spfPhotos" style="display:none"></label>
+  <div class="ph" style="margin-top:8px">${F.files.map(f => `<div><img src="${f.url}" alt=""></div>`).join('')}</div>
+  <label class="f"><span>메모 (대충 붙여넣어도 돼요)</span><textarea data-spk="text" rows="3" placeholder="메일·공지 내용 그대로">${esc(F.text || '')}</textarea></label>
+  <button class="btn pri" style="width:100%;margin-top:14px" data-act="spfSave">등록하기</button><div id="spfProg" class="muted" style="font-size:12px;text-align:center;margin-top:6px"></div>`);
+}
+function spfSync() { document.querySelectorAll('#sheet [data-spk]').forEach(el => { UI.spf[el.dataset.spk] = el.value; }); }
+function shrinkImg(file, max) {
+  return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const k = Math.min(1, (max || 1800) / Math.max(img.width, img.height)); const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', 0.86).split(',')[1]); }; img.onerror = rej; img.src = URL.createObjectURL(file); });
 }
 function spSheet(id) {
   const s = (S.sponsors || []).find(x => x['협찬ID'] === id); if (!s) return;
   UI.spOpen = id;
   const big = { '표기 문구': 1, '빠진 정보': 1, '메모': 1 };
-  const fld = k => big[k] ? `<label class="f"><span>${k}</span><textarea data-spf="${k}" rows="2">${esc(s[k] || '')}</textarea></label>` : `<label class="f"><span>${k}</span><input data-spf="${k}" value="${esc(k === '업로드 마감' ? dateOf(s[k]) || s[k] || '' : s[k] || '')}"${k === '업로드 마감' ? ' type="date"' : ''}></label>`;
+  const fld = k => big[k] ? `<label class="f"><span>${k}</span><textarea data-spf="${k}" rows="2">${esc(s[k] || '')}</textarea></label>` : `<label class="f"><span>${k}</span><input data-spf="${k}" value="${esc(/마감|발표일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || '')}"${/마감|발표일/.test(k) ? ' type="date"' : ''}></label>`;
   const canReq = !s['연결 콘텐츠ID'] && !spDone(s) && !['정리 대기', '신청함'].includes(s['단계']);
   openSheet(`<div class="row" style="gap:6px;margin-right:44px">${spStageTag(s['단계'])}<span class="muted" style="font-size:12px">${esc(s['협찬ID'])}${s['연결 콘텐츠ID'] ? ' · 콘텐츠 ' + esc(s['연결 콘텐츠ID']) : ''}</span></div>
   <h2 style="margin-top:6px">${esc(spName(s))}</h2>
   ${canReq ? `<a class="btn ac" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px" href="${STUDIO_PAGE}?k=${encodeURIComponent(KEY)}&sp=${encodeURIComponent(s['협찬ID'])}" target="_top">🎬 스튜디오로 원고 요청</a>` : ''}
-  ${s['가이드 링크'] ? `<a href="${esc(s['가이드 링크'])}" target="_blank" rel="noopener" class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px">가이드 열기</a>` : ''}
+  ${(() => { let ph = []; try { ph = JSON.parse(s['가이드 사진'] || '[]'); } catch (e) {} return ph.length ? `<p class="sec" style="margin-top:12px">가이드 사진</p><div class="ph">${ph.map(fid => `<a href="https://drive.google.com/file/d/${esc(fid)}/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${esc(fid)}&sz=w300" alt="" loading="lazy"></a>`).join('')}</div>` : ''; })()}
+  ${/^https?:/.test(s['가이드 링크'] || '') ? `<a href="${esc(s['가이드 링크'])}" target="_blank" rel="noopener" class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px">가이드 열기</a>` : ''}
   <label class="f"><span>단계</span><select data-spf="단계">${SP_STAGES.map(x => `<option ${x === (s['단계'] || '정리 대기') ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
   ${SP_FIELDS.map(fld).join('')}
   ${s['원문'] ? `<p class="sec" style="margin-top:14px">벨라가 던진 원문</p><div class="card" style="background:var(--soft);border:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(s['원문'])}</div>` : ''}
@@ -665,7 +696,7 @@ function recurringView(segs) {
 VIEWS.apv = function () {
   const gs = pendingApprovals();
   const cards = gs.map(g => {
-    const choiceTasks = g.tasks.filter(t => t['상태'] === '선택 필요');
+    const choiceTasks = g.tasks.filter(needsChoice);
     if (choiceTasks.length) return choiceTasks.map(choiceCard).join('');
     const rep = g.tasks.map(t => ({ t, r: latestReport(t['업무ID']) })).filter(x => x.r);
     const r0 = rep[0];
@@ -1120,6 +1151,7 @@ document.addEventListener('click', e => {
   H(el, e);
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.act === 'spfPhotos' && UI.spf) { spfSync(); [...e.target.files].slice(0, 10).forEach(f => UI.spf.files.push({ file: f, url: URL.createObjectURL(f) })); spFormDraw(); return; }
   const el = e.target;
   if (el.dataset.act === 'recToggle') enqueue('toggleRecurring', { id: el.dataset.id, use: el.checked }, el.checked ? '정기 업무를 켰어요' : '정기 업무를 껐어요');
   if (el.dataset.act === 'pushQuiet') pushPrefSave({ [el.dataset.k]: Number(el.value) });
@@ -1186,9 +1218,29 @@ const HANDLERS = {
   teamF: el => { UI.teamF = el.dataset.t; render(true); },
   taskView: el => { UI.taskView = el.dataset.v; render(true); },
   spFilter: el => { UI.spFilter = el.dataset.f; render(true); },
+  spForm: () => { UI.spf = { stage: '진행 확정', ch: [], kind: '', files: [] }; spFormDraw(); },
+  spfStage: el => { spfSync(); UI.spf.stage = el.dataset.v; spFormDraw(); },
+  spfKind: el => { spfSync(); UI.spf.kind = UI.spf.kind === el.dataset.v ? '' : el.dataset.v; spFormDraw(); },
+  spfCh: el => { spfSync(); const a = UI.spf.ch, i = a.indexOf(el.dataset.v); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); spFormDraw(); },
+  spfSave: async el => {
+    spfSync(); const F = UI.spf;
+    if (!(F.brand || '').trim() && !(F.text || '').trim()) { toast('협찬처나 메모 중 하나는 적어주세요.'); return; }
+    if (UI.spBusy) return; UI.spBusy = true; el.textContent = '등록 중…';
+    try {
+      const r = await call('api', [KEY, 'sponsorAdd', { stage: F.stage, brand: F.brand, product: F.product, channel: F.ch.join(', '), kind: F.kind, amount: F.amount, due: F.due, announce: F.announce, guide: F.guide, text: F.text }, uuid()]);
+      if (!r || !r.ok) throw new Error(r && r.error || '실패');
+      const id = r.result.id; let fail = 0;
+      for (let i = 0; i < F.files.length; i++) {
+        const pr = $('#spfProg'); if (pr) pr.textContent = `가이드 사진 올리는 중 ${i + 1}/${F.files.length}`;
+        try { const data = await shrinkImg(F.files[i].file); const pr2 = await call('api', [KEY, 'sponsorPhoto', { id, data, mime: 'image/jpeg', name: (i + 1) + '.jpg' }, uuid()]); if (!pr2 || !pr2.ok) fail++; } catch (e) { fail++; }
+      }
+      closeSheet(); toast(`등록했어요 (${id})${fail ? ' · 사진 ' + fail + '장 실패' : ''} · 협업팀이 이어받아요`); UI.spf = null; refresh();
+    } catch (e) { toast('등록 실패: ' + e.message); el.textContent = '등록하기'; }
+    UI.spBusy = false;
+  },
   spOpen: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (s && s._tmp) { toast('저장 중이에요. 잠시 후 열어주세요.'); return; } spSheet(el.dataset.id); },
   spDrop: () => { const t = ($('#spText').value || '').trim(); if (!t) { toast('협찬 내용을 붙여넣어 주세요.'); return; } enqueue('sponsorDrop', { text: t }, '던졌어요 · 협업팀이 정리할게요'); },
-  spSave: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return; const f = {}; document.querySelectorAll('#sheet [data-spf]').forEach(i => { const k = i.dataset.spf; const old = k === '업로드 마감' ? dateOf(s[k]) || s[k] || '' : s[k] || ''; if (String(i.value) !== String(old)) f[k] = i.value; }); closeSheet(); if (Object.keys(f).length) enqueue('sponsorUpdate', { id: el.dataset.id, fields: f }, '협찬을 저장했어요'); },
+  spSave: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return; const f = {}; document.querySelectorAll('#sheet [data-spf]').forEach(i => { const k = i.dataset.spf; const old = /마감|발표일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || ''; if (String(i.value) !== String(old)) f[k] = i.value; }); closeSheet(); if (Object.keys(f).length) enqueue('sponsorUpdate', { id: el.dataset.id, fields: f }, '협찬을 저장했어요'); },
   taskFilter: el => { UI.taskFilter = el.dataset.f; render(true); },
   ideaFilter: el => { UI.ideaFilter = el.dataset.f; render(true); },
   newTask: () => taskForm(),
@@ -1213,8 +1265,7 @@ const HANDLERS = {
     const rows = g.tasks.map(t => { const r = latestReport(t['업무ID']); return `<div class="li"><div class="row">${av(t['담당 직원'], 28)}<p style="margin:0;font-size:14px;font-weight:700;flex:1">${esc(t['담당 직원'])} <span class="muted" style="font-weight:400;font-size:12px">${esc(t['업무ID'])}</span></p>${stTag(t['상태'])}</div>${t['진행'] ? `<p class="muted" style="margin:6px 0 0;font-size:12px">진행 · ${esc(t['진행'])}</p>` : ''}${r ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.5">${esc(r['한 줄 요약'] || String(r['보고 내용']).slice(0, 120))}</p>${r['보고 내용'] ? `<details style="margin-top:6px"><summary style="font-size:12px;font-weight:600;cursor:pointer">보고 내용 전체 보기 (${esc(r['보고ID'] || '')})</summary><div style="font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;background:var(--soft);border-radius:10px;padding:10px">${linkify(r['보고 내용'])}</div></details>` : ''}` : ''}</div>`; }).join('');
     const open = g.tasks.filter(t => !DONE.includes(t['상태']) && !t._tmp).map(t => t['업무ID']);
     openSheet(`<h2>${esc(g.title)}</h2><p class="sub">${teamTag(t0['팀'])} ${esc(t0['실행 단계'])}${g.due ? ' · 마감 ' + esc(md(g.due)) + ' (' + dday(g.due) + ')' : ''} · ${esc(t0['출처'] || '')}</p>${t0['내용'] ? `<p style="font-size:13px;line-height:1.55;white-space:pre-wrap;margin:10px 0 0">${linkify(t0['내용'])}</p>` : ''}<div class="list" style="margin-top:10px">${rows}</div>
-    ${g.tasks.some(t => t['상태'] === '결재 대기') ? `<button class="btn pri" style="width:100%;margin-top:12px" data-act="apvOpen" data-k="${esc(g.key)}">결재하기</button>` : ''}
-    ${open.length ? `<div class="btns" style="margin-top:10px"><button class="btn warn" data-act="bulkStatus" data-s="반려" data-ids="${open.join(',')}">반려</button><button class="btn" data-act="bulkStatus" data-s="완료" data-ids="${open.join(',')}">완료 처리</button></div>` : `<div class="btns" style="margin-top:10px"><button class="btn" data-act="bulkStatus" data-s="대기" data-ids="${g.tasks.filter(t => !t._tmp).map(t => t['업무ID']).join(',')}">다시 열기</button></div>`}`);
+    ${g.tasks.some(needsMe) ? `<button class="btn pri" style="width:100%;margin-top:14px" data-act="toApv">결재함에서 확인하기</button>` : `<p class="muted" style="margin:14px 0 0;font-size:12px;text-align:center">흐름 확인용이에요. 벨라가 확인할 일이 생기면 결재함으로 와요.</p>`}`);
   },
   bulkStatus: el => { const ids = el.dataset.ids.split(',').filter(Boolean); if (!ids.length) return; if (el.dataset.s === '반려' && !confirm('반려할까요?')) return; closeSheet(); enqueue('setTaskStatus', { taskIds: ids, status: el.dataset.s }, el.dataset.s + '(으)로 바꿨어요'); },
   apvOpen: el => { UI.apvMember = null; openApproval(el.dataset.k); },
@@ -1235,6 +1286,7 @@ const HANDLERS = {
     if (m) { const a = (UI.choice[k] || []).slice(); const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else { if (a.length >= m) { toast(m + '개까지 고를 수 있어요'); return; } a.push(v); } UI.choice[k] = a; el.classList.toggle('on', a.includes(v)); return; }
     UI.choice[k] = v; $$(`[data-act=pick][data-r="${k}"]`).forEach(c => c.classList.toggle('on', c === el));
   },
+  toApv: () => { closeSheet(); UI.tab = 'apv'; location.hash = 'apv'; render(true); },
   chooseGo: el => {
     const id = el.dataset.id;
     const card = el.closest('[data-choice]');
