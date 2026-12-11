@@ -156,7 +156,7 @@ const SCENE_BASE = "\n<defs>\n<pattern id=\"fl\" width=\"20\" height=\"20\" patt
 /* ───────── 기본 ───────── */
 let S = BOOT;
 const VAPID_PUB = 'BFWpKq-URJAGrzrCuXrfhjjF8cUky8wdEtNnLrpywf761FRlLPIgaUTMYrYQAoFqlry-VRkCamo82N4oSkajQII';
-const UI = { tab: (/^#rpt=/.test(location.hash) ? 'tasks' : /^#(office|apv|tasks|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '업무', taskFilter: '진행', teamF: '전체', taskView: '진행 업무', spFilter: '진행 중', spOpen: null, ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
+const UI = { tab: (/^#rpt=/.test(location.hash) ? 'tasks' : /^#(office|apv|tasks|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '업무', taskFilter: '진행', teamF: '전체', taskView: '진행 업무', spFilter: '진행', spOpen: null, ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
 const TEAMS = ['콘텐츠기획팀', 'SNS관리팀', '협업팀', '분석팀', '에디터팀', '비서실'];
 const TC = { '콘텐츠기획팀': '#F08C6E', 'SNS관리팀': '#E6B04A', '협업팀': '#5B83C9', '분석팀': '#8A7FC0', '에디터팀': '#6FA06B', '비서실': '#2A2C31' };
 const HAIR = { '지연': '#3A2A24', '수지': '#6B4A38', '성오': '#4A3A30' };
@@ -174,7 +174,7 @@ const SP_MONEY = ['구매가', '페이백', '광고비', '제품가'];
 const SP_FIELDS = ['브랜드', '제품', '채널', '유형', '구매가', '페이백', '광고비', '제품가', '금액·제공', '발표일', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '메모'];
 const KIND = { '협찬 마감': '#D9614A', '촬영': '#7D93B0', '업로드': '#FF6A3D', '콘텐츠': '#93AE8E', '기타': '#B5B5B0' };
 const CATS = ['미싱', '요리', '집·살림', '선물', '콘텐츠 참고', '일', '기타'];
-const RANKS = ['사원', '대리', '과장', '팀장', '실장'];
+const RANKS = ['인턴', '사원', '대리', '과장', '팀장', '실장'];
 const APPS = ['뮤즈', '피클', '부비', '키링'];
 const TEAM_ROLE = {
   '콘텐츠기획팀': '릴스·콘텐츠 아이디어, 재촬영 시나리오와 대본, 아이디어함 정리, 촬영 계획',
@@ -538,8 +538,8 @@ function perfMove(d) { const i = PERF_CHS.indexOf(UI.perfCh || '인스타그램'
 })();
 
 /* 사무실 */
-const SEATS = { '콘텐츠기획팀': [[8, 56], [32, 56]], 'SNS관리팀': [[74, 56], [98, 56]], '협업팀': [[20, 88]], '분석팀': [[86, 88]], '에디터팀': [[20, 120]], '비서실': [[86, 120]] };
-function rankW(r) { return { '실장': 0, '팀장': 1, '과장': 2, '대리': 3, '사원': 4 }[r] ?? 5; }
+const SEATS = { '콘텐츠기획팀': [[8, 56], [32, 56]], 'SNS관리팀': [[74, 56], [98, 56]], '협업팀': [[8, 88], [32, 88]], '분석팀': [[86, 88]], '에디터팀': [[20, 120]], '비서실': [[86, 120]] };
+function rankW(r) { return { '실장': 0, '팀장': 1, '과장': 2, '대리': 3, '사원': 4, '인턴': 5 }[r] ?? 6; }
 VIEWS.office = function () {
   const act = staffActive();
   let people = '', pins = '', badges = '', signs = '';
@@ -723,8 +723,9 @@ function spTokens(html) {
 function spStageTag(st) { const col = st === '정리 대기' ? 'background:#FFF4CC;color:#5C4300' : ['미선정', '취소'].includes(st) ? 'background:#EFEFEF;color:#6E6E73' : spDone({ '단계': st }) ? 'background:#EAF3DE;color:#27500A' : 'background:#FFF1EC;color:var(--act)'; return `<span class="tag" style="${col}">${esc(st || '정리 대기')}</span>`; }
 function sponsorView(segs) {
   const all = (S.sponsors || []).slice().sort((a, b) => String(dateOf(a['업로드 마감']) || '9999').localeCompare(String(dateOf(b['업로드 마감']) || '9999')) || String(b['등록 일시']).localeCompare(String(a['등록 일시'])));
-  const FL = { '진행 중': s => !spDone(s), '정산 대기': s => s['단계'] === '업로드 완료', '끝': s => ['정산 완료', '미선정', '취소'].includes(s['단계']) };
-  const list = all.filter(FL[UI.spFilter] || FL['진행 중']);
+  const FL = { '대기': s => ['정리 대기', '제안받음'].includes(s['단계'] || '정리 대기'), '신청': s => s['단계'] === '신청함', '진행': s => ['진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수'].includes(s['단계']), '정산 대기': s => s['단계'] === '업로드 완료', '완료': s => ['정산 완료', '미선정', '취소'].includes(s['단계']) };
+  if (!FL[UI.spFilter]) UI.spFilter = '진행';
+  const list = all.filter(FL[UI.spFilter]);
   const cards = list.map(s => {
     const dd = s['업로드 마감'] && !spDone(s) ? (s['단계'] === '신청함' ? '발표 ' : '') + dday(s['업로드 마감']) : '';
     const i = SP_FLOW.indexOf(s['단계']);
