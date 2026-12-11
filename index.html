@@ -91,7 +91,8 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .me .bub{background:var(--ink);color:#fff;border-radius:16px 4px 16px 16px;max-width:80%}
 .composer{position:sticky;bottom:0;z-index:4;background:#fff;border-top:1px solid var(--line);padding:10px 18px;display:flex;gap:8px;margin-top:12px;box-shadow:0 24px 0 0 #fff}
 .nw{white-space:nowrap}
-.composer input{border-radius:22px}
+.composer{align-items:flex-end}
+.composer textarea{border-radius:22px;resize:none;min-height:44px;max-height:132px;line-height:1.45;padding:11px 16px;overflow-y:auto}
 .send{width:44px;height:44px;border-radius:22px;border:0;background:var(--ac);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .cal .d{height:46px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:4px;cursor:pointer;border:0;background:none;font:inherit}
@@ -471,6 +472,7 @@ function render(force) { syncBadge();
   renderNav();
   syncPill();
   if (out.after) out.after();
+  { const mi = $('#msgIn'); if (mi && mi.value) growMsg(mi); }
 }
 function header(title, sub, right) {
   return `<div class="hd"><div style="min-width:0"><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div><div class="row" style="gap:8px"><button id="sync" class="sync ok" data-act="syncPanel">저장됨</button>${right || ''}</div></div>`;
@@ -573,7 +575,7 @@ VIEWS.chat = function () {
   const body = `<div style="position:sticky;top:0;z-index:5;background:#fff;padding-top:8px"><div class="chips">${CHANNELS.map(c => `<button class="chip ${UI.chan === c ? 'on' : ''}" data-act="chan" data-c="${c}">${c}${cnt(unread(c))}</button>`).join('')}</div>
   ${UI.chan === '1:1' ? `<div class="chips">${act.map(s => `<button class="chip ${UI.dm === s['이름'] ? 'on' : ''}" data-act="dm" data-n="${esc(s['이름'])}">${esc(s['이름'])}${cnt(unread('1:1:' + s['이름']))}</button>`).join('')}</div>` : ''}</div>
   <div class="pad" id="msgs" style="border-top:1px solid var(--line)">${rows || '<div class="empty">아직 메시지가 없어요.</div>'}</div>
-  <form class="composer" data-form="send"><input id="msgIn" placeholder="${UI.chan === '1:1' ? esc(UI.dm) + '에게 메시지' : '@이름 으로 직원을 불러요'}" autocomplete="off"><button class="send" aria-label="보내기">${svg('send', 20, 2.2).replace('currentColor', '#fff')}</button></form>`;
+  <form class="composer" data-form="send"><textarea id="msgIn" rows="1" placeholder="${UI.chan === '1:1' ? esc(UI.dm) + '에게 메시지' : '@이름 으로 직원을 불러요'}" autocomplete="off">${esc(UI.msgDraft || '')}</textarea><button class="send" aria-label="보내기">${svg('send', 20, 2.2).replace('currentColor', '#fff')}</button></form>`;
   return { top, body, after: () => { if (UI.chatScroll) { const v = $('#view'); v.scrollTop = v.scrollHeight; UI.chatScroll = false; } } };
 };
 
@@ -1123,6 +1125,9 @@ document.addEventListener('change', e => {
   if (el.dataset.act === 'pushQuiet') pushPrefSave({ [el.dataset.k]: Number(el.value) });
   if (el.dataset.act === 'sig') enqueue('setSignal', { app: el.dataset.app, value: el.checked, text: '대표가 신호를 켰어요' });
 });
+/* 메신저 입력: 엔터는 줄바꿈, 보내기는 버튼으로. 쓰던 글은 화면이 새로 그려져도 남아요 */
+function growMsg(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 132) + 'px'; }
+document.addEventListener('input', e => { if (e.target.id === 'msgIn') { UI.msgDraft = e.target.value; growMsg(e.target); } });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return;
   e.preventDefault();
@@ -1131,7 +1136,7 @@ document.addEventListener('submit', e => {
     const inp = $('#msgIn'); const text = inp.value.trim(); if (!text) return;
     const p = { channel: UI.chan, text };
     if (UI.chan === '1:1') p.to = UI.dm;
-    inp.value = '';
+    inp.value = ''; UI.msgDraft = ''; inp.style.height = '';
     UI.chatScroll = true;
     enqueue('sendMessage', p);
   }
