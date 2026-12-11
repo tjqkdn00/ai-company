@@ -166,7 +166,7 @@ const SP_STAGES = ['정리 대기', '신청함', '제안받음', '진행 확정'
 function spNext(s) {
   const st = s['단계'] || '정리 대기';
   const buys = Number(s['구매가']) > 0 || /페이백|구매/.test(String(s['유형'] || ''));
-  const M = { '신청함': ['진행 확정', '당첨됐어요?'], '제안받음': ['진행 확정', '진행하기로 했어요?'], '진행 확정': buys ? ['주문 완료', '제품 주문하셨어요?'] : ['제품 수령', '제품 받으셨어요?'], '주문 완료': ['제품 수령', '제품 받으셨어요?'], '제품 수령': ['촬영', '촬영 끝나셨어요?'], '촬영': ['원고 작성', '스튜디오에 사진 올리셨어요?'], '원고 작성': ['검수', '원고 확인할 차례예요?'], '검수': ['업로드 완료', '업로드하셨어요?'], '업로드 완료': ['정산 완료', '페이백·광고비 들어왔어요?'] };
+  const M = { '신청함': ['진행 확정', '당첨됐어요?', '당첨됐다면'], '제안받음': ['진행 확정', '진행하기로 했어요?', '진행하기로 했다면'], '진행 확정': buys ? ['주문 완료', '제품 주문하셨어요?', '제품을 주문하셨다면'] : ['제품 수령', '제품 받으셨어요?', '제품을 받으셨다면'], '주문 완료': ['제품 수령', '제품 받으셨어요?', '제품을 받으셨다면'], '제품 수령': ['촬영', '촬영 끝나셨어요?', '촬영이 끝났다면'], '촬영': ['원고 작성', '스튜디오에 사진 올리셨어요?', '스튜디오에 사진을 올리셨다면'], '원고 작성': ['검수', '원고 확인할 차례예요?', '원고를 확인할 차례라면'], '검수': ['업로드 완료', '업로드하셨어요?', '업로드하셨다면'], '업로드 완료': ['정산 완료', '페이백·광고비 들어왔어요?', '페이백·광고비가 들어왔다면'] };
   return M[st] || null;
 }
 const SP_FLOW = ['신청함', '제안받음', '진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'];
@@ -697,11 +697,12 @@ function ideasView(segs) {
 }
 const spDone = s => ['업로드 완료', '정산 완료', '미선정', '취소'].includes(s['단계']);
 const spName = s => [s['브랜드'], s['제품']].filter(Boolean).join(' · ') || String(s['원문'] || '').replace(/\s+/g, ' ').slice(0, 40) || s['협찬ID'];
+function josa(w) { const ch = String(w).slice(-1).charCodeAt(0) - 0xAC00; return ch >= 0 && ch <= 11171 && ch % 28 ? '을' : '를'; }
 function spMsg(raw) { return String(raw || '').split(/(\[\[협찬:SP\d+>[^\]]+\]\])/).map((part, i) => i % 2 ? spTokens(esc(part)) : linkify(part.replace(/^\n+|\n+$/g, ''))).join(''); }
 function spTokens(html) {
   return html.replace(/\[\[협찬:(SP\d+)&gt;([^\]]+)\]\]/g, (all, id, to) => {
     const s = (S.sponsors || []).find(x => x['협찬ID'] === id); if (!s || SP_STAGES.indexOf(to) < 0) return '';
-    return SP_STAGES.indexOf(s['단계']) >= SP_STAGES.indexOf(to) ? `<span style="display:block;margin-bottom:12px"><span class="spbtn ok">✓ ${esc(to)}</span></span>` : `<span style="display:block;margin-bottom:12px"><button class="spbtn" data-act="spStep" data-id="${esc(id)}" data-to="${esc(to)}">'${esc(to)}'(으)로 넘기기</button></span>`;
+    return SP_STAGES.indexOf(s['단계']) >= SP_STAGES.indexOf(to) ? `<span style="display:block;margin-bottom:12px"><span class="spbtn ok">✓ ${esc(to)}</span></span>` : `<span style="display:block;margin-bottom:12px"><button class="spbtn" data-act="spStep" data-id="${esc(id)}" data-to="${esc(to)}">${esc(to)}</button></span>`;
   });
 }
 function spStageTag(st) { const col = st === '정리 대기' ? 'background:#FFF4CC;color:#5C4300' : ['미선정', '취소'].includes(st) ? 'background:#EFEFEF;color:#6E6E73' : spDone({ '단계': st }) ? 'background:#EAF3DE;color:#27500A' : 'background:#FFF1EC;color:var(--act)'; return `<span class="tag" style="${col}">${esc(st || '정리 대기')}</span>`; }
@@ -772,7 +773,7 @@ function spSheet(id) {
   ${canReq ? `<a class="btn ac" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px" href="${STUDIO_PAGE}?k=${encodeURIComponent(KEY)}&sp=${encodeURIComponent(s['협찬ID'])}" target="_top">🎬 스튜디오로 원고 요청</a>` : ''}
   ${(() => { let ph = []; try { ph = JSON.parse(s['가이드 사진'] || '[]'); } catch (e) {} return ph.length ? `<p class="sec" style="margin-top:12px">가이드 사진</p><div class="ph">${ph.map(fid => `<a href="https://drive.google.com/file/d/${esc(fid)}/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${esc(fid)}&sz=w300" alt="" loading="lazy"></a>`).join('')}</div>` : ''; })()}
   ${/^https?:/.test(s['가이드 링크'] || '') ? `<a href="${esc(s['가이드 링크'])}" target="_blank" rel="noopener" class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px">가이드 열기</a>` : ''}
-  ${(() => { const FLOW = ['진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료']; const cur = s['단계'] || '정리 대기', ci = FLOW.indexOf(cur), nx = spNext(s); const flow = FLOW.filter(x => x !== '주문 완료' || cur === '주문 완료' || (nx && nx[0] === '주문 완료') || ci > 1); return `<div class="spstep">${flow.map(x => { const k = FLOW.indexOf(x); return `<span class="${x === cur ? 'cur' : ci >= 0 && k < ci ? 'done' : ''}">${x}</span>`; }).join('')}</div>${nx ? `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spStep" data-id="${esc(s['협찬ID'])}" data-to="${esc(nx[0])}">${esc(nx[1])} → '${esc(nx[0])}'(으)로</button>` : ''}`; })()}
+  ${(() => { const FLOW = ['진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료']; const cur = s['단계'] || '정리 대기', ci = FLOW.indexOf(cur), nx = spNext(s); const flow = FLOW.filter(x => x !== '주문 완료' || cur === '주문 완료' || (nx && nx[0] === '주문 완료') || ci > 1); return `<div class="spstep">${flow.map(x => { const k = FLOW.indexOf(x); return `<span class="${x === cur ? 'cur' : ci >= 0 && k < ci ? 'done' : ''}">${x}</span>`; }).join('')}</div>${nx ? `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spStep" data-id="${esc(s['협찬ID'])}" data-to="${esc(nx[0])}">${esc(nx[0])}</button><p class="muted" style="margin:6px 0 0;font-size:12px;text-align:center">${esc(nx[2])} '${esc(nx[0])}'${josa(nx[0])} 눌러주세요</p>` : ''}`; })()}
   <details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer">단계 직접 고르기</summary><label class="f"><span>단계</span><select data-spf="단계">${SP_STAGES.map(x => `<option ${x === (s['단계'] || '정리 대기') ? 'selected' : ''}>${x}</option>`).join('')}</select></label></details>
   ${SP_FIELDS.map(fld).join('')}
   ${s['원문'] ? `<p class="sec" style="margin-top:14px">벨라가 던진 원문</p><div class="card" style="background:var(--soft);border:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(s['원문'])}</div>` : ''}
