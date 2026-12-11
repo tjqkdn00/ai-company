@@ -34,11 +34,18 @@ html,body{margin:0;height:100%;background:#F2F2F0;color:var(--ink);font-family:'
 .sub{margin:2px 0 0;font-size:12px;color:var(--mu)}
 .muted{color:var(--mu)}
 .pad{padding:0 18px}
-.chips{display:flex;gap:6px;padding:0 18px 12px;overflow-x:auto;scrollbar-width:none}
+.chips{display:flex;gap:6px;padding:0 18px 12px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex-shrink:0;font:inherit;font-size:13px;font-weight:600;background:var(--soft);color:var(--mu);border:1px solid transparent;border-radius:18px;padding:6px 12px;white-space:nowrap;cursor:pointer}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.seg{display:flex;gap:20px;padding:0 18px;margin-bottom:12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.seg{display:flex;gap:20px;padding:0 18px;margin-bottom:12px;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
+.seg.fix{overflow:hidden;gap:0;justify-content:space-between}
+.spstep{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:12px}
+.spstep span{font-size:11px;font-weight:700;border-radius:8px;padding:3px 7px;background:var(--soft);color:var(--mu2)}
+.spstep span.done{background:#EAF3DE;color:#27500A}
+.spstep span.cur{background:var(--ink);color:#fff}
+.spbtn{display:inline-flex;align-items:center;gap:4px;margin:6px 0 0;font:inherit;font-size:13px;font-weight:700;border:0;border-radius:12px;padding:8px 12px;background:var(--ink);color:#fff;cursor:pointer}
+.spbtn.ok{background:#EAF3DE;color:#27500A;cursor:default}
 .seg::-webkit-scrollbar{display:none}
 .seg button{flex-shrink:0;font:inherit;font-size:15px;font-weight:700;color:var(--mu2);background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:8px 0 9px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:4px}
 .seg button.on{color:var(--ink);border-bottom-color:var(--ink)}
@@ -151,8 +158,15 @@ const TEAMS = ['콘텐츠기획팀', 'SNS관리팀', '협업팀', '분석팀', '
 const TC = { '콘텐츠기획팀': '#F08C6E', 'SNS관리팀': '#E6B04A', '협업팀': '#5B83C9', '분석팀': '#8A7FC0', '에디터팀': '#6FA06B', '비서실': '#2A2C31' };
 const HAIR = { '지연': '#3A2A24', '수지': '#6B4A38', '성오': '#4A3A30' };
 const STUDIO_PAGE = 'https://tjqkdn00.github.io/ai-company/studio.html';
-const SP_STAGES = ['정리 대기', '신청함', '제안받음', '진행 확정', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료', '미선정', '취소'];
-const SP_FLOW = ['신청함', '제안받음', '진행 확정', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'];
+const SP_STAGES = ['정리 대기', '신청함', '제안받음', '진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료', '미선정', '취소'];
+/* 협찬 다음 단계와 물어볼 말 (앱·서버 같은 규칙) */
+function spNext(s) {
+  const st = s['단계'] || '정리 대기';
+  const buys = Number(s['구매가']) > 0 || /페이백|구매/.test(String(s['유형'] || ''));
+  const M = { '신청함': ['진행 확정', '당첨됐어요?'], '제안받음': ['진행 확정', '진행하기로 했어요?'], '진행 확정': buys ? ['주문 완료', '제품 주문하셨어요?'] : ['제품 수령', '제품 받으셨어요?'], '주문 완료': ['제품 수령', '제품 받으셨어요?'], '제품 수령': ['촬영', '촬영 끝나셨어요?'], '촬영': ['원고 작성', '스튜디오에 사진 올리셨어요?'], '원고 작성': ['검수', '원고 확인할 차례예요?'], '검수': ['업로드 완료', '업로드하셨어요?'], '업로드 완료': ['정산 완료', '페이백·광고비 들어왔어요?'] };
+  return M[st] || null;
+}
+const SP_FLOW = ['신청함', '제안받음', '진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'];
 const SP_MONEY = ['구매가', '페이백', '광고비', '제품가'];
 const SP_FIELDS = ['브랜드', '제품', '채널', '유형', '구매가', '페이백', '광고비', '제품가', '금액·제공', '발표일', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '메모'];
 const KIND = { '협찬 마감': '#D9614A', '촬영': '#7D93B0', '업로드': '#FF6A3D', '콘텐츠': '#93AE8E', '기타': '#B5B5B0' };
@@ -608,7 +622,7 @@ VIEWS.chat = function () {
       return sep + `<div class="me"><span class="bub">${linkify(m['내용'])}</span><div class="row" style="gap:8px;margin-top:4px"><span style="font-size:11px;color:var(--mu2)">${esc(String(m['일시']).slice(11, 16))} · ${st}</span>${linked ? `<span class="tag">${esc(linked)}</span>` : (m._tmp ? '' : `<button class="btn sm" data-act="msgToTask" data-id="${esc(m['메시지ID'])}">업무로 등록</button>`)}</div></div>`;
     }
     const st = staffBy(m['보낸 사람']);
-    return sep + `<div class="msg">${st ? av(m['보낸 사람'], 34) : '<span style="width:34px"></span>'}<div style="min-width:0;flex:1"><p style="margin:0;font-size:13px;font-weight:700">${esc(m['보낸 사람'])} <span class="muted" style="font-weight:400">${st ? esc(st['직급'] + ' · ' + st['팀']) : ''}</span> <span class="num" style="font-size:11px;color:var(--mu2);font-weight:500">${esc(String(m['일시']).slice(11, 16))}</span></p><div style="margin-top:4px"><span class="bub">${linkify(m['내용'])}</span></div></div></div>`;
+    return sep + `<div class="msg">${st ? av(m['보낸 사람'], 34) : '<span style="width:34px"></span>'}<div style="min-width:0;flex:1"><p style="margin:0;font-size:13px;font-weight:700">${esc(m['보낸 사람'])} <span class="muted" style="font-weight:400">${st ? esc(st['직급'] + ' · ' + st['팀']) : ''}</span> <span class="num" style="font-size:11px;color:var(--mu2);font-weight:500">${esc(String(m['일시']).slice(11, 16))}</span></p><div style="margin-top:4px"><span class="bub">${/\[\[협찬:/.test(m['내용']) ? spMsg(m['내용']) : linkify(m['내용'])}</span></div></div></div>`;
   }).join('');
   const top = header('메신저', `${staffActive().filter(s => presence(s['이름']).color === 'on').length}명 근무 중 · 답장은 최대 30분 안에`);
   const body = `<div style="position:sticky;top:0;z-index:5;background:#fff;padding-top:8px"><div class="seg" style="margin-bottom:0;border-bottom:0">${CHANNELS.map(c => `<button class="${UI.chan === c ? 'on' : ''}" data-act="chan" data-c="${c}">${c.replace('# ', '')}${cnt(unread(c))}</button>`).join('')}</div>
@@ -620,7 +634,7 @@ VIEWS.chat = function () {
 
 /* 업무 */
 VIEWS.tasks = function () {
-  const segs = `<div class="seg">${['업무', '팀별 업무', '정기 업무', '협찬', '아이디어'].map(s => `<button class="${UI.taskSeg === s ? 'on' : ''}" data-act="taskSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
+  const segs = `<div class="seg fix">${['업무', '팀별 업무', '정기 업무', '협찬', '아이디어'].map(s => `<button class="${UI.taskSeg === s ? 'on' : ''}" data-act="taskSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
   if (UI.taskSeg === '아이디어') return ideasView(segs);
   if (UI.taskSeg === '정기 업무') return recurringView(segs);
   if (UI.taskSeg === '협찬') return sponsorView(segs);
@@ -679,6 +693,13 @@ function ideasView(segs) {
 }
 const spDone = s => ['업로드 완료', '정산 완료', '미선정', '취소'].includes(s['단계']);
 const spName = s => [s['브랜드'], s['제품']].filter(Boolean).join(' · ') || String(s['원문'] || '').replace(/\s+/g, ' ').slice(0, 40) || s['협찬ID'];
+function spMsg(raw) { return String(raw || '').split(/(\[\[협찬:SP\d+>[^\]]+\]\])/).map((part, i) => i % 2 ? spTokens(esc(part)) : linkify(part.replace(/^\n+|\n+$/g, ''))).join(''); }
+function spTokens(html) {
+  return html.replace(/\[\[협찬:(SP\d+)&gt;([^\]]+)\]\]/g, (all, id, to) => {
+    const s = (S.sponsors || []).find(x => x['협찬ID'] === id); if (!s || SP_STAGES.indexOf(to) < 0) return '';
+    return SP_STAGES.indexOf(s['단계']) >= SP_STAGES.indexOf(to) ? `<span style="display:block;margin-bottom:12px"><span class="spbtn ok">✓ ${esc(to)}</span></span>` : `<span style="display:block;margin-bottom:12px"><button class="spbtn" data-act="spStep" data-id="${esc(id)}" data-to="${esc(to)}">'${esc(to)}'(으)로 넘기기</button></span>`;
+  });
+}
 function spStageTag(st) { const col = st === '정리 대기' ? 'background:#FFF4CC;color:#5C4300' : ['미선정', '취소'].includes(st) ? 'background:#EFEFEF;color:#6E6E73' : spDone({ '단계': st }) ? 'background:#EAF3DE;color:#27500A' : 'background:#FFF1EC;color:var(--act)'; return `<span class="tag" style="${col}">${esc(st || '정리 대기')}</span>`; }
 function sponsorView(segs) {
   const all = (S.sponsors || []).slice().sort((a, b) => String(dateOf(a['업로드 마감']) || '9999').localeCompare(String(dateOf(b['업로드 마감']) || '9999')) || String(b['등록 일시']).localeCompare(String(a['등록 일시'])));
@@ -747,7 +768,8 @@ function spSheet(id) {
   ${canReq ? `<a class="btn ac" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px" href="${STUDIO_PAGE}?k=${encodeURIComponent(KEY)}&sp=${encodeURIComponent(s['협찬ID'])}" target="_top">🎬 스튜디오로 원고 요청</a>` : ''}
   ${(() => { let ph = []; try { ph = JSON.parse(s['가이드 사진'] || '[]'); } catch (e) {} return ph.length ? `<p class="sec" style="margin-top:12px">가이드 사진</p><div class="ph">${ph.map(fid => `<a href="https://drive.google.com/file/d/${esc(fid)}/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${esc(fid)}&sz=w300" alt="" loading="lazy"></a>`).join('')}</div>` : ''; })()}
   ${/^https?:/.test(s['가이드 링크'] || '') ? `<a href="${esc(s['가이드 링크'])}" target="_blank" rel="noopener" class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px">가이드 열기</a>` : ''}
-  <label class="f"><span>단계</span><select data-spf="단계">${SP_STAGES.map(x => `<option ${x === (s['단계'] || '정리 대기') ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+  ${(() => { const FLOW = ['진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료']; const cur = s['단계'] || '정리 대기', ci = FLOW.indexOf(cur), nx = spNext(s); const flow = FLOW.filter(x => x !== '주문 완료' || cur === '주문 완료' || (nx && nx[0] === '주문 완료') || ci > 1); return `<div class="spstep">${flow.map(x => { const k = FLOW.indexOf(x); return `<span class="${x === cur ? 'cur' : ci >= 0 && k < ci ? 'done' : ''}">${x}</span>`; }).join('')}</div>${nx ? `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spStep" data-id="${esc(s['협찬ID'])}" data-to="${esc(nx[0])}">${esc(nx[1])} → '${esc(nx[0])}'(으)로</button>` : ''}`; })()}
+  <details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer">단계 직접 고르기</summary><label class="f"><span>단계</span><select data-spf="단계">${SP_STAGES.map(x => `<option ${x === (s['단계'] || '정리 대기') ? 'selected' : ''}>${x}</option>`).join('')}</select></label></details>
   ${SP_FIELDS.map(fld).join('')}
   ${s['원문'] ? `<p class="sec" style="margin-top:14px">벨라가 던진 원문</p><div class="card" style="background:var(--soft);border:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(s['원문'])}</div>` : ''}
   <button class="btn pri" style="width:100%;margin-top:14px" data-act="spSave" data-id="${esc(id)}">저장</button>`);
@@ -1358,6 +1380,12 @@ const HANDLERS = {
   },
   spOpen: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (s && s._tmp) { toast('저장 중이에요. 잠시 후 열어주세요.'); return; } spSheet(el.dataset.id); },
   spDrop: () => { const t = ($('#spText').value || '').trim(); if (!t) { toast('협찬 내용을 붙여넣어 주세요.'); return; } enqueue('sponsorDrop', { text: t }, '던졌어요 · 협업팀이 정리할게요'); },
+  spStep: el => {
+    const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return;
+    const to = el.dataset.to; if (SP_STAGES.indexOf(s['단계']) >= SP_STAGES.indexOf(to)) { toast('이미 바뀌었어요'); return; }
+    enqueue('sponsorUpdate', { id: s['협찬ID'], fields: { '단계': to } }, `'${to}'(으)로 바꿨어요`);
+    if (UI.spOpen === s['협찬ID'] && $('#sheet') && !$('#sheetWrap').classList.contains('hidden')) spSheet(s['협찬ID']); else render(true);
+  },
   spSave: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return; const f = {}; document.querySelectorAll('#sheet [data-spf]').forEach(i => { const k = i.dataset.spf; const old = /마감|발표일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || ''; if (String(i.value) !== String(old)) f[k] = i.value; }); closeSheet(); if (Object.keys(f).length) enqueue('sponsorUpdate', { id: el.dataset.id, fields: f }, '협찬을 저장했어요'); },
   taskFilter: el => { UI.taskFilter = el.dataset.f; render(true); },
   ideaFilter: el => { UI.ideaFilter = el.dataset.f; render(true); },
