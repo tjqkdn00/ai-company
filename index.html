@@ -673,7 +673,7 @@ function latestReport(taskId) {
 /* 벨라가 확인할 것은 모두 결재함으로: 결재 대기, 선택 필요, 그리고 상태와 상관없이 아직 안 고른 선택요청 */
 const openChoicesOf = t => (S.choices || []).filter(c => c['업무ID'] === t['업무ID'] && !String(c['대표 선택'] || '').trim());
 const needsChoice = t => !t._tmp && !DONE.includes(t['상태']) && (t['상태'] === '선택 필요' || openChoicesOf(t).length > 0);
-const needsMe = t => !t._tmp && (t['상태'] === '결재 대기' || needsChoice(t));
+const needsMe = t => !t._tmp && ((t['상태'] === '결재 대기' && t['실행 단계'] !== '제안만') || needsChoice(t));
 function pendingApprovals() { return groups(g => g.tasks.some(needsMe)); }
 function stTag(s) { const c = STAT_STYLE[s] || ['#F5F5F3', '#111']; return `<span class="tag" style="background:${c[0]};color:${c[1]}">${esc(s)}</span>`; }
 function teamTag(team) { return `<span class="tag" style="background:${teamColor(team)}22;color:#111"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${teamColor(team)};margin-right:4px;vertical-align:1px"></i>${esc(team)}</span>`; }
