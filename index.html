@@ -142,7 +142,8 @@ const HAIR = { '지연': '#3A2A24', '수지': '#6B4A38', '성오': '#4A3A30' };
 const STUDIO_PAGE = 'https://tjqkdn00.github.io/ai-company/studio.html';
 const SP_STAGES = ['정리 대기', '신청함', '제안받음', '진행 확정', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료', '미선정', '취소'];
 const SP_FLOW = ['신청함', '제안받음', '진행 확정', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'];
-const SP_FIELDS = ['브랜드', '제품', '채널', '유형', '금액·제공', '발표일', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '메모'];
+const SP_MONEY = ['구매가', '페이백', '광고비', '제품가'];
+const SP_FIELDS = ['브랜드', '제품', '채널', '유형', '구매가', '페이백', '광고비', '제품가', '금액·제공', '발표일', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '메모'];
 const KIND = { '협찬 마감': '#D9614A', '촬영': '#7D93B0', '업로드': '#FF6A3D', '콘텐츠': '#93AE8E', '기타': '#B5B5B0' };
 const CATS = ['미싱', '요리', '집·살림', '선물', '콘텐츠 참고', '일', '기타'];
 const RANKS = ['사원', '대리', '과장', '팀장', '실장'];
@@ -685,7 +686,7 @@ function spSheet(id) {
   const s = (S.sponsors || []).find(x => x['협찬ID'] === id); if (!s) return;
   UI.spOpen = id;
   const big = { '표기 문구': 1, '빠진 정보': 1, '메모': 1 };
-  const fld = k => big[k] ? `<label class="f"><span>${k}</span><textarea data-spf="${k}" rows="2">${esc(s[k] || '')}</textarea></label>` : `<label class="f"><span>${k}</span><input data-spf="${k}" value="${esc(/마감|발표일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || '')}"${/마감|발표일/.test(k) ? ' type="date"' : ''}></label>`;
+  const fld = k => big[k] ? `<label class="f"><span>${k}</span><textarea data-spf="${k}" rows="2">${esc(s[k] || '')}</textarea></label>` : `<label class="f"><span>${k}</span><input data-spf="${k}" value="${esc(/마감|발표일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || '')}"${/마감|발표일/.test(k) ? ' type="date"' : SP_MONEY.includes(k) ? ' inputmode="numeric" placeholder="원 단위 숫자"' : ''}></label>`;
   const canReq = !s['연결 콘텐츠ID'] && !spDone(s) && !['정리 대기', '신청함'].includes(s['단계']);
   openSheet(`<div class="row" style="gap:6px;margin-right:44px">${spStageTag(s['단계'])}<span class="muted" style="font-size:12px">${esc(s['협찬ID'])}${s['연결 콘텐츠ID'] ? ' · 콘텐츠 ' + esc(s['연결 콘텐츠ID']) : ''}</span></div>
   <h2 style="margin-top:6px">${esc(spName(s))}</h2>
@@ -932,10 +933,40 @@ function perfChart(pts) {
   ${pts.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.6" fill="#fff" stroke="#FF6A3D" stroke-width="2"/>${i % every === 0 || i === pts.length - 1 ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#9A9AA0" font-family="Space Grotesk">${esc(p.d.slice(5).replace('-', '/'))}</text>` : ''}`).join('')}
   </svg>`;
 }
+/* 이번 달 협찬: 업로드 마감 기준, 진행 확정 이후 단계만 셉니다 */
+function spMoney(s) {
+  const n = k => Number(String(s[k] || '').replace(/[^\d]/g, '')) || 0;
+  const o = { buy: n('구매가'), payback: n('페이백'), fee: n('광고비'), value: n('제품가') };
+  if (!o.buy && !o.payback && !o.fee && !o.value) {
+    const t = String(s['금액·제공'] || ''), g = re => { const m = t.match(re); return m ? Number(m[1].replace(/,/g, '')) : 0; };
+    o.buy = g(/구매가\s*([\d,]+)/); o.payback = g(/페이백\s*([\d,]+)/); o.fee = g(/광고비\s*([\d,]+)/); o.value = g(/제품가\s*([\d,]+)/);
+  }
+  return o;
+}
+function spMoneyCard() {
+  const cur = UI.spMonth || todayStr().slice(0, 7);
+  const shift = (ym, d) => { const [y, m] = ym.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1 + d, 1)); return t.toISOString().slice(0, 7); };
+  const ok = s => SP_FLOW.indexOf(s['단계']) >= SP_FLOW.indexOf('진행 확정');
+  const of = ym => (S.sponsors || []).filter(s => ok(s) && String(dateOf(s['업로드 마감']) || '').slice(0, 7) === ym);
+  const sum = list => list.reduce((a, s) => { const m = spMoney(s); a.buy += m.buy; a.payback += m.payback; a.fee += m.fee; a.value += m.value; return a; }, { buy: 0, payback: 0, fee: 0, value: 0 });
+  const list = of(cur), t = sum(list), prev = sum(of(shift(cur, -1)));
+  const net = x => x.fee + x.payback - x.buy;
+  const w = v => (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('ko-KR') + '원';
+  const diff = net(t) - net(prev);
+  const tile = (l, v) => `<div style="background:#FFF4EF;border-radius:12px;padding:10px 8px;text-align:center"><p class="num" style="margin:0;font-size:15px;font-weight:700">${w(v)}</p><p class="muted" style="margin:2px 0 0;font-size:11px">${l}</p></div>`;
+  const rows = list.map(s => { const m = spMoney(s); return `<div class="li row tap" data-act="spOpen" data-id="${esc(s['협찬ID'])}" style="gap:8px"><p style="margin:0;flex:1;min-width:0;font-size:13px"><b>${esc(spName(s))}</b> <span class="muted">${esc(md(s['업로드 마감']))} · ${esc(s['단계'])}</span></p><span class="num" style="font-size:13px;font-weight:600">${w(m.fee + m.payback - m.buy)}</span></div>`; }).join('');
+  const [y, mm] = cur.split('-');
+  return `<div class="card" style="padding:16px;margin-bottom:12px">
+    <div class="row" style="justify-content:space-between"><button class="btn sm" data-act="spMonth" data-d="-1" aria-label="이전 달">‹</button><p style="margin:0;font-size:13px;font-weight:700">${y}년 ${Number(mm)}월 협찬 <span class="muted" style="font-weight:400">· 업로드 마감 기준</span></p><button class="btn sm" data-act="spMonth" data-d="1" aria-label="다음 달">›</button></div>
+    <div class="row" style="gap:10px;margin-top:10px;align-items:baseline;flex-wrap:wrap"><span class="num" style="font-size:32px;font-weight:600;line-height:1">${w(net(t))}</span><span class="muted" style="font-size:12px">실제 수입 · ${list.length}건${prev.buy || prev.fee || prev.payback ? ` · 지난달보다 ${diff >= 0 ? '+' : ''}${w(diff)}` : ''}</span></div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px">${tile('광고비', t.fee)}${tile('페이백', t.payback)}${tile('내가 낸 구매가', t.buy)}${tile('받은 제품 가치', t.value)}</div>
+    ${rows ? `<div class="list" style="margin-top:10px">${rows}</div>` : '<p class="muted" style="margin:10px 0 0;font-size:12px">이 달에 업로드할 확정 협찬이 없어요.</p>'}
+  </div>`;
+}
 VIEWS.perf = function () {
   const rs = perfReports();
   const top = header('성과', '분석팀 ' + esc(perfName()) + ' · 매일 아침 리포트', gearBtn);
-  if (!rs.length) return { top, body: '<div class="empty">아직 성과 리포트가 없어요.<br>분석팀이 매일 아침 보고 탭에 올리면 여기 보여요.</div>' };
+  if (!rs.length) return { top, body: '<div class="pad">' + spMoneyCard() + '</div><div class="empty">아직 성과 리포트가 없어요.<br>분석팀이 매일 아침 보고 탭에 올리면 여기 보여요.</div>' };
   const r = rs.find(x => x['보고ID'] === UI.perfSel) || rs[0];
   const p = perfParse(r), f = p.m['팔로워'] || {};
   const byDay = {};
@@ -953,6 +984,7 @@ VIEWS.perf = function () {
   const sched = p.sched.map((s, i) => { const done = evs.some(e => dateOf(e['날짜']) === s.date && e['제목'] === s.title); return `<div class="li row" style="gap:10px"><span class="num" style="width:44px;flex-shrink:0;font-size:13px;font-weight:600">${esc(md(s.date))}</span><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px">${esc(s.title)}</p>${s.reason ? `<p class="muted" style="margin:1px 0 0;font-size:11px">${esc(s.reason)}</p>` : ''}</div>${done ? '<span class="tag" style="background:#E8F5EC;color:#1F6B43">등록됨</span>' : `<button class="btn sm" data-act="perfSched" data-i="${i}">일정 등록</button>`}</div>`; }).join('');
   const list = rs.slice(0, 30).map(x => { const q = perfParse(x), fx = q.m['팔로워']; return `<div class="li row tap" data-act="perfSel" data-id="${esc(x['보고ID'])}" style="${x === r ? 'background:var(--soft);border-radius:10px;padding-left:8px;padding-right:8px' : ''}"><span class="num" style="width:44px;font-size:13px;font-weight:600;flex-shrink:0">${esc(md(x['작성 일시']))}</span><span style="flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.concl || '')}</span>${fx && fx.ch ? `<span class="num" style="font-size:12px;font-weight:600;color:${chColor(fx.ch)}">${esc(fx.ch)}</span>` : ''}</div>`; }).join('');
   const body = `<div class="pad">
+  ${spMoneyCard()}
   <div class="card" style="padding:16px">
     <div class="row" style="justify-content:space-between"><p style="margin:0;font-size:13px;font-weight:700">@ 인스타그램 리포트</p><span class="num muted" style="font-size:12px">${esc(dateOf(r['작성 일시']))} 기준</span></div>
     <div class="row" style="gap:10px;margin-top:10px;align-items:baseline;flex-wrap:wrap"><span class="num" style="font-size:44px;font-weight:600;line-height:1">${esc(fmtN(f.num))}</span><span style="font-size:14px">팔로워</span>${f.ch ? `<span class="num" style="font-size:12px;font-weight:700;border-radius:12px;padding:3px 10px;background:${chBg(f.ch)};color:${chColor(f.ch)}">${esc(f.ch)} 어제 대비</span>` : ''}</div>
@@ -1231,6 +1263,7 @@ const HANDLERS = {
   spFilter: el => { UI.spFilter = el.dataset.f; render(true); },
   spForm: () => { UI.spf = { stage: '진행 확정', ch: [], kind: '', files: [] }; spFormDraw(); },
   spPick: el => { const i = $('#sheet [data-spk=brand]'); if (i) i.value = el.dataset.v; if (UI.spf) UI.spf.brand = el.dataset.v; spSuggest(''); },
+  spMonth: el => { const cur = UI.spMonth || todayStr().slice(0, 7); const [y, m] = cur.split('-').map(Number); UI.spMonth = new Date(Date.UTC(y, m - 1 + Number(el.dataset.d), 1)).toISOString().slice(0, 7); render(true); },
   spfStage: el => { spfSync(); UI.spf.stage = el.dataset.v; spFormDraw(); },
   spfKind: el => { spfSync(); UI.spf.kind = UI.spf.kind === el.dataset.v ? '' : el.dataset.v; spFormDraw(); },
   spfCh: el => { spfSync(); const a = UI.spf.ch, i = a.indexOf(el.dataset.v); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); spFormDraw(); },
@@ -1238,7 +1271,7 @@ const HANDLERS = {
     spfSync(); const F = UI.spf;
     if (!(F.brand || '').trim() && !(F.text || '').trim()) { toast('협찬처나 메모 중 하나는 적어주세요.'); return; }
     /* 바로 닫고 목록에 먼저 보여준 뒤, 저장과 사진 업로드는 뒤에서 해요 */
-    const payload = { stage: F.stage, brand: F.brand, product: F.product, channel: F.ch.join(', '), kind: F.kind, amount: spfAmount(F), due: F.due, announce: F.announce, guide: F.guide, text: F.text };
+    const payload = { stage: F.stage, brand: F.brand, product: F.product, channel: F.ch.join(', '), kind: F.kind, amount: spfAmount(F), buy: F.kind === '제품 제공' ? '' : F.price, value: F.kind === '제품 제공' ? F.price : '', payback: F.payback, fee: F.fee, due: F.due, announce: F.announce, guide: F.guide, text: F.text };
     const tmpId = 'tmp' + Date.now(), files = F.files.slice();
     (S.sponsors = S.sponsors || []).push({ '협찬ID': tmpId, '등록 일시': nowStr(), '브랜드': F.brand, '제품': F.product, '채널': payload.channel, '유형': F.kind, '금액·제공': payload.amount, '업로드 마감': F.due, '단계': F.stage, '원문': F.text, _tmp: 1 });
     UI.spf = null; closeSheet(); render(true); toast('등록했어요 · 협업팀이 이어받아요');
