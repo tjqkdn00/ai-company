@@ -23,6 +23,9 @@ html,body{margin:0;height:100%;background:#F2F2F0;color:var(--ink);font-family:'
 #app{max-width:480px;margin:0 auto;height:100dvh;background:#fff;display:flex;flex-direction:column;position:relative;overflow:hidden}
 #top{flex-shrink:0}
 #view{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:16px}
+#view.chatv{display:flex;flex-direction:column;padding-bottom:0}
+#view.chatv>*{flex-shrink:0}
+#view.chatv #msgs{flex:1 0 auto}
 #nav{flex-shrink:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);background:#fff;padding:2px 4px calc(8px + env(safe-area-inset-bottom))}
 #nav button{position:relative;border:0;background:none;font:inherit;font-size:11px;color:var(--mu2);display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;cursor:pointer}
 #nav button.on{color:var(--ink);font-weight:700}
@@ -506,6 +509,7 @@ function render(force) { syncBadge();
   lastTab = UI.tab;
   $('#top').innerHTML = out.top;
   $('#view').innerHTML = out.body;
+  $('#view').classList.toggle('chatv', UI.tab === 'chat');
   document.querySelectorAll('#view .chips, #view .seg').forEach((e, i) => { if (keep[i]) e.scrollLeft = keep[i]; const on = e.querySelector('.on'); if (on && (on.offsetLeft < e.scrollLeft || on.offsetLeft + on.offsetWidth > e.scrollLeft + e.clientWidth)) e.scrollLeft = on.offsetLeft - 18; });
   renderNav();
   syncPill();
