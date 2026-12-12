@@ -953,7 +953,7 @@ function spFormDraw() {
   openSheet(`<h2>협찬 등록</h2><p class="muted" style="font-size:12px;margin:0">아는 것만 적어도 돼요. 나머지는 협업팀이 채우고 역할을 나눠요.</p>
   <label class="f"><span>상태</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${SPF_STAGE.map(([v, l]) => chip('spfStage', v, F.stage === v, l)).join('')}</div>
   <label class="f"><span>협찬 경로 (어디서 받았는지)</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${spRoutes().map(v => chip('spfRoute', v, F.route === v)).join('')}</div><input data-spk="route" value="${esc(F.route || '')}" placeholder="직접 입력 · 예) 스타일씨, 인스타 DM" style="margin-top:6px">
-  <label class="f"><span>브랜드 (제품 회사)</span><input data-spk="brand" value="${esc(F.brand || '')}" placeholder="예) 디클펫" autocomplete="off"></label><div id="spSug" class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"></div>
+  <label class="f"><span>브랜드 (제품 회사)</span><input data-spk="brand" value="${esc(F.brand || '')}" placeholder="예) 디클펫" autocomplete="off"></label><div class="row spsug" style="gap:6px;flex-wrap:wrap;margin-top:6px"></div>
   <label class="f"><span>제품</span><input data-spk="product" value="${esc(F.product || '')}" placeholder="예) 남녀공용 체크 머플러"></label>
   <label class="f"><span>올릴 채널 (여러 개 가능)</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${SPF_CH.map(v => chip('spfCh', v, F.ch.includes(v))).join('')}</div>
   <label class="f"><span>유형</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${SPF_KIND.map(v => chip('spfKind', v, F.kind === v)).join('')}</div>
@@ -970,13 +970,20 @@ function spfMoney(kind) { return ({ '페이백': [['price', '구매가'], ['payb
 const won = v => { const n = Number(String(v || '').replace(/[^\d]/g, '')); return n ? n.toLocaleString('ko-KR') + '원' : ''; };
 function spfAmount(F) { return spfMoney(F.kind).map(([k, l]) => won(F[k]) && l + ' ' + won(F[k])).filter(Boolean).join(' · '); }
 /* 예전에 등록한 협찬처를 한두 글자만 쳐도 아래에 띄워요 */
-function spRoutes() { const seen = {}, out = []; ['인스타 DM', '스타일씨', '레뷰', '리뷰노트', '쿠팡 체험단', '메일'].concat((S.sponsors || []).slice().reverse().map(s => String(s['협찬 경로'] || '').trim())).forEach(r => { if (r && !seen[r]) { seen[r] = 1; out.push(r); } }); return out.slice(0, 9); }
+function spRoutes(all) { const seen = {}, out = []; ['인스타 DM', '스타일씨', '레뷰', '리뷰노트', '쿠팡 체험단', '메일'].concat((S.sponsors || []).slice().reverse().map(s => String(s['협찬 경로'] || '').trim())).forEach(r => { if (r && !seen[r]) { seen[r] = 1; out.push(r); } }); return all ? out : out.slice(0, 9); }
 function spBrands() { const seen = {}; return (S.sponsors || []).slice().reverse().map(s => String(s['브랜드'] || '').trim()).filter(b => b && !seen[b] && (seen[b] = 1)); }
-function spSuggest(v) {
-  const box = $('#spSug'); if (!box) return;
+function spSuggest(v, el) {
+  /* 브랜드·협찬 경로 칸: 한두 글자만 쳐도 예전에 쓴 이름을 아래에 띄워요 (등록·수정 화면 모두) */
+  el = el || $('#sheet [data-spk=brand]'); if (!el) return;
+  const isRoute = el.dataset.spk === 'route' || el.dataset.spf === '협찬 경로';
+  const label = el.closest('label') || el;
+  let box = label.nextElementSibling;
+  if (!box || !box.classList.contains('spsug')) { box = document.createElement('div'); box.className = 'row spsug'; box.style.cssText = 'gap:6px;flex-wrap:wrap;margin-top:6px'; label.after(box); }
   const q = String(v || '').trim().toLowerCase();
-  const list = q ? spBrands().filter(b => b.toLowerCase().includes(q) && b.toLowerCase() !== q).slice(0, 6) : [];
+  const pool = isRoute ? spRoutes(true) : spBrands();
+  const list = q ? pool.filter(b => b.toLowerCase().includes(q) && b.toLowerCase() !== q).slice(0, 6) : [];
   box.innerHTML = list.map(b => `<button type="button" class="chip" data-act="spPick" data-v="${esc(b)}" style="font-size:13px;padding:5px 12px">${esc(b)}</button>`).join('');
+  box._for = el;
 }
 function spfSync() { document.querySelectorAll('#sheet [data-spk]').forEach(el => { UI.spf[el.dataset.spk] = el.value; }); }
 function shrinkImg(file, max) {
@@ -1559,7 +1566,7 @@ document.addEventListener('change', e => {
 });
 /* 메신저 입력: 엔터는 줄바꿈, 보내기는 버튼으로. 쓰던 글은 화면이 새로 그려져도 남아요 */
 function growMsg(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 132) + 'px'; }
-document.addEventListener('input', e => { if (e.target.id === 'msgIn') { UI.msgDraft = e.target.value; growMsg(e.target); } if (e.target.dataset && e.target.dataset.spk === 'brand') spSuggest(e.target.value); });
+document.addEventListener('input', e => { if (e.target.id === 'msgIn') { UI.msgDraft = e.target.value; growMsg(e.target); } const ds = e.target.dataset || {}; if (['brand', 'route'].includes(ds.spk) || ['브랜드', '협찬 경로'].includes(ds.spf)) spSuggest(e.target.value, e.target); });
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return;
   e.preventDefault();
@@ -1619,7 +1626,7 @@ const HANDLERS = {
   taskView: el => { UI.taskView = el.dataset.v; render(true); },
   spFilter: el => { UI.spFilter = el.dataset.f; render(true); },
   spForm: () => { UI.spf = { stage: '진행 확정', ch: [], kind: '', files: [] }; spFormDraw(); },
-  spPick: el => { const i = $('#sheet [data-spk=brand]'); if (i) i.value = el.dataset.v; if (UI.spf) UI.spf.brand = el.dataset.v; spSuggest(''); },
+  spPick: el => { const box = el.closest('.spsug'), i = (box && box._for) || $('#sheet [data-spk=brand]'); if (!i) return; i.value = el.dataset.v; if (UI.spf && i.dataset.spk) UI.spf[i.dataset.spk] = el.dataset.v; box && (box.innerHTML = ''); },
   perfSeg: el => { UI.perfSeg = el.dataset.s; render(true); },
   perfCh: el => { perfMove(Number(el.dataset.d) || 1); },
   spMonth: el => { const cur = UI.spMonth || todayStr().slice(0, 7); const [y, m] = cur.split('-').map(Number); UI.spMonth = new Date(Date.UTC(y, m - 1 + Number(el.dataset.d), 1)).toISOString().slice(0, 7); render(true); },
