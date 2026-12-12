@@ -178,8 +178,8 @@ function spNext(s) {
   return M[st] || null;
 }
 const SP_FLOW = ['신청함', '제안받음', '진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'];
-const SP_MONEY = ['구매가', '페이백', '광고비', '제품가'];
-const SP_FIELDS = ['브랜드', '제품', '채널', '유형', '구매가', '페이백', '광고비', '제품가', '금액·제공', '발표일', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '메모'];
+const SP_MONEY = ['구매가', '페이백', '광고비', '제품가', '실입금'];
+const SP_FIELDS = ['협찬 경로', '브랜드', '제품', '채널', '유형', '구매가', '페이백', '광고비', '제품가', '실입금', '금액·제공', '발표일', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '메모'];
 const KIND = { '협찬 마감': '#D9614A', '촬영': '#7D93B0', '업로드': '#FF6A3D', '콘텐츠': '#93AE8E', '기타': '#B5B5B0' };
 const CATS = ['미싱', '요리', '집·살림', '선물', '콘텐츠 참고', '일', '기타'];
 const RANKS = ['인턴', '사원', '대리', '과장', '팀장', '실장'];
@@ -932,7 +932,7 @@ function sponsorView(segs) {
     const dd = s['업로드 마감'] && !spDone(s) ? (s['단계'] === '신청함' ? '발표 ' : '') + dday(s['업로드 마감']) : '';
     const i = SP_FLOW.indexOf(s['단계']);
     const bar = SP_FLOW.map((x, k) => `<i style="flex:1;height:4px;border-radius:2px;background:${k <= i ? 'var(--act)' : 'var(--line)'}"></i>`).join('');
-    return `<div class="card tap" data-act="spOpen" data-id="${esc(s['협찬ID'])}"><div class="row" style="gap:6px">${spStageTag(s['단계'])}${s['채널'] ? `<span class="tag">${esc(s['채널'])}</span>` : ''}<span class="num" style="margin-left:auto;font-size:12px;font-weight:600;color:${/(^| )(오늘|D-1|D-2|D\+\d+)$/.test(dd) ? 'var(--act)' : 'var(--mu)'}">${esc(dd)}</span></div>
+    return `<div class="card tap" data-act="spOpen" data-id="${esc(s['협찬ID'])}"><div class="row" style="gap:6px">${spStageTag(s['단계'])}${s['채널'] ? `<span class="tag">${esc(s['채널'])}</span>` : ''}${s['협찬 경로'] ? `<span class="tag" style="background:#EEF3FF;color:#2A4A9A">via ${esc(s['협찬 경로'])}</span>` : ''}<span class="num" style="margin-left:auto;font-size:12px;font-weight:600;color:${/(^| )(오늘|D-1|D-2|D\+\d+)$/.test(dd) ? 'var(--act)' : 'var(--mu)'}">${esc(dd)}</span></div>
       <p style="margin:8px 0 0;font-size:15px;font-weight:700">${esc(spName(s))}</p>
       ${s['금액·제공'] ? `<p class="muted" style="margin:3px 0 0;font-size:12px">${esc(s['금액·제공'])}${s['정산'] ? ' · 정산 ' + esc(s['정산']) : ''}</p>` : ''}
       ${i >= 0 ? `<div class="row" style="gap:3px;margin-top:8px">${bar}</div>` : ''}
@@ -952,11 +952,12 @@ function spFormDraw() {
   const chip = (act, v, on, label) => `<button type="button" class="chip ${on ? 'on' : ''}" data-act="${act}" data-v="${esc(v)}">${esc(label || v)}</button>`;
   openSheet(`<h2>협찬 등록</h2><p class="muted" style="font-size:12px;margin:0">아는 것만 적어도 돼요. 나머지는 협업팀이 채우고 역할을 나눠요.</p>
   <label class="f"><span>상태</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${SPF_STAGE.map(([v, l]) => chip('spfStage', v, F.stage === v, l)).join('')}</div>
-  <label class="f"><span>협찬처 (브랜드·채널명)</span><input data-spk="brand" value="${esc(F.brand || '')}" placeholder="예) 스타일씨" autocomplete="off"></label><div id="spSug" class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"></div>
+  <label class="f"><span>협찬 경로 (어디서 받았는지)</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${spRoutes().map(v => chip('spfRoute', v, F.route === v)).join('')}</div><input data-spk="route" value="${esc(F.route || '')}" placeholder="직접 입력 · 예) 스타일씨, 인스타 DM" style="margin-top:6px">
+  <label class="f"><span>브랜드 (제품 회사)</span><input data-spk="brand" value="${esc(F.brand || '')}" placeholder="예) 디클펫" autocomplete="off"></label><div id="spSug" class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"></div>
   <label class="f"><span>제품</span><input data-spk="product" value="${esc(F.product || '')}" placeholder="예) 남녀공용 체크 머플러"></label>
   <label class="f"><span>올릴 채널 (여러 개 가능)</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${SPF_CH.map(v => chip('spfCh', v, F.ch.includes(v))).join('')}</div>
   <label class="f"><span>유형</span></label><div class="row" style="gap:6px;flex-wrap:wrap">${SPF_KIND.map(v => chip('spfKind', v, F.kind === v)).join('')}</div>
-  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${spfMoney(F.kind).map(([k, l]) => `<label class="f"><span>${l} (원)</span><input data-spk="${k}" inputmode="numeric" value="${esc(F[k] || '')}" placeholder="0"></label>`).join('')}</div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${spfMoney(F.kind).map(([k, l]) => `<div><label class="f"><span>${l} (원)</span><input data-spk="${k}" inputmode="numeric" value="${esc(F[k] || '')}" placeholder="0"></label>${k === 'payback' ? `<button type="button" class="chip" data-act="spfEq" style="font-size:12px;padding:4px 10px;margin-top:6px">= 구매가와 같음</button>` : ''}</div>`).join('')}</div>
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><label class="f"><span>업로드 마감</span><input type="date" data-spk="due" value="${esc(F.due || '')}"></label><label class="f"><span>발표일 (선택)</span><input type="date" data-spk="announce" value="${esc(F.announce || '')}"></label></div>
   <label class="f"><span>가이드 (링크나 내용)</span><textarea data-spk="guide" rows="3" placeholder="가이드 링크, 필수 키워드, 사진 장수 같은 조건">${esc(F.guide || '')}</textarea></label>
   <label class="f"><span>가이드·공지 캡처 사진</span></label><label class="btn" style="display:flex;align-items:center;justify-content:center">사진 고르기${F.files.length ? ' · ' + F.files.length + '장' : ''}<input type="file" accept="image/*" multiple data-act="spfPhotos" style="display:none"></label>
@@ -969,6 +970,7 @@ function spfMoney(kind) { return ({ '페이백': [['price', '구매가'], ['payb
 const won = v => { const n = Number(String(v || '').replace(/[^\d]/g, '')); return n ? n.toLocaleString('ko-KR') + '원' : ''; };
 function spfAmount(F) { return spfMoney(F.kind).map(([k, l]) => won(F[k]) && l + ' ' + won(F[k])).filter(Boolean).join(' · '); }
 /* 예전에 등록한 협찬처를 한두 글자만 쳐도 아래에 띄워요 */
+function spRoutes() { const seen = {}, out = []; ['인스타 DM', '스타일씨', '레뷰', '리뷰노트', '쿠팡 체험단', '메일'].concat((S.sponsors || []).slice().reverse().map(s => String(s['협찬 경로'] || '').trim())).forEach(r => { if (r && !seen[r]) { seen[r] = 1; out.push(r); } }); return out.slice(0, 9); }
 function spBrands() { const seen = {}; return (S.sponsors || []).slice().reverse().map(s => String(s['브랜드'] || '').trim()).filter(b => b && !seen[b] && (seen[b] = 1)); }
 function spSuggest(v) {
   const box = $('#spSug'); if (!box) return;
@@ -984,7 +986,7 @@ function spSheet(id) {
   const s = (S.sponsors || []).find(x => x['협찬ID'] === id); if (!s) return;
   UI.spOpen = id;
   const big = { '표기 문구': 1, '빠진 정보': 1, '메모': 1 };
-  const fld = k => big[k] ? `<label class="f"><span>${k}</span><textarea data-spf="${k}" rows="2">${esc(s[k] || '')}</textarea></label>` : `<label class="f"><span>${k}</span><input data-spf="${k}" value="${esc(/마감|발표일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || '')}"${/마감|발표일/.test(k) ? ' type="date"' : SP_MONEY.includes(k) ? ' inputmode="numeric" placeholder="원 단위 숫자"' : ''}></label>`;
+  const fld = k => big[k] ? `<label class="f"><span>${k}</span><textarea data-spf="${k}" rows="2">${esc(s[k] || '')}</textarea></label>` : `<label class="f"><span>${k}</span><input data-spf="${k}" value="${esc(/마감|발표일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || '')}"${/마감|발표일/.test(k) ? ' type="date"' : SP_MONEY.includes(k) ? ' inputmode="numeric" placeholder="원 단위 숫자"' : ''}></label>${spQuick(k)}`;
   const canReq = !s['연결 콘텐츠ID'] && !spDone(s) && !['정리 대기', '신청함'].includes(s['단계']);
   openSheet(`<div class="row" style="gap:6px;margin-right:44px">${spStageTag(s['단계'])}<span class="muted" style="font-size:12px">${esc(s['협찬ID'])}${s['연결 콘텐츠ID'] ? ' · 콘텐츠 ' + esc(s['연결 콘텐츠ID']) : ''}</span></div>
   <h2 style="margin-top:6px">${esc(spName(s))}</h2>
@@ -1234,13 +1236,21 @@ function perfChart(pts) {
   </svg>`;
 }
 /* 이번 달 협찬: 업로드 마감 기준, 진행 확정 이후 단계만 셉니다 */
+/* 금액 칸 아래 빠른 버튼: 구매가와 같으면 한 번에, 실입금은 전액 / 3.3% 떼고 */
+function spQuick(k) {
+  const b = (act, l, extra) => `<button type="button" class="chip" data-act="${act}" ${extra} style="font-size:12px;padding:4px 10px">${l}</button>`;
+  if (k === '페이백' || k === '제품가') return `<div class="row" style="gap:6px;margin-top:6px">${b('spEq', '= 구매가와 같음', `data-k="${k}"`)}</div>`;
+  if (k === '실입금') return `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${b('spGot', '전액 들어옴', 'data-m="full"')}${b('spGot', '3.3% 떼고 들어옴', 'data-m="tax"')}</div><p class="muted" style="font-size:11px;margin:4px 0 0">실제 통장에 들어온 금액이에요. 있으면 수입 계산은 이 금액으로 해요.</p>`;
+  return '';
+}
 function spMoney(s) {
   const n = k => Number(String(s[k] || '').replace(/[^\d]/g, '')) || 0;
-  const o = { buy: n('구매가'), payback: n('페이백'), fee: n('광고비'), value: n('제품가') };
+  const o = { buy: n('구매가'), payback: n('페이백'), fee: n('광고비'), value: n('제품가'), got: n('실입금') };
   if (!o.buy && !o.payback && !o.fee && !o.value) {
     const t = String(s['금액·제공'] || ''), g = re => { const m = t.match(re); return m ? Number(m[1].replace(/,/g, '')) : 0; };
     o.buy = g(/구매가\s*([\d,]+)/); o.payback = g(/페이백\s*([\d,]+)/); o.fee = g(/광고비\s*([\d,]+)/); o.value = g(/제품가\s*([\d,]+)/);
   }
+  o.income = o.got || (o.fee + o.payback);
   return o;
 }
 function spMoneyCard() {
@@ -1248,13 +1258,13 @@ function spMoneyCard() {
   const shift = (ym, d) => { const [y, m] = ym.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1 + d, 1)); return t.toISOString().slice(0, 7); };
   const ok = s => SP_FLOW.indexOf(s['단계']) >= SP_FLOW.indexOf('진행 확정');
   const of = ym => (S.sponsors || []).filter(s => ok(s) && String(dateOf(s['업로드 마감']) || '').slice(0, 7) === ym);
-  const sum = list => list.reduce((a, s) => { const m = spMoney(s); a.buy += m.buy; a.payback += m.payback; a.fee += m.fee; a.value += m.value; return a; }, { buy: 0, payback: 0, fee: 0, value: 0 });
+  const sum = list => list.reduce((a, s) => { const m = spMoney(s); a.buy += m.buy; a.payback += m.payback; a.fee += m.fee; a.value += m.value; a.income += m.income; return a; }, { buy: 0, payback: 0, fee: 0, value: 0, income: 0 });
   const list = of(cur), t = sum(list), prev = sum(of(shift(cur, -1)));
-  const net = x => x.fee + x.payback - x.buy;
+  const net = x => x.income - x.buy;
   const w = v => (v < 0 ? '-' : '') + Math.abs(v).toLocaleString('ko-KR') + '원';
   const diff = net(t) - net(prev);
   const tile = (l, v) => `<div style="background:#FFF4EF;border-radius:12px;padding:10px 8px;text-align:center"><p class="num" style="margin:0;font-size:15px;font-weight:700">${w(v)}</p><p class="muted" style="margin:2px 0 0;font-size:11px">${l}</p></div>`;
-  const rows = list.map(s => { const m = spMoney(s); return `<div class="li row tap" data-act="spOpen" data-id="${esc(s['협찬ID'])}" style="gap:8px"><p style="margin:0;flex:1;min-width:0;font-size:13px"><b>${esc(spName(s))}</b> <span class="muted">${esc(md(s['업로드 마감']))} · ${esc(s['단계'])}</span></p><span class="num" style="font-size:13px;font-weight:600">${w(m.fee + m.payback - m.buy)}</span></div>`; }).join('');
+  const rows = list.map(s => { const m = spMoney(s); return `<div class="li row tap" data-act="spOpen" data-id="${esc(s['협찬ID'])}" style="gap:8px"><p style="margin:0;flex:1;min-width:0;font-size:13px"><b>${esc(spName(s))}</b> <span class="muted">${esc(md(s['업로드 마감']))} · ${esc(s['단계'])}</span></p><span class="num" style="font-size:13px;font-weight:600">${w(m.income - m.buy)}</span></div>`; }).join('');
   const [y, mm] = cur.split('-');
   return `<div class="card" style="padding:16px;margin-bottom:12px">
     <div class="row" style="justify-content:space-between"><button class="btn sm" data-act="spMonth" data-d="-1" aria-label="이전 달">‹</button><p style="margin:0;font-size:13px;font-weight:700">${y}년 ${Number(mm)}월 협찬 <span class="muted" style="font-weight:400">· 업로드 마감 기준</span></p><button class="btn sm" data-act="spMonth" data-d="1" aria-label="다음 달">›</button></div>
@@ -1614,15 +1624,19 @@ const HANDLERS = {
   perfCh: el => { perfMove(Number(el.dataset.d) || 1); },
   spMonth: el => { const cur = UI.spMonth || todayStr().slice(0, 7); const [y, m] = cur.split('-').map(Number); UI.spMonth = new Date(Date.UTC(y, m - 1 + Number(el.dataset.d), 1)).toISOString().slice(0, 7); render(true); },
   spfStage: el => { spfSync(); UI.spf.stage = el.dataset.v; spFormDraw(); },
+  spfRoute: el => { spfSync(); UI.spf.route = UI.spf.route === el.dataset.v ? '' : el.dataset.v; spFormDraw(); },
+  spfEq: el => { spfSync(); UI.spf.payback = UI.spf.price || ''; spFormDraw(); },
+  spEq: el => { const src = $('#sheet [data-spf="구매가"]'), dst = $(`#sheet [data-spf="${el.dataset.k}"]`); if (!src || !dst) return; if (!String(src.value).trim()) { toast('구매가를 먼저 적어주세요.'); return; } dst.value = String(src.value).replace(/[^\d]/g, ''); },
+  spGot: el => { const v = k => Number(String(($(`#sheet [data-spf="${k}"]`) || {}).value || '').replace(/[^\d]/g, '')) || 0; const base = v('페이백') + v('광고비'); const dst = $('#sheet [data-spf="실입금"]'); if (!dst) return; if (!base) { toast('페이백이나 광고비를 먼저 적어주세요.'); return; } const got = el.dataset.m === 'tax' ? Math.round(base * 0.967) : base; dst.value = got; toast((el.dataset.m === 'tax' ? '3.3% 떼고 ' : '전액 ') + got.toLocaleString('ko-KR') + '원'); },
   spfKind: el => { spfSync(); UI.spf.kind = UI.spf.kind === el.dataset.v ? '' : el.dataset.v; spFormDraw(); },
   spfCh: el => { spfSync(); const a = UI.spf.ch, i = a.indexOf(el.dataset.v); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); spFormDraw(); },
   spfSave: el => {
     spfSync(); const F = UI.spf;
-    if (!(F.brand || '').trim() && !(F.text || '').trim()) { toast('협찬처나 메모 중 하나는 적어주세요.'); return; }
+    if (!(F.brand || '').trim() && !(F.route || '').trim() && !(F.text || '').trim()) { toast('브랜드·협찬 경로·메모 중 하나는 적어주세요.'); return; }
     /* 바로 닫고 목록에 먼저 보여준 뒤, 저장과 사진 업로드는 뒤에서 해요 */
-    const payload = { stage: F.stage, brand: F.brand, product: F.product, channel: F.ch.join(', '), kind: F.kind, amount: spfAmount(F), buy: F.kind === '제품 제공' ? '' : F.price, value: F.kind === '제품 제공' ? F.price : '', payback: F.payback, fee: F.fee, due: F.due, announce: F.announce, guide: F.guide, text: F.text };
+    const payload = { stage: F.stage, route: F.route || '', brand: F.brand, product: F.product, channel: F.ch.join(', '), kind: F.kind, amount: spfAmount(F), buy: F.kind === '제품 제공' ? '' : F.price, value: F.kind === '제품 제공' ? F.price : '', payback: F.payback, fee: F.fee, due: F.due, announce: F.announce, guide: F.guide, text: F.text };
     const tmpId = 'tmp' + Date.now(), files = F.files.slice();
-    (S.sponsors = S.sponsors || []).push({ '협찬ID': tmpId, '등록 일시': nowStr(), '브랜드': F.brand, '제품': F.product, '채널': payload.channel, '유형': F.kind, '금액·제공': payload.amount, '업로드 마감': F.due, '단계': F.stage, '원문': F.text, _tmp: 1 });
+    (S.sponsors = S.sponsors || []).push({ '협찬ID': tmpId, '등록 일시': nowStr(), '협찬 경로': F.route || '', '브랜드': F.brand, '제품': F.product, '채널': payload.channel, '유형': F.kind, '금액·제공': payload.amount, '업로드 마감': F.due, '단계': F.stage, '원문': F.text, _tmp: 1 });
     UI.spf = null; closeSheet(); render(true); toast('등록했어요 · 협업팀이 이어받아요');
     (async () => {
       try {
