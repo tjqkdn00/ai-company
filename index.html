@@ -709,7 +709,9 @@ let lastTab = '';
 let OG = {}; try { OG = JSON.parse(sessionStorage.getItem('og_th') || '{}'); } catch (e) {}
 const OG_FAIL = new Set(); let ogBusy = false;
 function loadOg() {
-  const imgs = $$('img[data-og]'); imgs.forEach(im => { const u = im.dataset.og; if (OG[u] && !im.getAttribute('src')) im.src = OG[u]; if (OG_FAIL.has(u)) im.style.display = 'none'; });
+  const imgs = $$('img[data-og]'); imgs.forEach(im => { const u = im.dataset.og; if (OG[u] && !im.getAttribute('src')) im.src = OG[u]; if (OG_FAIL.has(u)) im.style.display = 'none';
+    /* 인스타·유튜브는 휴대폰이 바로 받아요 (서버는 인스타에 막혀서) */
+    if (!im.getAttribute('src') && !im.dataset.tried) { const ig = u.match(/instagram\.com\/(?:p|reels?|tv)\/([A-Za-z0-9_-]+)/), yt = u.match(/(?:youtu\.be\/|[?&]v=|shorts\/)([A-Za-z0-9_-]{11})/); const d = ig ? 'https://www.instagram.com/p/' + ig[1] + '/media/?size=m' : yt ? 'https://i.ytimg.com/vi/' + yt[1] + '/hqdefault.jpg' : ''; if (d) { im.dataset.tried = '1'; im.onerror = () => { im.style.display = 'none'; OG_FAIL.add(u); }; im.src = d; } } });
   if (ogBusy || window.google) return;
   const need = imgs.filter(im => !im.getAttribute('src') && !OG_FAIL.has(im.dataset.og)).map(im => im.dataset.og).filter((v, k, a) => a.indexOf(v) === k).slice(0, 8);
   if (!need.length) return;
