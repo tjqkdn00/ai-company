@@ -705,7 +705,18 @@ if (/^#rpt=/.test(location.hash)) setTimeout(rptFromHash, 0);
 let lastUnreadSent = -1;
 function syncBadge() { try { if (!window.google && navigator.setAppBadge) { const un = unread(); const n = pendingApprovals().length + un; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); if (S.now && un !== lastUnreadSent && !document.hidden) { lastUnreadSent = un; call('api', [KEY, 'pushSeen', { msg: un }, uuid()]).catch(() => { lastUnreadSent = -1; }); } } } catch (e) {} }
 let lastTab = '';
-function render(force) { syncBadge();
+/* 인스타·유튜브 링크 썸네일: 서버가 대신 받아와요 (세션 동안 저장) */
+let OG = {}; try { OG = JSON.parse(sessionStorage.getItem('og_th') || '{}'); } catch (e) {}
+const OG_FAIL = new Set(); let ogBusy = false;
+function loadOg() {
+  const imgs = $$('img[data-og]'); imgs.forEach(im => { const u = im.dataset.og; if (OG[u] && !im.getAttribute('src')) im.src = OG[u]; if (OG_FAIL.has(u)) im.style.display = 'none'; });
+  if (ogBusy || window.google) return;
+  const need = imgs.filter(im => !im.getAttribute('src') && !OG_FAIL.has(im.dataset.og)).map(im => im.dataset.og).filter((v, k, a) => a.indexOf(v) === k).slice(0, 8);
+  if (!need.length) return;
+  ogBusy = true;
+  call('api', [KEY, 'ogThumbs', { urls: need }, '']).then(r => { const m = (r && r.ok && r.result && r.result.thumbs) || {}; need.forEach(u => { if (m[u]) OG[u] = m[u]; else OG_FAIL.add(u); }); try { sessionStorage.setItem('og_th', JSON.stringify(OG)); } catch (e) {} }).catch(() => need.forEach(u => OG_FAIL.add(u))).finally(() => { ogBusy = false; loadOg(); });
+}
+function render(force) { syncBadge(); setTimeout(loadOg, 80);
   if (!force && typing()) { pendingRender = true; return; }
   clipN = 0;
   const v = VIEWS[UI.tab] || VIEWS.office;
@@ -886,11 +897,14 @@ function ideasView(segs) {
   const filters = ['전체', '새로 저장', '검토됨', '업무 연결', '보관'];
   let list = (S.ideas || []).slice().sort((a, b) => String(b['저장 일시']).localeCompare(String(a['저장 일시'])));
   list = UI.ideaFilter === '전체' ? list.filter(i => i['상태'] !== '보관') : list.filter(i => i['상태'] === UI.ideaFilter);
-  const cards = list.map(i => `<div class="card"><div class="row" style="gap:6px"><span class="tag">${esc(i['출처'] || '기타')}</span>${i['카테고리'] ? `<span class="tag" style="background:#FFF1EC;color:var(--act)">${esc(i['카테고리'])}</span>` : ''}${stTag(i['상태'] || '새로 저장')}<span class="num muted" style="margin-left:auto;font-size:11px">${esc(md(i['저장 일시']))}</span></div>
-    ${i['링크'] ? `<a href="${esc(i['링크'])}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:4px;margin-top:8px;font-size:12px;word-break:break-all">${svg('link', 14)}${esc(i['링크'].replace(/^https?:\/\/(www\.)?/, '').slice(0, 48))}</a>` : ''}
+  const cards = list.map(i => { const src = String(i['출처'] || ''), link = String(i['링크'] || ''), longSrc = src.length > 10, og = /instagram\.com|youtu\.?be/.test(link);
+    const srcTag = longSrc ? (/instagram/.test(link) ? '인스타' : /youtu/.test(link) ? '유튜브' : '기타') : (src || '기타');
+    return `<div class="card"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag">${esc(srcTag)}</span>${i['카테고리'] ? `<span class="tag" style="background:#FFF1EC;color:var(--act)">${esc(i['카테고리'])}</span>` : ''}${stTag(i['상태'] || '새로 저장')}<span class="num muted" style="margin-left:auto;font-size:11px">${esc(md(i['저장 일시']))}</span></div>
+    <div class="row" style="gap:10px;align-items:flex-start;margin-top:8px">${og ? `<a href="${esc(link)}" target="_blank" rel="noopener" style="flex-shrink:0"><img data-og="${esc(link)}" alt="" style="width:72px;height:90px;object-fit:cover;border-radius:8px;background:var(--soft);display:block"></a>` : ''}<div style="flex:1;min-width:0">${longSrc ? `<p style="margin:0;font-size:14px;font-weight:700;line-height:1.45;overflow-wrap:anywhere">${esc(src)}</p>` : ''}
+    ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:4px;margin-top:${longSrc ? 4 : 0}px;font-size:12px;word-break:break-all">${svg('link', 14)}${esc(link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48))}</a>` : ''}</div></div>
     ${i['메모'] ? `<p style="margin:6px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap">${esc(i['메모'])}</p>` : ''}
     ${i['AI 메모'] ? `<p class="review">콘텐츠기획팀 메모 · ${esc(i['AI 메모'])}</p>` : ''}
-    <div class="row" style="gap:6px;margin-top:10px">${i['연결 업무ID'] ? `<span class="tag">업무 ${esc(i['연결 업무ID'])}</span>` : (i._tmp ? '' : `<button class="btn sm pri" data-act="ideaToTask" data-id="${esc(i['아이디어ID'])}">업무로 넘기기</button>`)}${i._tmp ? '' : `<button class="btn sm" data-act="ideaEdit" data-id="${esc(i['아이디어ID'])}">수정</button>${i['상태'] !== '보관' ? `<button class="btn sm" data-act="ideaArchive" data-id="${esc(i['아이디어ID'])}">보관</button>` : ''}`}</div></div>`).join('');
+    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${i['연결 업무ID'] ? `<span class="tag">업무 연결됨</span>` : (i._tmp ? '' : `<button class="btn sm pri" data-act="ideaToTask" data-id="${esc(i['아이디어ID'])}">업무로 넘기기</button>`)}${i._tmp ? '' : `<button class="btn sm" data-act="ideaEdit" data-id="${esc(i['아이디어ID'])}">수정</button>${i['상태'] !== '보관' ? `<button class="btn sm" data-act="ideaArchive" data-id="${esc(i['아이디어ID'])}">보관</button>` : ''}`}</div></div>`; }).join('');
   const top = header('업무', '공유한 아이디어는 콘텐츠기획팀이 매일 아침 정리해요');
   const body = segs + `<form class="pad" data-form="idea" style="margin-bottom:14px"><div class="card" style="background:var(--soft);border:0"><input id="ideaUrl" placeholder="릴스·영상 링크 붙여넣기" inputmode="url" autocomplete="off" style="background:#fff"><input id="ideaMemo" placeholder="메모 (왜 저장했는지 한 줄)" autocomplete="off" style="background:#fff;margin-top:8px"><div class="chips" style="padding:10px 0 0">${CATS.map(c => `<button type="button" class="chip" data-act="pickCat" data-c="${c}">${c}</button>`).join('')}</div><button class="btn pri" style="width:100%;margin-top:10px">아이디어 저장</button></div></form>
   <div class="chips">${filters.map(f => `<button class="chip ${UI.ideaFilter === f ? 'on' : ''}" data-act="ideaFilter" data-f="${f}">${f}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">아직 저장한 아이디어가 없어요.<br>인스타에서 공유 → 단축어로도 저장돼요.</div>'}</div>`;
