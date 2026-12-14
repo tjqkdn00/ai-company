@@ -1067,6 +1067,21 @@ function parseSched(text) {
   return out;
 }
 /* 선택지 칸을 '알려줄 정보'와 '벨라가 고르거나 적을 것'으로 나눠요 */
+const MANY_RE = /여러\s*개|복수|다\s*골라|모두\s*골라|원하는\s*만큼/;
+/* 여러 개 고를 때 '안 보낼래요·미루기' 같은 건 혼자만 선택돼요 */
+const EXCL_RE = /안\s*(보낼|할래|해요|함)|미루|건너뛰|진행하지\s*않|신청\s*안/;
+/* 고를 항목별 상세: 같은 업무 보고(또는 같은 직원의 최근 보고)에서 그 이름으로 시작하는 단락을 찾아요 */
+function optDetail(t, o) {
+  const name = String(o).replace(/\([^)]*\)/g, '').trim(); if (name.length < 2 || EXCL_RE.test(name)) return '';
+  const since = addDays(todayStr(), -4);
+  const pool = (S.reports || []).filter(r => String(r['업무ID']).split(/[·,\s]+/).includes(t['업무ID']) || (r['직원'] === t['담당 직원'] && String(r['작성 일시']).slice(0, 10) >= since)).reverse();
+  for (const r of pool) {
+    const blocks = String(r['보고 내용'] || '').split(/\n\s*\n|\n(?=\s*\d+[.)]\s)/);
+    const b = blocks.find(x => { const first = x.trim().split('\n')[0]; return first.includes(name) && /^\s*(\d+[.)]|[-•·])?\s*/.test(first); });
+    if (b && b.trim().split('\n').length > 1) return b.trim().split('\n').slice(1).map(s => s.replace(/^\s*[-•·]\s*/, '')).join('\n');
+  }
+  return '';
+}
 function parseChoice(c) {
   const info = [], qs = [], nums = [];
   const nMax = (String(c['항목']).match(/(\d+)\s*개\s*(선택|고르)/) || [])[1];
@@ -1085,7 +1100,8 @@ function parseChoice(c) {
       if (opts.length >= 2 && opts.every(o => o.length <= 20)) {
         const pre = m[1].replace(/\s*[—–-]\s*$/, '');
         const ci = pre.search(/[:：]/);
-        qs.push({ label: ci > 0 ? pre.slice(0, ci).trim() : pre.trim(), hint: ci > 0 ? pre.slice(ci + 1).trim() : '', opts });
+        const lab = ci > 0 ? pre.slice(0, ci).trim() : pre.trim(), mq = MANY_RE.test(lab) || (MANY_RE.test(String(c['항목'])) && !qs.length);
+        qs.push({ label: lab.replace(/\s*\((복수|여러 ?개)[^)]*\)/, ''), hint: ci > 0 ? pre.slice(ci + 1).trim() : (mq ? '여러 개 골라도 돼요' : ''), opts, multi: mq ? opts.length : 0, need: 1 });
         return;
       }
     }
@@ -1094,8 +1110,8 @@ function parseChoice(c) {
     if (/여부/.test(line) && /확인 필요/.test(line)) { qs.push({ label: k > 0 ? line.slice(0, k).trim() : '가능 여부', hint: (k > 0 ? line.slice(k + 1) : line).replace(/확인 필요/, '').trim(), opts: ['가능', '불가'] }); return; }
     info.push(line);
   });
-  const many = /여러\s*개|복수|다\s*골라|모두\s*골라|원하는\s*만큼/.test(String(c['항목']));
-  if (nums.length) qs.unshift({ label: c['항목'], hint: nMax > 1 ? nMax + '개 골라주세요' : many ? '여러 개 골라도 돼요' : '', opts: nums.map(s => s.replace(/^(\d+|[①-⑳])[.)]?\s+/, '')), multi: Number(nMax) > 1 ? Number(nMax) : many ? nums.length : 0 });
+  const many = MANY_RE.test(String(c['항목']));
+  if (nums.length) qs.unshift({ label: c['항목'], hint: nMax > 1 ? nMax + '개 골라주세요' : many ? '여러 개 골라도 돼요' : '', opts: nums.map(s => s.replace(/^(\d+|[①-⑳])[.)]?\s+/, '')), multi: Number(nMax) > 1 ? Number(nMax) : many ? nums.length : 0, need: Number(nMax) > 1 ? Number(nMax) : 1 });
   if (!qs.length) qs.push({ label: '전달할 말 (없으면 비워도 돼요)', hint: '', free: true, optional: true });
   return { info, qs };
 }
@@ -1108,7 +1124,7 @@ function choiceCard(t) {
     return `<p style="margin:14px 0 0;font-size:14px;font-weight:700">${esc(c['항목'])}</p>
     ${P.info.length ? `<div style="margin-top:8px;background:var(--soft);border-radius:10px;padding:10px 12px"><p class="muted" style="margin:0 0 4px;font-size:11px;font-weight:700">알아둘 정보</p>${P.info.map(l => `<p style="margin:2px 0;font-size:13px;line-height:1.5;overflow-wrap:anywhere">${linkify(l)}</p>`).join('')}</div>` : ''}
     ${P.qs.map((q, qi) => { const key = c['요청ID'] + '#' + qi; const cur = UI.choice[key]; const sel = q.multi ? (cur || []) : cur;
-      return `<div style="margin-top:12px"><p style="margin:0 0 6px;font-size:13px;font-weight:700">✍️ ${esc(q.label)}${q.hint ? ` <span class="muted" style="font-weight:400">· ${esc(q.hint)}</span>` : ''}</p>${q.free ? `<input data-free="${esc(key)}" placeholder="${q.optional ? '선택 사항' : '여기에 적어주세요'}" value="${esc(cur || '')}">` : `<div class="row" style="gap:6px;flex-wrap:wrap">${q.opts.map(o => `<button class="chip ${(q.multi ? sel.includes(o) : sel === o) ? 'on' : ''}" data-act="pick" data-r="${esc(key)}" data-m="${q.multi || 0}" data-v="${esc(o)}" style="white-space:normal;text-align:left">${esc(o)}</button>`).join('')}</div>`}</div>`; }).join('')}`;
+      return `<div style="margin-top:12px"><p style="margin:0 0 6px;font-size:13px;font-weight:700">✍️ ${esc(q.label)}${q.hint ? ` <span class="muted" style="font-weight:400">· ${esc(q.hint)}</span>` : ''}</p>${q.free ? `<input data-free="${esc(key)}" placeholder="${q.optional ? '선택 사항' : '여기에 적어주세요'}" value="${esc(cur || '')}">` : `<div class="row" style="gap:6px;flex-wrap:wrap">${q.opts.map(o => `<button class="chip ${(q.multi ? sel.includes(o) : sel === o) ? 'on' : ''}" data-act="pick" data-r="${esc(key)}" data-m="${q.multi || 0}" data-x="${q.multi && EXCL_RE.test(o) ? 1 : 0}" data-v="${esc(o)}" style="white-space:normal;text-align:left">${esc(o)}</button>`).join('')}</div>${(() => { const ds = q.opts.map(o => [o, optDetail(t, o)]).filter(x => x[1]); return ds.length ? `<div style="margin-top:8px;border-top:1px solid var(--line)">${ds.map(([o, d]) => `<details style="border-bottom:1px solid var(--line);padding:8px 2px"><summary style="font-size:13px;font-weight:700;cursor:pointer;list-style-position:outside">${esc(o)}</summary><div style="margin-top:6px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)">${linkify(d)}</div></details>`).join('')}</div>` : ''; })()}`}</div>`; }).join('')}`;
   }).join('');
   return `<div class="card" data-choice="${esc(t['업무ID'])}"><div class="row">${av(t['담당 직원'], 30)}<div style="flex:1;min-width:0"><p style="margin:0;font-size:15px;font-weight:700">${esc(t['제목'])}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${esc(t['담당 직원'])} · ${t['마감'] ? '마감 ' + esc(md(t['마감'])) + ' · ' : ''}고를 게 있어요</p></div>${stTag('선택 필요')}</div>
   ${t['내용'] ? keyPoints(t['내용']) : ''}
@@ -1779,7 +1795,9 @@ const HANDLERS = {
   apvGo: el => submitApproval(el.dataset.r),
   pick: el => {
     const k = el.dataset.r, v = el.dataset.v, m = Number(el.dataset.m || 0);
-    if (m) { const a = (UI.choice[k] || []).slice(); const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else { if (a.length >= m) { toast(m + '개까지 고를 수 있어요'); return; } a.push(v); } UI.choice[k] = a; el.classList.toggle('on', a.includes(v)); return; }
+    if (m) { let a = (UI.choice[k] || []).slice(); const i = a.indexOf(v), x = el.dataset.x === '1';
+      if (i >= 0) a.splice(i, 1); else if (x) a = [v]; else { a = a.filter(o => !EXCL_RE.test(o)); if (a.length >= m) { toast(m + '개까지 고를 수 있어요'); return; } a.push(v); }
+      UI.choice[k] = a; $$(`[data-act=pick][data-r="${k}"]`).forEach(c => c.classList.toggle('on', a.includes(c.dataset.v))); return; }
     UI.choice[k] = v; $$(`[data-act=pick][data-r="${k}"]`).forEach(c => c.classList.toggle('on', c === el));
   },
   toApv: () => { closeSheet(); UI.tab = 'apv'; location.hash = 'apv'; render(true); },
@@ -1794,7 +1812,7 @@ const HANDLERS = {
         const q = P.qs[qi], key = c['요청ID'] + '#' + qi;
         const free = $(`[data-free="${key}"]`, card);
         let v = free ? free.value.trim() : UI.choice[key];
-        if (q.multi) { v = (v || []).join(', '); if ((UI.choice[key] || []).length < q.multi) { toast('"' + q.label + '"에서 ' + q.multi + '개를 골라주세요.'); return; } }
+        if (q.multi) { v = (v || []).join(', '); const got = (UI.choice[key] || []).length, need = q.need || 1; if (got < need && !(got && (UI.choice[key] || []).some(o => EXCL_RE.test(o)))) { toast('"' + q.label + '"에서 ' + (need > 1 ? need + '개를' : '하나 이상') + ' 골라주세요.'); return; } }
         if (!v && !q.optional) { toast('"' + q.label + '"을(를) ' + (q.free ? '적어주세요.' : '골라주세요.')); return; }
         if (v) ans.push(P.qs.length > 1 || q.free ? q.label + ': ' + v : v);
       }
