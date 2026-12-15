@@ -182,6 +182,7 @@ const SP_STAGES = ['정리 대기', '신청함', '제안받음', '진행 확정'
 /* 협찬 다음 단계와 물어볼 말 (앱·서버 같은 규칙) */
 /* 스타일씨처럼 포인트가 지갑에 쌓였다가 한꺼번에 출금되는 곳 */
 const spWallet = s => /스타일씨/.test(String(s['협찬 경로'] || ''));
+const spWalletPending = () => (S.sponsors || []).filter(x => spWallet(x) && !x['입금일'] && !['미선정', '취소', '정리 대기', '신청함', '제안받음'].includes(x['단계'] || '정리 대기'));
 const spPoint = s => (Number(String(s['페이백'] || '').replace(/[^\d]/g, '')) || 0) + (Number(String(s['광고비'] || '').replace(/[^\d]/g, '')) || 0);
 function spNext(s) {
   const st = s['단계'] || '정리 대기';
@@ -191,8 +192,8 @@ function spNext(s) {
   return M[st] || null;
 }
 const SP_FLOW = ['신청함', '제안받음', '진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'];
-const SP_MONEY = ['구매가', '페이백', '광고비', '제품가', '실입금'];
-const SP_FIELDS = ['협찬 경로', '브랜드', '제품', '채널', '유형', '구매가', '페이백', '광고비', '제품가', '실입금', '금액·제공', '발표일', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '메모'];
+const SP_MONEY = ['구매가', '페이백', '광고비', '제품가', '실입금', '출금액'];
+const SP_FIELDS = ['협찬 경로', '브랜드', '제품', '채널', '유형', '구매가', '페이백', '광고비', '제품가', '실입금', '금액·제공', '발표일', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '입금일', '출금액', '메모'];
 const KIND = { '협찬 마감': '#D9614A', '촬영': '#7D93B0', '업로드': '#FF6A3D', '콘텐츠': '#93AE8E', '기타': '#B5B5B0' };
 const CATS = ['미싱', '요리', '집·살림', '선물', '콘텐츠 참고', '일', '기타'];
 const RANKS = ['인턴', '사원', '대리', '과장', '팀장', '실장'];
@@ -995,7 +996,7 @@ function sponsorView(segs) {
   }).join('');
   const top = header('업무', '등록하면 협업팀이 이어받아 역할을 나눠요');
   const body = segs + `<div class="pad" style="margin-bottom:14px"><button class="btn pri" style="width:100%" data-act="spForm">+ 협찬 등록</button><details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer">빠르게: 링크·메일만 대충 던지기</summary><div class="card" style="background:var(--soft);border:0;margin-top:8px"><textarea id="spText" rows="3" placeholder="협찬 링크, 메일 내용, 대충 메모 그대로 붙여넣기" style="background:#fff"></textarea><button class="btn" style="width:100%;margin-top:10px" data-act="spDrop">협찬 던지기</button></div></details></div>
-  ${(() => { const w = all.filter(x => spWallet(x) && x['단계'] === '업로드 완료' && x['정산'] === '적립됨'); if (!w.length) return ''; const tot = w.reduce((a, x) => a + spPoint(x), 0); return `<div class="pad" style="margin-bottom:10px"><div class="card" style="background:#EEF3FF;border:0"><div class="row" style="gap:8px"><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">💰 스타일씨 지갑</p><p class="muted" style="margin:2px 0 0;font-size:12px">적립 ${w.length}건 · <span class="num">${tot.toLocaleString('ko-KR')}</span>원 · 3.3% 제외하면 약 <span class="num">${Math.round(tot * 0.967).toLocaleString('ko-KR')}</span>원</p></div><button class="btn sm pri" data-act="spWdOpen">출금 정산</button></div></div></div>`; })()}
+  ${(() => { const w = spWalletPending().filter(x => x['정산'] === '적립됨' || ['업로드 완료', '정산 완료'].includes(x['단계'])); if (!w.length) return ''; const tot = w.reduce((a, x) => a + spPoint(x), 0); return `<div class="pad" style="margin-bottom:10px"><div class="card" style="background:#EEF3FF;border:0"><div class="row" style="gap:8px"><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">💰 스타일씨 지갑</p><p class="muted" style="margin:2px 0 0;font-size:12px">출금 전 ${w.length}건 · <span class="num">${tot.toLocaleString('ko-KR')}</span>원 · 3.3% 제외하면 약 <span class="num">${Math.round(tot * 0.967).toLocaleString('ko-KR')}</span>원</p></div><button class="btn sm pri" data-act="spWdOpen">출금 정산</button></div></div></div>`; })()}
   <div class="chips">${Object.keys(FL).map(f => `<button class="chip ${UI.spFilter === f ? 'on' : ''}" data-act="spFilter" data-f="${f}">${f} ${all.filter(FL[f]).length}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">해당하는 협찬이 없어요.</div>'}</div>`;
   return { top, body };
 }
@@ -1048,14 +1049,14 @@ function spSheet(id) {
   const s = (S.sponsors || []).find(x => x['협찬ID'] === id); if (!s) return;
   UI.spOpen = id;
   const big = { '표기 문구': 1, '빠진 정보': 1, '메모': 1 };
-  const fld = k => big[k] ? `<label class="f"><span>${k}</span><textarea data-spf="${k}" rows="2">${esc(s[k] || '')}</textarea></label>` : `<label class="f"><span>${k}</span><input data-spf="${k}" value="${esc(/마감|발표일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || '')}"${/마감|발표일/.test(k) ? ' type="date"' : SP_MONEY.includes(k) ? ' inputmode="numeric" placeholder="원 단위 숫자"' : ''}></label>${spQuick(k)}`;
+  const fld = k => big[k] ? `<label class="f"><span>${k}</span><textarea data-spf="${k}" rows="2">${esc(s[k] || '')}</textarea></label>` : `<label class="f"><span>${k}</span><input data-spf="${k}" value="${esc(/마감|발표일|입금일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || '')}"${/마감|발표일|입금일/.test(k) ? ' type="date"' : SP_MONEY.includes(k) ? ' inputmode="numeric" placeholder="원 단위 숫자"' : ''}></label>${spQuick(k)}`;
   const canReq = !s['연결 콘텐츠ID'] && !spDone(s) && !['정리 대기', '신청함'].includes(s['단계']);
   openSheet(`<div class="row" style="gap:6px;margin-right:44px">${spStageTag(s['단계'])}<span class="muted" style="font-size:12px">${esc(s['협찬ID'])}${s['연결 콘텐츠ID'] ? ' · 콘텐츠 ' + esc(s['연결 콘텐츠ID']) : ''}</span></div>
   <h2 style="margin-top:6px">${esc(spName(s))}</h2>
   ${canReq ? `<a class="btn ac" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px" href="${STUDIO_PAGE}?k=${encodeURIComponent(KEY)}&sp=${encodeURIComponent(s['협찬ID'])}" target="_top">🎬 스튜디오로 원고 요청</a>` : ''}
   ${(() => { let ph = []; try { ph = JSON.parse(s['가이드 사진'] || '[]'); } catch (e) {} return ph.length ? `<p class="sec" style="margin-top:12px">가이드 사진</p><div class="ph">${ph.map(fid => `<a href="https://drive.google.com/file/d/${esc(fid)}/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${esc(fid)}&sz=w300" alt="" loading="lazy"></a>`).join('')}</div>` : ''; })()}
   ${/^https?:/.test(s['가이드 링크'] || '') ? `<a href="${esc(s['가이드 링크'])}" target="_blank" rel="noopener" class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px">가이드 열기</a>` : ''}
-  ${(() => { const FLOW = ['진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료']; const cur = s['단계'] || '정리 대기', ci = FLOW.indexOf(cur), nx = spNext(s); const flow = FLOW.filter(x => x !== '주문 완료' || cur === '주문 완료' || (nx && nx[0] === '주문 완료') || ci > 1); return `<div class="spstep">${flow.map(x => { const k = FLOW.indexOf(x); return `<span class="${x === cur ? 'cur' : ci >= 0 && k < ci ? 'done' : ''}">${x}</span>`; }).join('')}</div>${nx ? `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spStep" data-id="${esc(s['협찬ID'])}" data-to="${esc(nx[0])}">${esc(nx[0])}</button><p class="muted" style="margin:6px 0 0;font-size:12px;text-align:center">${esc(nx[2])} '${esc(nx[0])}'${josa(nx[0])} 눌러주세요</p>` : ''}`; })()}
+  ${(() => { const FLOW = ['진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료']; const cur = s['단계'] || '정리 대기', ci = FLOW.indexOf(cur), nx = spNext(s); const flow = FLOW.filter(x => x !== '주문 완료' || cur === '주문 완료' || (nx && nx[0] === '주문 완료') || ci > 1); return `<div class="spstep">${flow.map(x => { const k = FLOW.indexOf(x); return `<span class="${x === cur ? 'cur' : ci >= 0 && k < ci ? 'done' : ''}">${x}</span>`; }).join('')}</div>${nx && nx[0] === '정산 완료' ? `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spPaid" data-id="${esc(s['협찬ID'])}">입금 확인</button><p class="muted" style="margin:6px 0 0;font-size:12px;text-align:center">${esc(nx[2])} '입금 확인'을 눌러주세요</p>` : nx ? `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spStep" data-id="${esc(s['협찬ID'])}" data-to="${esc(nx[0])}">${esc(nx[0])}</button><p class="muted" style="margin:6px 0 0;font-size:12px;text-align:center">${esc(nx[2])} '${esc(nx[0])}'${josa(nx[0])} 눌러주세요</p>` : !spWallet(s) && s['단계'] === '정산 완료' && !s['입금일'] ? `<button class="btn" style="width:100%;margin-top:10px" data-act="spPaid" data-id="${esc(s['협찬ID'])}">입금 확인 (입금일 적기)</button>` : ''}${s['입금일'] ? `<p class="muted" style="margin:8px 0 0;font-size:12px;text-align:center">입금 ${esc(dateOf(s['입금일']) || s['입금일'])}${s['실입금'] ? ' · ' + Number(String(s['실입금']).replace(/[^\d]/g, '')).toLocaleString('ko-KR') + '원' : ''}${s['출금액'] ? ' · 스타일씨 출금 ' + Number(String(s['출금액']).replace(/[^\d]/g, '')).toLocaleString('ko-KR') + '원' : ''}</p>` : ''}`; })()}
   ${spWallet(s) && s['단계'] === '업로드 완료' ? (s['정산'] === '적립됨' ? `<div class="card" style="background:#EEF3FF;border:0;margin-top:10px;font-size:13px;line-height:1.55"><b>💰 스타일씨 지갑에 적립됨</b> · ${spPoint(s).toLocaleString('ko-KR')}원<br><span class="muted">출금하면 협찬 탭 위 '스타일씨 출금 정산'에서 여러 건을 한 번에 정리해요.</span></div><button class="btn" style="width:100%;margin-top:8px" data-act="spWallet" data-id="${esc(s['협찬ID'])}" data-v="">적립 표시 취소</button>` : `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spWallet" data-id="${esc(s['협찬ID'])}" data-v="적립됨">스타일씨 지갑에 적립됐어요</button><p class="muted" style="margin:6px 0 0;font-size:12px;text-align:center">포인트가 들어왔으면 눌러주세요. 통장 입금은 출금할 때 한 번에 정리해요.</p>`) : ''}
   <details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer">단계 직접 고르기</summary><label class="f"><span>단계</span><select data-spf="단계">${SP_STAGES.map(x => `<option ${x === (s['단계'] || '정리 대기') ? 'selected' : ''}>${x}</option>`).join('')}</select></label></details>
   ${SP_FIELDS.map(fld).join('')}
@@ -1801,11 +1802,21 @@ const HANDLERS = {
   spOpen: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (s && s._tmp) { toast('저장 중이에요. 잠시 후 열어주세요.'); return; } spSheet(el.dataset.id); },
   spDrop: () => { const t = ($('#spText').value || '').trim(); if (!t) { toast('협찬 내용을 붙여넣어 주세요.'); return; } enqueue('sponsorDrop', { text: t }, '던졌어요 · 협업팀이 정리할게요'); },
   spWallet: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return; s['정산'] = el.dataset.v; enqueue('sponsorUpdate', { id: s['협찬ID'], fields: { '정산': el.dataset.v } }, el.dataset.v ? '지갑에 적립됐다고 표시했어요' : '적립 표시를 뺐어요'); spSheet(s['협찬ID']); },
-  spWdOpen: () => { const w = (S.sponsors || []).filter(x => spWallet(x) && x['단계'] === '업로드 완료' && x['정산'] === '적립됨');
+  spPaid: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return; const base = spPoint(s);
+    openSheet(`<h2>입금 확인</h2><p class="sub">${esc(spName(s))} · 통장에 실제로 들어온 날짜와 금액을 적어주세요.</p>
+    <label class="f"><span>입금일</span><input id="pdDate" type="date" value="${esc(dateOf(s['입금일']) || todayStr())}"></label>
+    <label class="f"><span>실입금 (통장에 들어온 금액)</span><input id="pdGot" inputmode="numeric" value="${esc(String(s['실입금'] || '').replace(/[^\d]/g, ''))}" placeholder="원 단위 숫자"></label>
+    ${base ? `<div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-act="spPdFill" data-b="${base}" data-m="full">전액 ${base.toLocaleString('ko-KR')}원</button><button class="chip" data-act="spPdFill" data-b="${base}" data-m="tax">3.3% 제외 ${Math.round(base * 0.967).toLocaleString('ko-KR')}원</button></div>` : ''}
+    <div class="btns" style="margin-top:14px"><button class="btn pri" data-act="spPdGo" data-id="${esc(s['협찬ID'])}">저장 · 정산 완료</button><button class="btn" data-act="closeSheet">취소</button></div>`); },
+  spPdFill: el => { const b = Number(el.dataset.b) || 0; $('#pdGot').value = el.dataset.m === 'tax' ? Math.round(b * 0.967) : b; },
+  spPdGo: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return; const day = ($('#pdDate') || {}).value, got = Number(String(($('#pdGot') || {}).value || '').replace(/[^\d]/g, '')) || 0;
+    if (!day) { toast('입금일을 골라주세요.'); return; } if (!got) { toast('들어온 금액을 적어주세요.'); return; }
+    const f = { '입금일': day, '실입금': got, '단계': '정산 완료' }; Object.assign(s, f); closeSheet(); enqueue('sponsorUpdate', { id: s['협찬ID'], fields: f }, '입금 확인 · ' + got.toLocaleString('ko-KR') + '원'); },
+  spWdOpen: () => { const w = spWalletPending(); const anyAcc = w.some(x => x['정산'] === '적립됨'); const on = x => anyAcc ? x['정산'] === '적립됨' : ['업로드 완료', '정산 완료'].includes(x['단계']);
     openSheet(`<h2>스타일씨 출금 정산</h2><p class="sub">이번에 출금한 건만 체크하고, 통장에 실제로 들어온 금액을 적어주세요. 건별 금액은 비율대로 나눠 적어요.</p>
-    <div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px">${w.map(x => `<label class="optrow" style="align-items:center;cursor:pointer"><input type="checkbox" data-wd="${esc(x['협찬ID'])}" data-pt="${spPoint(x)}" checked style="width:20px;height:20px;flex-shrink:0"><span style="flex:1;min-width:0;font-size:13.5px;font-weight:700">${esc(spName(x))}</span><span class="num" style="font-size:13px">${spPoint(x).toLocaleString('ko-KR')}원</span></label>`).join('')}</div>
+    <div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px">${w.map(x => `<label class="optrow" style="align-items:center;cursor:pointer"><input type="checkbox" data-wd="${esc(x['협찬ID'])}" data-pt="${spPoint(x)}" ${on(x) ? 'checked' : ''} style="width:20px;height:20px;flex-shrink:0"><span style="flex:1;min-width:0;font-size:13.5px;font-weight:700">${esc(spName(x))} <span class="muted" style="font-weight:400;font-size:11.5px">${esc(x['정산'] === '적립됨' ? '적립됨' : x['단계'])}</span></span><span class="num" style="font-size:13px">${spPoint(x).toLocaleString('ko-KR')}원</span></label>`).join('')}</div>
     <p id="wdSum" class="muted" style="margin:8px 0 0;font-size:12.5px"></p>
-    <label class="f"><span>통장에 들어온 금액</span><input id="wdGot" inputmode="numeric" placeholder="예) 77360"></label>
+    <label class="f"><span>통장에 들어온 총액 (출금액)</span><input id="wdGot" inputmode="numeric" placeholder="예) 77360"></label>
     <div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-act="spWdFill" data-m="full">전액</button><button class="chip" data-act="spWdFill" data-m="tax">3.3% 제외</button></div>
     <label class="f"><span>입금된 날</span><input id="wdDate" type="date" value="${todayStr()}"></label>
     <div class="btns" style="margin-top:14px"><button class="btn pri" data-act="spWdGo">정산 완료로 저장</button><button class="btn" data-act="closeSheet">취소</button></div>`); spWdSum(); },
@@ -1814,7 +1825,7 @@ const HANDLERS = {
     if (!ck.length) { toast('출금한 건을 체크해 주세요.'); return; } if (!got) { toast('통장에 들어온 금액을 적어주세요.'); return; }
     const tot = ck.reduce((a, c) => a + Number(c.dataset.pt || 0), 0); let left = got;
     ck.forEach((c, i) => { const s = (S.sponsors || []).find(x => x['협찬ID'] === c.dataset.wd); if (!s) return; const part = i === ck.length - 1 ? left : Math.round(got * (tot ? Number(c.dataset.pt) / tot : 1 / ck.length)); left -= part;
-      const f = { '실입금': part, '정산': '스타일씨 출금 ' + md(day) + ' (' + ck.length + '건 ' + got.toLocaleString('ko-KR') + '원)', '단계': '정산 완료' }; Object.assign(s, f); enqueue('sponsorUpdate', { id: s['협찬ID'], fields: f }, i === ck.length - 1 ? ck.length + '건 정산 완료 · ' + got.toLocaleString('ko-KR') + '원' : ''); });
+      const f = { '입금일': day, '출금액': got, '실입금': part, '정산': '스타일씨 출금 ' + md(day) + ' (' + ck.length + '건 ' + got.toLocaleString('ko-KR') + '원)', '단계': '정산 완료' }; Object.assign(s, f); enqueue('sponsorUpdate', { id: s['협찬ID'], fields: f }, i === ck.length - 1 ? ck.length + '건 정산 완료 · ' + got.toLocaleString('ko-KR') + '원' : ''); });
     closeSheet(); render(true); },
   spStep: el => {
     const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return;
@@ -1822,7 +1833,7 @@ const HANDLERS = {
     enqueue('sponsorUpdate', { id: s['협찬ID'], fields: { '단계': to } }, `'${to}'(으)로 바꿨어요`);
     if (UI.spOpen === s['협찬ID'] && $('#sheet') && !$('#sheetWrap').classList.contains('hidden')) spSheet(s['협찬ID']); else render(true);
   },
-  spSave: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return; const f = {}; document.querySelectorAll('#sheet [data-spf]').forEach(i => { const k = i.dataset.spf; const old = /마감|발표일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || ''; if (String(i.value) !== String(old)) f[k] = i.value; }); closeSheet(); if (Object.keys(f).length) enqueue('sponsorUpdate', { id: el.dataset.id, fields: f }, '협찬을 저장했어요'); },
+  spSave: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return; const f = {}; document.querySelectorAll('#sheet [data-spf]').forEach(i => { const k = i.dataset.spf; const old = /마감|발표일|입금일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || ''; if (String(i.value) !== String(old)) f[k] = i.value; }); closeSheet(); if (Object.keys(f).length) enqueue('sponsorUpdate', { id: el.dataset.id, fields: f }, '협찬을 저장했어요'); },
   taskFilter: el => { UI.taskFilter = el.dataset.f; render(true); },
   ideaFilter: el => { UI.ideaFilter = el.dataset.f; render(true); },
   ideaKind: el => { UI.ideaKind = el.dataset.k; UI.ideaSub = ''; render(true); },
