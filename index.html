@@ -970,6 +970,17 @@ function josa(w) { const ch = String(w).slice(-1).charCodeAt(0) - 0xAC00; return
 /* 직원 메시지: 한 문장 끝날 때마다 줄을 바꿔 읽기 쉽게 (숫자·링크 안의 점은 그대로) */
 /* 긴 업무 내용 → 요점만 한 줄씩 (나머지는 '원문 보기'로 접기). '네가 정해줘야 할 것'은 아래 질문과 겹쳐서 뺌 */
 /* 보고 본문을 읽기 쉽게: 제목줄은 소제목, 한 문장은 한 줄 점으로, 숫자는 굵게 */
+/* 목록 항목 상세: '답글'은 초록 굵게, 링크 줄은 짧은 링크로 */
+function itemBody(ls) {
+  return ls.map(x => x.replace(/^\s*[-•·]\s*/, '')).filter(Boolean).map(x => {
+    const m = x.match(/^([^:：]{1,10})\s*[:：]\s*([\s\S]*)$/);
+    const k = m ? m[1].trim() : '', v = m ? m[2].trim() : x;
+    if (m && /https?:|\.com\/|\.kr\//.test(v) && v.split(/\s+/).length === 1) return `<p style="margin:4px 0"><a href="${esc(/^https?:/.test(v) ? v : 'https://' + v)}" target="_blank" rel="noopener" style="font-size:12px;color:var(--act);font-weight:600;text-decoration:none">${esc(k)} 보기 ↗</a></p>`;
+    if (m && /답글|답장|reply/i.test(k)) return `<p style="margin:6px 0"><span class="muted" style="font-size:11.5px">${esc(k.replace(/\s*초안/, ''))}</span><br><b style="color:#2F8F5B;font-size:14px;line-height:1.55">${esc(v)}</b></p>`;
+    if (m) return `<p style="margin:4px 0"><span class="muted" style="font-size:11.5px">${esc(k)}</span><br><span style="font-size:13px;line-height:1.55">${sx(v)}</span></p>`;
+    return `<p style="margin:4px 0;font-size:13px;line-height:1.55">${sx(x)}</p>`;
+  }).join('');
+}
 function rptPretty(txt) {
   const lines = String(txt || '').split('\n').map(x => x.trim()).filter(Boolean);
   const isHead = ln => /^(#{1,3}\s*|[■▶◆●]\s*|\[[^\]]{1,20}\]$|【[^】]{1,20}】$)/.test(ln) || (ln.length <= 24 && /[:：]$/.test(ln));
@@ -1263,12 +1274,14 @@ function openApproval(key) {
     const numbered = lines.filter(isNum).length;
     /* 번호 줄 아래 붙은 설명 줄(- 제안: … 등)은 그 항목의 상세로 묶어요 */
     const intro = [], blocks = [];
-    lines.forEach(ln => { if (isNum(ln)) blocks.push([ln]); else if (blocks.length) blocks[blocks.length - 1].push(ln); else intro.push(ln); });
-    const listMode = numbered >= 2 && (numbered >= Math.ceil(lines.length * 0.6) || blocks.some(b => b.length > 1));
-    const items = !listMode ? `<div class="row" style="justify-content:space-between;margin:14px 0 6px"><span style="font-size:13px;font-weight:700">본문 <span class="muted" style="font-weight:400;font-size:12px">한 번에 복사해서 쓰는 글</span></span><div class="row" style="gap:6px"><button class="btn sm" data-act="wholeEdit">고치기</button><button class="btn sm pri" data-act="wholeCopy">복사하기</button></div></div><div id="wholeView" style="background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere">${linkify(full)}</div><textarea id="wholeEdit" class="hidden" rows="14" data-orig="${esc(full)}" style="font-size:14px;line-height:1.6">${esc(full)}</textarea>` : (intro.length ? `<p style="margin:12px 0 4px;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere">${linkify(intro.join('\n'))}</p>` : '') + `<div class="row" style="justify-content:space-between;margin:12px 0 6px"><span style="font-size:13px;font-weight:700">항목 ${blocks.length}개 <span class="muted" style="font-weight:400;font-size:12px">체크한 것만 진행해요</span></span><button class="btn sm" data-act="itemAll">전체 선택/해제</button></div>` + blocks.map((b, i) => { const ln = b[0], body = b.slice(1).map(x => x.replace(/^\s*[-•·]\s*/, '')).join('\n'), whole = b.join('\n');
+    const isHd = ln => /^#{1,3}\s/.test(ln);
+    let hd = '';
+    lines.forEach(ln => { if (isHd(ln)) { hd = ln.replace(/^#+\s*/, ''); return; } if (isNum(ln)) blocks.push([ln]); else if (blocks.length && !/다음에 할 것/.test(hd)) blocks[blocks.length - 1].push(ln); else if (!blocks.length && !/다음에 할 것/.test(hd)) intro.push(ln); });
+    const listMode = (numbered >= 2 && (numbered >= Math.ceil(lines.length * 0.6) || blocks.some(b => b.length > 1))) || (numbered >= 1 && blocks.some(b => b.length > 1));
+    const items = !listMode ? `<div class="row" style="justify-content:space-between;margin:14px 0 6px"><span style="font-size:13px;font-weight:700">본문 <span class="muted" style="font-weight:400;font-size:12px">한 번에 복사해서 쓰는 글</span></span><div class="row" style="gap:6px"><button class="btn sm" data-act="wholeEdit">고치기</button><button class="btn sm pri" data-act="wholeCopy">복사하기</button></div></div><div id="wholeView" style="background:var(--soft);border-radius:12px;padding:12px 14px">${rptPretty(full)}</div><textarea id="wholeEdit" class="hidden" rows="14" data-orig="${esc(full)}" style="font-size:14px;line-height:1.6">${esc(full)}</textarea>` : (intro.filter(x => !String(r['한 줄 요약'] || '').includes(x.replace(/^[-•·]\s*/, ''))).length ? `<div style="margin:12px 0 4px">${rptPretty(intro.filter(x => !String(r['한 줄 요약'] || '').includes(x.replace(/^[-•·]\s*/, ''))).join('\n'))}</div>` : '') + `<div class="row" style="justify-content:space-between;margin:12px 0 6px"><span style="font-size:13px;font-weight:700">항목 ${blocks.length}개 <span class="muted" style="font-weight:400;font-size:12px">체크한 것만 진행해요</span></span><button class="btn sm" data-act="itemAll">전체 선택/해제</button></div>` + blocks.map((b, i) => { const ln = b[0], body = b.slice(1).map(x => x.replace(/^\s*[-•·]\s*/, '')).join('\n'), whole = b.join('\n');
       const n = (ln.match(/^\s*(\d+)[.)]/) || [])[1] || (('①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'.indexOf(ln.trim()[0]) + 1) || '') || String(i + 1);
       const title = ln.replace(/^\s*(\d+[.)]|[①-⑳])\s*/, '');
-      return `<div class="item" data-item="${n}"><div class="row" style="align-items:flex-start;gap:10px"><input type="checkbox" data-sel checked aria-label="이 항목 선택" style="width:22px;height:22px;margin-top:1px;flex-shrink:0"><div style="flex:1;min-width:0">${body ? `<details class="optd"><summary><span style="flex:1;min-width:0"><span class="muted num" style="font-weight:600">${esc(n)}.</span> ${esc(title)}</span><span class="arr">›</span></summary><div class="optb txt" data-orig="${esc(whole)}">${linkify(body)}</div></details>` : `<div class="txt" data-orig="${esc(whole)}" style="font-size:13.5px;font-weight:700;line-height:1.45"><span class="muted num" style="font-weight:600">${esc(n)}.</span> ${linkify(title)}</div>`}<textarea data-edit class="hidden" rows="4" style="margin-top:6px;font-size:14px">${esc(whole)}</textarea><input data-cmt class="hidden" placeholder="이 항목 코멘트" style="margin-top:6px;font-size:14px"><div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-act="itemEdit">고치기</button><button class="btn sm" data-act="itemCmt">코멘트</button><button class="btn sm" data-act="itemCopy">복사</button></div></div></div></div>`;
+      return `<div class="item" data-item="${n}"><div class="row" style="align-items:flex-start;gap:10px"><input type="checkbox" data-sel checked aria-label="이 항목 선택" style="width:22px;height:22px;margin-top:1px;flex-shrink:0"><div style="flex:1;min-width:0">${body ? `<details class="optd" open><summary><span style="flex:1;min-width:0"><span class="muted num" style="font-weight:600">${esc(n)}.</span> ${esc(title)}</span><span class="arr">›</span></summary><div class="optb txt" data-orig="${esc(whole)}" style="white-space:normal">${itemBody(b.slice(1))}</div></details>` : `<div class="txt" data-orig="${esc(whole)}" style="font-size:13.5px;font-weight:700;line-height:1.45"><span class="muted num" style="font-weight:600">${esc(n)}.</span> ${linkify(title)}</div>`}<textarea data-edit class="hidden" rows="4" style="margin-top:6px;font-size:14px">${esc(whole)}</textarea><input data-cmt class="hidden" placeholder="이 항목 코멘트" style="margin-top:6px;font-size:14px"><div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-act="itemEdit">고치기</button><button class="btn sm" data-act="itemCmt">코멘트</button><button class="btn sm" data-act="itemCopy">복사</button></div></div></div></div>`;
     }).join('');
     const sched = parseSched(r['추천 일정']);
     content = `<div class="row" style="margin-top:6px">${av(t['담당 직원'], 30)}<p style="margin:0;font-size:13px;font-weight:700">${esc(t['담당 직원'])} <span class="muted" style="font-weight:400">· ${esc(t['담당 앱'])} · ${esc(String(r['작성 일시']).slice(5))} · ${esc(r['버전'] || 'v1')}</span></p></div>
@@ -1286,7 +1299,7 @@ function openApproval(key) {
     <label class="f"><span>전체 코멘트</span><textarea id="apvCmt" rows="2" placeholder="수정 요청할 때 전체적으로 하고 싶은 말"></textarea></label>
     <div class="btns" style="margin-top:14px"><button class="btn warn" data-act="apvGo" data-r="반려">반려</button><button class="btn" data-act="apvGo" data-r="수정 요청">수정 요청</button><button class="btn pri" data-act="apvGo" data-r="${exec ? '승인' : '채택'}">${listMode ? (exec ? '체크한 것 승인' : '체크한 것 확정') : (exec ? '이 글로 승인' : '이 글로 확정')}</button></div>`;
   }
-  openSheet(`<h2>${esc(g.title)}</h2><p class="sub">${teamTag(t['팀'])} ${esc(t['실행 단계'])}${t['마감'] ? ' · 마감 ' + esc(md(t['마감'])) : ''}</p>${t['내용'] ? briefBox(t['내용'], !r) : ''}${tabs}${content}`);
+  openSheet(`<h2>${esc(g.title)}</h2><p class="sub">${teamTag(t['팀'])} ${esc(t['실행 단계'])}${t['마감'] ? ' · 마감 ' + esc(md(t['마감'])) : ''}</p>${t['내용'] ? briefBox(t['내용'], true) : ''}${tabs}${content}`);
 }
 /* 결재 버튼을 누르면 어떻게 되는지 */
 function apvHow(t, exec, what) {
