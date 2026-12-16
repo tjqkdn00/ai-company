@@ -960,6 +960,19 @@ function taskTitles(r) {
 function josa(w) { const ch = String(w).slice(-1).charCodeAt(0) - 0xAC00; return ch >= 0 && ch <= 11171 && ch % 28 ? '을' : '를'; }
 /* 직원 메시지: 한 문장 끝날 때마다 줄을 바꿔 읽기 쉽게 (숫자·링크 안의 점은 그대로) */
 /* 긴 업무 내용 → 요점만 한 줄씩 (나머지는 '원문 보기'로 접기). '네가 정해줘야 할 것'은 아래 질문과 겹쳐서 뺌 */
+/* 보고 전 결재 카드: 긴 설명을 요점·정해줄 것·원문 링크로 나눠 보여줘요 */
+function briefBox(txt) {
+  const raw = String(txt || '');
+  const url = (raw.match(/https?:\/\/[^\s|)]+|(?:instagram\.com|cloudreview\.co\.kr|[a-z0-9-]+\.(?:com|co\.kr|kr|net))\/[^\s|)]+/i) || [])[0] || '';
+  const parts = raw.split(/\s*\|?\s*네가 정해줘야 할 것\s*[:：]?\s*/);
+  const clean = s => s.replace(/(출처|링크)\s*[:：]\s*\S+/g, '').replace(/https?:\/\/\S+/g, '').replace(/\s{2,}/g, ' ').trim();
+  const pts = clean(parts[0]).split(/\s*\|\s*|\n+|(?<=[가-힣a-zA-Z0-9)][.。])\s+/).map(x => x.replace(/[.。]\s*$/, '').trim()).filter(x => x.length > 1);
+  const todo = parts[1] ? parts[1].replace(/[.。]\s*$/, '').split(/\s*[,，]\s*(?![^()]*\))/).map(x => x.trim()).filter(Boolean) : [];
+  const href = url && !/^https?:/.test(url) ? 'https://' + url : url;
+  return `<ul style="margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.55;color:var(--ink)">${pts.slice(0, 4).map(x => `<li style="margin:2px 0;overflow-wrap:anywhere">${esc(x)}</li>`).join('')}</ul>${pts.length > 4 ? `<p class="muted" style="margin:2px 0 0 18px;font-size:12px">외 ${pts.length - 4}가지는 눌러서 보기</p>` : ''}
+  ${todo.length ? `<div style="margin-top:8px;background:#FFF7E0;border-radius:10px;padding:8px 12px"><p style="margin:0;font-size:12px;font-weight:700;color:#7A5A00">✋ 정해줄 것</p><ul style="margin:4px 0 0;padding-left:18px;font-size:13px;line-height:1.5">${todo.map(x => `<li style="margin:2px 0">${esc(x)}</li>`).join('')}</ul></div>` : ''}
+  ${href ? `<a href="${esc(href)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="display:inline-block;margin-top:8px;font-size:12px;color:var(--act);font-weight:600;text-decoration:none">원문 보기 ↗</a>` : ''}`;
+}
 function keyPoints(txt) {
   const main = String(txt || '').split(/\s*\|?\s*네가 정해줘야 할 것\s*[:：]?/)[0];
   const pts = main.split(/\s*\|\s*|\n+|(?<=[가-힣a-zA-Z)][.。])\s+/).map(s => s.replace(/[.。]\s*$/, '').trim()).filter(Boolean);
@@ -1078,7 +1091,7 @@ VIEWS.apv = function () {
     const rep = g.tasks.map(t => ({ t, r: latestReport(t['업무ID']) })).filter(x => x.r);
     const r0 = rep[0];
     const review = rep.some(x => x.r['검토 의견']);
-    return `<div class="card tap" data-act="apvOpen" data-k="${esc(g.key)}"><div class="row">${av(g.tasks[0]['담당 직원'], 30)}<div style="flex:1;min-width:0"><p style="margin:0;font-size:15px;font-weight:700">${esc(g.title)}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${esc(g.tasks.map(t => t['담당 직원']).join(' · '))} · 보고 ${rep.length}/${g.tasks.length} · ${esc(g.tasks[0]['실행 단계'])}</p></div>${stTag('결재 대기')}</div>${r0 ? `<p style="margin:10px 0 0;font-size:13px;line-height:1.5">${esc(r0.r['한 줄 요약'] || String(r0.r['보고 내용']).slice(0, 90))}</p>` : ''}${!r0 && g.tasks[0]['내용'] ? `<p style="margin:10px 0 0;font-size:13px;line-height:1.5;white-space:pre-wrap">${linkify(g.tasks[0]['내용'])}</p><p class="muted" style="margin:6px 0 0;font-size:11px">아직 보고 전이에요 · 눌러서 결재하거나 정리 요청</p>` : ''}${review ? `<p class="review" style="margin-top:8px">검토 의견이 있어요</p>` : ''}</div>`;
+    return `<div class="card tap" data-act="apvOpen" data-k="${esc(g.key)}"><div class="row">${av(g.tasks[0]['담당 직원'], 30)}<div style="flex:1;min-width:0"><p style="margin:0;font-size:15px;font-weight:700">${esc(g.title)}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${esc(g.tasks.map(t => t['담당 직원']).join(' · '))} · 보고 ${rep.length}/${g.tasks.length} · ${esc(g.tasks[0]['실행 단계'])}</p></div>${stTag('결재 대기')}</div>${r0 ? `<p style="margin:10px 0 0;font-size:13px;line-height:1.5">${esc(r0.r['한 줄 요약'] || String(r0.r['보고 내용']).slice(0, 90))}</p>` : ''}${!r0 && g.tasks[0]['내용'] ? `${briefBox(g.tasks[0]['내용'])}<p class="muted" style="margin:6px 0 0;font-size:11px">아직 보고 전이에요 · 눌러서 결재하거나 정리 요청</p>` : ''}${review ? `<p class="review" style="margin-top:8px">검토 의견이 있어요</p>` : ''}</div>`;
   }).join('');
   const top = header('결재함', `대기 ${gs.length}건`, gearBtn);
   return { top, body: `<div class="pad">${cards || '<div class="empty">결재할 일이 없어요.</div>'}</div>` };
