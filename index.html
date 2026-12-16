@@ -1525,7 +1525,7 @@ function evMine(e, spOf, spAny) {
   /* 연결된 업무가 끝났으면 일정도 끝 (결재로 생긴 일정이거나 실행 업무일 때) */
   const ids = String(e['연결 업무ID'] || '').split(/[·,\s]+/).filter(i => i && !/^SP\d+$/.test(i));
   const ts = ids.map(id => (S.tasks || []).find(t => t['업무ID'] === id)).filter(Boolean);
-  if (ts.length && ts.length === ids.length && ts.every(t => DONE.includes(t['상태'])) && (e['등록자'] === '벨라' || ts.some(t => t['실행 단계'] !== '제안만'))) return false;
+  if (ts.length && ts.length === ids.length && ts.every(t => DONE.includes(t['상태'])) && (e['등록자'] === '벨라' || ts.some(t => t['실행 단계'] !== '제안만')) && !/발표|정산|입금/.test(e['제목'] || '')) return false;
   if (ids.length && !ts.length && e['등록자'] === '벨라' && dateOf(e['날짜']) < todayStr()) return false;
   /* 제품 이름으로 협찬을 찾아, 업로드가 끝난 협찬의 촬영·구매평·마감 일정은 숨김 */
   const ttl = String(e['제목'] || '');
