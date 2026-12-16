@@ -153,6 +153,13 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .rp li.sub::before{left:14px;content:'·'}
 .dec{margin-top:10px}
 .dec p{margin:0 0 6px;font-size:13px;font-weight:700}
+.pager{display:flex;justify-content:center;gap:6px;margin:14px 0 6px}
+.pager button{min-width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;font-weight:600;color:var(--ink)}
+.pager button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.srch{display:flex;gap:6px;margin:0 20px 10px}
+.srch input{flex:1;min-width:0;height:38px;font-size:14px}
+.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .review{font-size:12px;line-height:1.5;background:#F1F3F8;border-radius:10px;padding:8px 10px;color:#3A4560;margin-top:10px;white-space:pre-wrap}
 .hidden{display:none!important}
 a{color:var(--act)}
@@ -183,8 +190,8 @@ const SCENE_BASE = "\n<defs>\n<pattern id=\"fl\" width=\"20\" height=\"20\" patt
 /* ───────── 기본 ───────── */
 let S = BOOT;
 const VAPID_PUB = 'BFWpKq-URJAGrzrCuXrfhjjF8cUky8wdEtNnLrpywf761FRlLPIgaUTMYrYQAoFqlry-VRkCamo82N4oSkajQII';
-const UI = { tab: (/^#rpt=/.test(location.hash) ? 'tasks' : /^#(office|apv|tasks|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '업무', taskFilter: '진행', teamF: '전체', taskView: '진행 업무', spFilter: '진행', spOpen: null, ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
-const TEAMS = ['콘텐츠기획팀', 'SNS관리팀', '협업팀', '분석팀', '에디터팀', '비서실'];
+const UI = { tab: (/^#rpt=/.test(location.hash) ? 'apv' : /^#(office|apv|tasks|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '팀별 업무', taskFilter: '진행', teamF: '전체', taskView: '진행 업무', spFilter: '진행', spOpen: null, ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
+const TEAMS = ['비서실', '콘텐츠기획팀', '에디터팀', 'SNS관리팀', '분석팀', '협업팀'];
 const TC = { '콘텐츠기획팀': '#F08C6E', 'SNS관리팀': '#E6B04A', '협업팀': '#5B83C9', '분석팀': '#8A7FC0', '에디터팀': '#6FA06B', '비서실': '#2A2C31' };
 const HAIR = { '지연': '#3A2A24', '수지': '#6B4A38', '성오': '#4A3A30' };
 const STUDIO_PAGE = 'https://tjqkdn00.github.io/ai-company/studio.html';
@@ -209,12 +216,12 @@ const CATS = ['미싱', '요리', '집·살림', '선물', '콘텐츠 참고', '
 const RANKS = ['인턴', '사원', '대리', '과장', '팀장', '실장'];
 const APPS = ['뮤즈', '피클', '부비', '키링'];
 const TEAM_ROLE = {
-  '콘텐츠기획팀': '릴스·콘텐츠 아이디어, 재촬영 시나리오와 대본, 아이디어함 정리, 촬영 계획',
-  'SNS관리팀': '이웃 댓글·소통, 캡션과 해시태그, 게시 시간, 팔로워 반응 관리',
-  '협업팀': '협찬·체험단 찾기와 신청, 네이버 메일 확인, 브랜드 제안·콜드메일, 구매평',
-  '분석팀': '성과 분석, 주간 리포트, 잘 된 콘텐츠·경쟁 계정 분석, 다음 방향 제안',
-  '에디터팀': '컷 편집 포인트, 자막·썸네일 문구, 블로그 글 정리, 업로드 준비',
-  '비서실': '아침 브리핑, 일정·마감 관리, 팀 간 업무 조율, 대표 요청 접수'
+  '콘텐츠기획팀': '기획만 — 아이디어·트렌드 수집, 촬영 계획, 글 구성·사진 목록',
+  '에디터팀': '글·영상 제작 — 피드·캡션·블로그·유튜브 글·대본·구매평(성오), 본문 이미지·영상 편집(지연 겸임)',
+  'SNS관리팀': '대신 활동 — 이웃 댓글, 좋아요, 답글, 캡션 점검, 스팸 숨기기',
+  '비서실': '정돈·보고 — 아침 브리핑, 채팅 업무 배분, 마감·미결재 정리',
+  '분석팀': '성과 — 성과 리포트, 24시간 성과, 업로드 달력, 월간 콘텐츠 공식',
+  '협업팀': '협찬·콜드메일 — 협찬 수집·신청·정리·정산, DM 분류, 콜드메일'
 };
 const STAT_STYLE = { '대기': ['#F5F5F3', '#111'], '진행 중': ['#F5F5F3', '#111'], '결재 대기': ['#FFF4CC', '#7A5A00'], '수정 요청': ['#FFE9E0', '#D9481C'], '선택 필요': ['#FFE9E0', '#D9481C'], '승인됨': ['#E6EEFF', '#2A4A9A'], '완료': ['#E8F5EC', '#1F6B43'], '반려': ['#EFEFEF', '#6E6E73'] };
 const DONE = ['완료', '반려'];
@@ -722,7 +729,7 @@ let pendingRender = false;
 function typing() { const a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && $('#view').contains(a); }
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !typing()) { pendingRender = false; render(true); } }, 50));
 
-function rptFromHash() { const m = location.hash.match(/^#rpt=(.+)$/); if (!m) return; const id = decodeURIComponent(m[1]); UI.tab = 'tasks'; UI.taskSeg = '업무'; UI.taskView = '진행 업무'; UI.taskFilter = '진행'; closeSheet(); render(true); let n = 0; const go = () => { if (openReport(id)) { history.replaceState(null, '', '#tasks'); return; } if (++n < 20) setTimeout(go, 500); }; go(); }
+function rptFromHash() { const m = location.hash.match(/^#rpt=(.+)$/); if (!m) return; const id = decodeURIComponent(m[1]); UI.tab = 'apv'; UI.apvSeg = '보고'; closeSheet(); render(true); let n = 0; const go = () => { if (openReport(id)) { history.replaceState(null, '', '#tasks'); return; } if (++n < 20) setTimeout(go, 500); }; go(); }
 window.addEventListener('hashchange', () => { if (/^#rpt=/.test(location.hash)) return rptFromHash(); const h = location.hash.slice(1); if (VIEWS[h]) { UI.tab = h; if (h === 'chat') jumpUnread(); closeSheet(); render(true); } });
 if (UI.tab === 'chat') setTimeout(() => { jumpUnread(); render(true); }, 0);
 if (/^#rpt=/.test(location.hash)) setTimeout(rptFromHash, 0);
@@ -846,7 +853,7 @@ VIEWS.chat = function () {
   msgs.sort((a, b) => (a._tmp ? 1e9 : Number(a._r) || 0) - (b._tmp ? 1e9 : Number(b._r) || 0) || String(a['일시']).localeCompare(String(b['일시'])));
   msgs = msgs.slice(-120);
   /* 보고도 대화 흐름에: 올린 직원의 팀 채널에 한 줄 + 보고 보기 */
-  if (UI.chan !== '1:1') {
+  if (false) {
     const from = msgs.length ? String(msgs[0]['일시']).slice(0, 16) : addDays(todayStr(), -7);
     (S.reports || []).filter(r => { const st = staffBy(r['직원']); return st && ('# ' + st['팀']) === UI.chan && String(r['작성 일시']).slice(0, 16) >= from; })
       .sort((a, b) => String(a['작성 일시']).localeCompare(String(b['작성 일시'])))
@@ -876,11 +883,11 @@ VIEWS.chat = function () {
 
 /* 업무 */
 VIEWS.tasks = function () {
-  const segs = `<div class="seg fix">${['업무', '팀별 업무', '정기 업무', '협찬', '아이디어'].map(s => `<button class="${UI.taskSeg === s ? 'on' : ''}" data-act="taskSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
+  const segs = `<div class="seg fix">${['팀별 업무', '정기 업무', '협찬', '아이디어'].map(s => `<button class="${UI.taskSeg === s ? 'on' : ''}" data-act="taskSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
   if (UI.taskSeg === '아이디어') return ideasView(segs);
   if (UI.taskSeg === '정기 업무') return recurringView(segs);
   if (UI.taskSeg === '협찬') return sponsorView(segs);
-  if (UI.taskSeg === '팀별 업무') return teamDutyView(segs);
+  if (UI.taskSeg !== '정기 업무') return teamDutyView(segs);
   const viewChips = '';
   const F = { '진행': g => !g.tasks.every(t => DONE.includes(t['상태'])), '결재 대기': g => ['결재 대기', '선택 필요'].includes(gStatus(g)), '마감 임박': g => g.due && !g.tasks.every(t => DONE.includes(t['상태'])) && dateOf(g.due) <= addDays(todayStr(), 2), '완료': g => g.tasks.every(t => DONE.includes(t['상태'])) };
   const all = groups();
@@ -932,8 +939,10 @@ function ideasView(segs) {
   const subs = K === '내 저장함' || K === '직접 저장' ? [...new Set(list.map(i => i['카테고리']).filter(Boolean))] : [];
   if (UI.ideaSub && !subs.includes(UI.ideaSub)) UI.ideaSub = '';
   if (UI.ideaSub) list = list.filter(i => i['카테고리'] === UI.ideaSub);
+  list = list.filter(i => qHit('idea', i['출처'], i['메모'], i['AI 메모'], i['카테고리'], i['링크']));
+  const ipg = pageOf('idea:' + K + ':' + (UI.ideaSub || ''), list, 10);
   const filters = [];
-  const cards = list.map(i => { const src = String(i['출처'] || ''), link = String(i['링크'] || ''), longSrc = src.length > 10, og = /instagram\.com|youtu\.?be/.test(link);
+  const cards = ipg.items.map(i => { const src = String(i['출처'] || ''), link = String(i['링크'] || ''), longSrc = src.length > 10, og = /instagram\.com|youtu\.?be/.test(link);
     const srcTag = longSrc ? (/instagram/.test(link) ? '인스타' : /youtu/.test(link) ? '유튜브' : '기타') : (src || '기타');
     return `<div class="card"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag">${esc(srcTag)}</span>${i['카테고리'] && i['카테고리'] !== K ? `<span class="tag" style="background:#FFF1EC;color:var(--act)">${esc(i['카테고리'])}</span>` : ''}${i['벨라 반응'] === '좋아' ? '<span class="tag" style="background:#FFE8EC;color:#D6336C">♥</span>' : ''}<span class="num muted" style="margin-left:auto;font-size:11px">${esc(md(i['저장 일시']))}</span></div>
     <div class="row" style="gap:10px;align-items:flex-start;margin-top:8px">${og ? `<a href="${esc(link)}" target="_blank" rel="noopener" style="flex-shrink:0"><img data-og="${esc(link)}" alt="" style="width:72px;height:90px;object-fit:cover;border-radius:8px;background:var(--soft);display:block"></a>` : ''}<div style="flex:1;min-width:0">${longSrc ? `<p style="margin:0;font-size:14px;font-weight:700;line-height:1.45;overflow-wrap:anywhere">${esc(src)}</p>` : ''}
@@ -945,8 +954,9 @@ function ideasView(segs) {
   const top = header('업무', '공유한 아이디어는 콘텐츠기획팀이 매일 아침 정리해요');
   const body = segs + `<form class="pad" data-form="idea" style="margin-bottom:14px"><div class="card" style="background:var(--soft);border:0"><input id="ideaUrl" placeholder="릴스·영상 링크 붙여넣기" inputmode="url" autocomplete="off" style="background:#fff"><input id="ideaMemo" placeholder="메모 (왜 저장했는지 한 줄)" autocomplete="off" style="background:#fff;margin-top:8px"><div class="chips" style="padding:10px 0 0">${CATS.map(c => `<button type="button" class="chip" data-act="pickCat" data-c="${c}">${c}</button>`).join('')}</div><button class="btn pri" style="width:100%;margin-top:10px">아이디어 저장</button></div></form>
   <div class="seg" style="margin:0 20px 4px;overflow-x:auto;white-space:nowrap">${kinds.map(k => `<button class="${K === k ? 'on' : ''}" data-act="ideaKind" data-k="${esc(k)}">${esc(k)} <span class="num" style="font-size:11px;opacity:.6">${cnt(k)}</span></button>`).join('')}</div>
+  ${searchBox('idea', '메모·출처로 찾기')}
   ${subs.length ? `<div class="chips">${['', ...subs].map(s => `<button class="chip ${(UI.ideaSub || '') === s ? 'on' : ''}" data-act="ideaSub" data-s="${esc(s)}">${esc(s || '전체')}</button>`).join('')}</div>` : ''}
-  ${K === '삭제함' ? '<p class="muted pad" style="font-size:12px;margin:0">삭제할 때 적은 이유는 뮤즈·피클이 보고 다음 수집에 반영해요.</p>' : ''}<div class="pad">${cards || '<div class="empty">아직 저장한 아이디어가 없어요.<br>인스타에서 공유 → 단축어로도 저장돼요.</div>'}</div>`;
+  ${K === '삭제함' ? '<p class="muted pad" style="font-size:12px;margin:0">삭제할 때 적은 이유는 뮤즈·피클이 보고 다음 수집에 반영해요.</p>' : ''}<div class="pad">${cards || `<div class="empty">${UI.q && UI.q.idea ? '찾는 아이디어가 없어요.' : '아직 저장한 아이디어가 없어요.<br>인스타에서 공유 → 단축어로도 저장돼요.'}</div>`}${ipg.bar}</div>`;
   return { top, body };
 }
 const spDone = s => ['업로드 완료', '정산 완료', '미선정', '취소'].includes(s['단계']);
@@ -969,6 +979,11 @@ function taskTitles(r) {
 function josa(w) { const ch = String(w).slice(-1).charCodeAt(0) - 0xAC00; return ch >= 0 && ch <= 11171 && ch % 28 ? '을' : '를'; }
 /* 직원 메시지: 한 문장 끝날 때마다 줄을 바꿔 읽기 쉽게 (숫자·링크 안의 점은 그대로) */
 /* 긴 업무 내용 → 요점만 한 줄씩 (나머지는 '원문 보기'로 접기). '네가 정해줘야 할 것'은 아래 질문과 겹쳐서 뺌 */
+/* 긴 목록은 10개씩 나눠 보고, 검색으로 찾아요 */
+function pageOf(key, list, size) { size = size || 10; UI.pg = UI.pg || {}; const n = Math.max(1, Math.ceil(list.length / size)); const p = Math.min(Math.max(1, UI.pg[key] || 1), n); UI.pg[key] = p; return { items: list.slice((p - 1) * size, p * size), bar: n > 1 ? pagerBar(key, p, n) : '' }; }
+function pagerBar(key, p, n) { const lo = Math.max(1, Math.min(p - 2, n - 4)), hi = Math.min(n, lo + 4); let b = p > 1 ? `<button data-act="pg" data-k="${key}" data-p="${p - 1}" aria-label="이전">‹</button>` : ''; for (let i = lo; i <= hi; i++) b += `<button class="${i === p ? 'on' : ''}" data-act="pg" data-k="${key}" data-p="${i}">${i}</button>`; if (p < n) b += `<button data-act="pg" data-k="${key}" data-p="${p + 1}" aria-label="다음">›</button>`; return `<div class="pager">${b}</div>`; }
+function searchBox(key, ph) { UI.q = UI.q || {}; return `<form class="srch" data-form="srch" data-k="${key}"><input id="q-${key}" type="search" value="${esc(UI.q[key] || '')}" placeholder="${esc(ph)}" enterkeyhint="search" autocomplete="off"><button class="btn sm">검색</button>${UI.q[key] ? `<button type="button" class="btn sm" data-act="qClear" data-k="${key}">지우기</button>` : ''}</form>`; }
+function qHit(key) { const q = String((UI.q || {})[key] || '').trim().toLowerCase(); if (!q) return true; return [].slice.call(arguments, 1).some(v => String(v || '').toLowerCase().includes(q)); }
 /* 보고 본문을 읽기 쉽게: 제목줄은 소제목, 한 문장은 한 줄 점으로, 숫자는 굵게 */
 /* 목록 항목 상세: '답글'은 초록 굵게, 링크 줄은 짧은 링크로 */
 function itemBody(ls) {
@@ -1132,12 +1147,15 @@ function recurringView(segs) {
 /* 결재함 */
 VIEWS.apv = function () {
   const gs = pendingApprovals();
-  const seg = `<div class="seg fix" style="justify-content:flex-start;gap:24px">${['결재', '보고'].map(x => `<button class="${(UI.apvSeg || '결재') === x ? 'on' : ''}" data-act="apvSeg" data-s="${x}">${x}${x === '결재' ? ` <span class="num" style="font-size:11px;opacity:.6">${gs.length}</span>` : ''}</button>`).join('')}</div>`;
+  const seg = `<div class="seg fix" style="justify-content:flex-start;gap:24px">${['결재', '보고'].map(x => `<button class="${(UI.apvSeg || '결재') === x ? 'on' : ''}" data-act="apvSeg" data-s="${x}">${x}${x === '결재' ? ` <span class="num" style="font-size:11px;opacity:.6">${gs.length}</span>` : (() => { let seen = ''; try { seen = localStorage.getItem('rptSeen') || ''; } catch (e) {} const n = (S.reports || []).filter(r => String(r['작성 일시'] || '') > seen).length; return n && UI.apvSeg !== '보고' ? ` <span class="num" style="font-size:10px;background:var(--act);color:#fff;border-radius:9px;padding:1px 6px">${n > 99 ? '99+' : n}</span>` : ''; })()}</button>`).join('')}</div>`;
   if (UI.apvSeg === '보고') {
-    const list = (S.reports || []).slice().sort((a, b) => String(b['작성 일시']).localeCompare(String(a['작성 일시']))).slice(0, 40);
-    const cards = list.map(r => { const first = String(r['보고 내용'] || '').split('\n').map(x => x.trim()).filter(x => x && !/^(#|\[|■)/.test(x)).slice(0, 2);
-      return `<div class="card tap" data-act="rptOpen" data-id="${esc(r['보고ID'])}" data-rr="${esc(r._r || '')}"><div class="row" style="gap:8px">${av(r['직원'], 30)}<div style="flex:1;min-width:0"><p style="margin:0;font-size:14.5px;font-weight:700;line-height:1.4">${esc(stripCodes(taskTitles(r) || r['한 줄 요약'] || '보고'))}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${esc(r['직원'])} · ${esc(String(r['작성 일시'] || '').slice(5, 16))}</p></div>${r['결재 결과'] ? `<span class="tag">${esc(r['결재 결과'])}</span>` : ''}</div>${r['한 줄 요약'] ? `<p style="margin:10px 0 0;font-size:13.5px;font-weight:600;line-height:1.5">${esc(stripCodes(r['한 줄 요약']))}</p>` : ''}${first.length ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55;color:var(--mu)">${first.map(x => `<li>${esc(x.replace(/^[-•·]\s*/, ''))}</li>`).join('')}</ul>` : ''}</div>`; }).join('');
-    return { top: header('결재함', `보고 ${list.length}건 · 최신순`, gearBtn), body: seg + `<div class="pad">${cards || '<div class="empty">아직 보고가 없어요.</div>'}</div>` };
+    const all = (S.reports || []).slice().sort((a, b) => String(b['작성 일시']).localeCompare(String(a['작성 일시'])));
+    const list = all.filter(r => qHit('rpt', r['직원'], taskTitles(r), r['한 줄 요약'], r['보고 내용']));
+    const pg = pageOf('rpt', list, 10);
+    try { localStorage.setItem('rptSeen', String((all[0] || {})['작성 일시'] || '')); } catch (e) {}
+    const cards = pg.items.map(r => { const first = String(r['보고 내용'] || '').split('\n').map(x => x.trim()).filter(x => x && !/^(#|\[|■)/.test(x)).slice(0, 2);
+      return `<div class="card tap" data-act="rptOpen" data-id="${esc(r['보고ID'])}" data-rr="${esc(r._r || '')}"><div class="row" style="gap:8px">${av(r['직원'], 30)}<div style="flex:1;min-width:0"><p style="margin:0;font-size:14.5px;font-weight:700;line-height:1.4">${esc(stripCodes(taskTitles(r) || r['한 줄 요약'] || '보고'))}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${esc(r['직원'])} · ${esc(String(r['작성 일시'] || '').slice(5, 16))}</p></div>${r['결재 결과'] ? `<span class="tag">${esc(r['결재 결과'])}</span>` : ''}</div>${r['한 줄 요약'] ? `<p style="margin:10px 0 0;font-size:13.5px;font-weight:600;line-height:1.5">${esc(stripCodes(r['한 줄 요약']))}</p>` : ''}${first.length ? `<ul class="clamp2" style="margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--mu)">${first.map(x => `<li>${esc(x.replace(/^[-•·]\s*/, ''))}</li>`).join('')}</ul>` : ''}</div>`; }).join('');
+    return { top: header('결재함', `보고 ${list.length}건 · 최신순`, gearBtn), body: seg + searchBox('rpt', '직원·제목·내용으로 찾기') + `<div class="pad">${cards || `<div class="empty">${UI.q && UI.q.rpt ? '찾는 보고가 없어요.' : '아직 보고가 없어요.'}</div>`}${pg.bar}</div>` };
   }
   const cards = gs.map(g => {
     const choiceTasks = g.tasks.filter(needsChoice);
@@ -1504,8 +1522,18 @@ function evMine(e, spOf, spAny) {
   const s = spAny && spAny(e['연결 업무ID']); if (s && (SP_AFTER[e['종류']] || []).includes(s['단계'])) return false;
   const sp = spOf(e['연결 업무ID']);
   if (sp && /마감/.test(e['종류'] || '')) return false; /* 협찬판 마감과 겹침 */
+  /* 연결된 업무가 끝났으면 일정도 끝 (결재로 생긴 일정이거나 실행 업무일 때) */
+  const ids = String(e['연결 업무ID'] || '').split(/[·,\s]+/).filter(i => i && !/^SP\d+$/.test(i));
+  const ts = ids.map(id => (S.tasks || []).find(t => t['업무ID'] === id)).filter(Boolean);
+  if (ts.length && ts.length === ids.length && ts.every(t => DONE.includes(t['상태'])) && (e['등록자'] === '벨라' || ts.some(t => t['실행 단계'] !== '제안만'))) return false;
+  if (ids.length && !ts.length && e['등록자'] === '벨라' && dateOf(e['날짜']) < todayStr()) return false;
+  /* 제품 이름으로 협찬을 찾아, 업로드가 끝난 협찬의 촬영·구매평·마감 일정은 숨김 */
+  const ttl = String(e['제목'] || '');
+  if (/(구매평|업로드|촬영|리뷰|마감|원고|사진)/.test(ttl) && (S.sponsors || []).some(x => ['업로드 완료', '정산 완료'].includes(x['단계']) && spKeys(x).some(k => ttl.includes(k)))) return false;
   return true;
 }
+function spKeys(x) { return String(x['제품'] || '').split(/[\s()\[\]·,/+]+/).filter(w => w.length >= 3 && !/^(남녀공용|세트|제품|커플|구성|블랙|화이트|\d+.*)$/.test(w)); }
+const evKey = e => dateOf(e['날짜']) + '|' + String(e['제목'] || '').replace(/SP\d+/g, '').replace(/[\s·()\[\]]/g, '');
 const POST_KIND = { '릴스': '#FF6A3D', '피드': '#93AE8E', '스토리': '#B5B5B0' };
 VIEWS.cal = function () {
   const t = todayStr();
@@ -1525,7 +1553,7 @@ VIEWS.cal = function () {
     evs = (S.posts || []).filter(p => dateOf(p['날짜'])).map((p, i) => ({ '일정ID': 'post:' + i, '날짜': dateOf(p['날짜']), '시간': p['시간'] || '', '종류': p['유형'] || '피드', '제목': p['내용'] || p['유형'] || '게시물', '등록자': p['등록자'] || '', _link: p['링크'] || '', _post: p }));
   } else {
     const seen = {};
-    evs = (S.events || []).filter(e => evMine(e, spOf, spAny)).filter(e => { const k = dateOf(e['날짜']) + '|' + e['종류'] + '|' + (e['연결 업무ID'] || e['제목']); if (seen[k]) return false; seen[k] = 1; return true; })
+    evs = (S.events || []).filter(e => evMine(e, spOf, spAny)).filter(e => { const k = evKey(e); if (seen[k]) return false; seen[k] = 1; return true; })
       .concat((S.sponsors || []).filter(s => activeSp[s['협찬ID']]).map(s => ({ '일정ID': 'sp:' + s['협찬ID'], '날짜': dateOf(s['업로드 마감']), '시간': '', '종류': '협찬 마감', '제목': '[협찬] ' + spName(s), '등록자': '협찬판' })));
   }
   const COL = mode === 'insta' ? POST_KIND : KIND;
@@ -1608,8 +1636,15 @@ function teamDutyView(segs) {
   const chips = `<div class="chips">${['전체', ...teams].map(t => `<button class="chip ${UI.teamF === t ? 'on' : ''}" data-act="teamF" data-t="${t}" style="font-size:12px;padding:4px 10px">${t}</button>`).join('')}</div>`;
   const commonBox = common.length && UI.teamF === '전체' ? `<div class="card"><p style="margin:0;font-size:15px;font-weight:700">모두 같이 하는 일</p><div class="list" style="margin-top:4px">${common.map(r => row(r['제목'] || r['업무 종류'], when(r), `<span class="tag" style="flex-shrink:0">${esc(r['실행 단계'] || '')}</span>`)).join('')}</div></div>` : '';
   const cards = shown.map(t => `<div class="card"><p style="margin:0;font-size:16px;font-weight:700">${esc(t)}</p>${TEAM_ROLE[t] ? `<p class="muted" style="margin:2px 0 0;font-size:12px;line-height:1.5">${esc(TEAM_ROLE[t])}</p>` : ''}${staff.filter(s => s['팀'] === t).map(member).join('')}</div>`).join('');
-  const top = header('업무', '정기 업무와 끝나지 않은 업무를 사람별로 모았어요', `<button class="btn ac" data-act="newTask">+ 업무 지시</button>`);
-  return { top, body: segs + chips + `<div class="pad">${commonBox}${cards || '<div class="empty">직원이 없어요.</div>'}</div>` };
+  const top = header('업무', '팀별로 맡은 정기 업무와 진행 중인 일', `<button class="btn ac" data-act="newTask">+ 업무 지시</button>`);
+  UI.q = UI.q || {};
+  if (UI.q.task) {
+    const seen = {}; const hits = (S.tasks || []).slice().sort((x, y) => String(y['등록 일시']).localeCompare(String(x['등록 일시']))).filter(t => { const k = t['묶음ID'] || t['업무ID']; if (seen[k]) return false; seen[k] = 1; return qHit('task', t['제목'], t['내용'], t['담당 직원'], t['팀']); });
+    const pg = pageOf('task', hits, 10);
+    const rows = pg.items.map(t => `<div class="li tap" data-act="taskDetail" data-k="${esc(t['묶음ID'] || t['업무ID'])}" style="display:flex;gap:10px;align-items:flex-start">${av(t['담당 직원'], 28)}<div style="flex:1;min-width:0"><p class="clamp2" style="margin:0;font-size:14px;font-weight:600;line-height:1.45">${esc(stripCodes(t['제목']))}</p><p class="muted" style="margin:2px 0 0;font-size:12px">${esc(t['담당 직원'])} · ${esc(String(t['등록 일시'] || '').slice(5, 10))}${t['마감'] ? ' · 마감 ' + esc(md(t['마감'])) : ''}</p></div>${stTag(t['상태'])}</div>`).join('');
+    return { top, body: segs + searchBox('task', '업무 제목·내용 찾기 (끝난 것 포함)') + `<div class="pad"><div class="card"><p class="muted" style="margin:0 0 4px;font-size:12px">검색 결과 ${hits.length}건</p><div class="list">${rows || '<p class="muted" style="font-size:13px">찾는 업무가 없어요.</p>'}</div></div>${pg.bar}</div>` };
+  }
+  return { top, body: segs + searchBox('task', '업무 제목·내용 찾기 (끝난 것 포함)') + chips + `<div class="pad">${commonBox}${cards || '<div class="empty">직원이 없어요.</div>'}</div>` };
 }
 function personDuties(s, mine) {
   const name = s['이름'];
@@ -1786,6 +1821,7 @@ document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return;
   e.preventDefault();
   const k = f.dataset.form;
+  if (k === 'srch') { UI.q = UI.q || {}; UI.pg = UI.pg || {}; UI.q[f.dataset.k] = ($('input', f) || {}).value || ''; UI.pg[f.dataset.k] = 1; render(true); return; }
   if (k === 'send') {
     const inp = $('#msgIn'); const text = inp.value.trim(); if (!text) return;
     const p = { channel: UI.chan, text };
@@ -1947,12 +1983,14 @@ const HANDLERS = {
     const t0 = g.tasks[0];
     const rows = g.tasks.map(t => { const r = latestReport(t['업무ID']); return `<div class="li"><div class="row">${av(t['담당 직원'], 28)}<p style="margin:0;font-size:14px;font-weight:700;flex:1">${esc(t['담당 직원'])}</p>${stTag(t['상태'])}</div>${t['진행'] ? `<p class="muted" style="margin:6px 0 0;font-size:12px">진행 · ${esc(t['진행'])}</p>` : ''}${r ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.5">${esc(stripCodes(r['한 줄 요약'] || String(r['보고 내용']).slice(0, 120)))}</p>${r['보고 내용'] ? `<details open style="margin-top:6px"><summary style="font-size:12px;font-weight:600;cursor:pointer">보고 내용</summary><div style="margin-top:8px">${rptPretty(r['보고 내용'])}</div></details>` : ''}` : ''}</div>`; }).join('');
     const open = g.tasks.filter(t => !DONE.includes(t['상태']) && !t._tmp).map(t => t['업무ID']);
-    openSheet(`<h2>${esc(g.title)}</h2><p class="sub">${teamTag(t0['팀'])} ${esc(t0['실행 단계'])}${g.due ? ' · 마감 ' + esc(md(g.due)) + ' (' + dday(g.due) + ')' : ''} · ${esc(t0['출처'] || '')}</p>${t0['내용'] ? `<p style="font-size:13px;line-height:1.55;white-space:pre-wrap;margin:10px 0 0">${linkify(t0['내용'])}</p>` : ''}<div class="list" style="margin-top:10px">${rows}</div>
+    openSheet(`<h2>${esc(g.title)}</h2><p class="sub">${teamTag(t0['팀'])} ${esc(t0['실행 단계'])}${g.due ? ' · 마감 ' + esc(md(g.due)) + ' (' + dday(g.due) + ')' : ''} · ${esc(t0['출처'] || '')}</p>${t0['내용'] ? briefBox(t0['내용']) : ''}<div class="list" style="margin-top:10px">${rows}</div>
     ${g.tasks.some(needsMe) ? `<button class="btn pri" style="width:100%;margin-top:14px" data-act="toApv">결재함에서 확인하기</button>` : `<p class="muted" style="margin:14px 0 0;font-size:12px;text-align:center">흐름 확인용이에요. 벨라가 확인할 일이 생기면 결재함으로 와요.</p>`}`);
   },
   bulkStatus: el => { const ids = el.dataset.ids.split(',').filter(Boolean); if (!ids.length) return; if (el.dataset.s === '반려' && !confirm('반려할까요?')) return; closeSheet(); enqueue('setTaskStatus', { taskIds: ids, status: el.dataset.s }, el.dataset.s + '(으)로 바꿨어요'); },
   apvOpen: el => { UI.apvMember = null; openApproval(el.dataset.k); },
   decPick: el => { const inp = $(`#sheet [data-dec][data-i="${el.dataset.i}"]`); if (inp) inp.value = el.dataset.v; $$(`#sheet [data-act=decPick][data-i="${el.dataset.i}"]`).forEach(b => b.classList.toggle('on', b === el)); },
+  pg: el => { UI.pg = UI.pg || {}; UI.pg[el.dataset.k] = Number(el.dataset.p) || 1; render(true); const m = $('#main') || document.scrollingElement; if (m) m.scrollTop = 0; window.scrollTo(0, 0); },
+  qClear: el => { UI.q = UI.q || {}; UI.q[el.dataset.k] = ''; UI.pg = UI.pg || {}; UI.pg[el.dataset.k] = 1; render(true); },
   apvSeg: el => { UI.apvSeg = el.dataset.s; render(true); },
   rptOpen: el => { const r = (S.reports || []).find(x => (el.dataset.rr && String(x._r) === el.dataset.rr) || x['보고ID'] === el.dataset.id); if (r) openReportPretty(r); },
   rptToApv: el => { const g = groups().find(x => x.tasks.some(t => t['업무ID'] === el.dataset.id)); closeSheet(); UI.tab = 'apv'; UI.apvSeg = '결재'; render(true); if (g) { UI.apvMember = el.dataset.id; openApproval(g.key); } },
