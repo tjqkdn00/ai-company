@@ -143,6 +143,13 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .item{padding:10px 0;border-top:1px solid var(--line)}
 .item .txt{font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .cmt{margin-top:6px;font-size:12px;background:#FFF1EC;color:var(--act);border-radius:8px;padding:5px 9px}
+.rp{font-size:14px;line-height:1.65;color:var(--ink)}
+.rp .rh{margin:16px 0 6px;font-size:13px;font-weight:800;color:var(--act)}
+.rp .rh:first-child{margin-top:2px}
+.rp ul{margin:0;padding-left:18px}
+.rp li{margin:0 0 8px;overflow-wrap:anywhere}
+.rp li.sub{list-style:circle;margin-left:14px;font-size:13px;color:#444}
+.rp b.n{font-weight:800}
 .review{font-size:12px;line-height:1.5;background:#F1F3F8;border-radius:10px;padding:8px 10px;color:#3A4560;margin-top:10px;white-space:pre-wrap}
 .hidden{display:none!important}
 a{color:var(--act)}
@@ -904,8 +911,7 @@ function todayReports() {
 function openReport(id, rr) {
   const r = (S.reports || []).find(x => (rr && String(x._r) === String(rr)) || (!rr && x['보고ID'] === id)) || (S.reports || []).find(x => x['보고ID'] === id);
   if (!r) return false;
-  const k = rptGroupKey(r);
-  if (k) { HANDLERS.taskDetail({ dataset: { k } }); return true; }
+  openReportPretty(r); return true;
   openSheet(`<h2>${esc(r['직원'])}의 보고</h2><p class="sub">${esc(taskTitles(r))}${taskTitles(r) ? ' · ' : ''}${esc(String(r['작성 일시'] || '').slice(0, 16))}</p><p style="font-size:14px;font-weight:700;margin:10px 0 6px">${esc(stripCodes(r['한 줄 요약'] || ''))}</p><div style="font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:10px;padding:10px">${sx(r['보고 내용'] || '')}</div>`);
   return true;
 }
@@ -960,6 +966,29 @@ function taskTitles(r) {
 function josa(w) { const ch = String(w).slice(-1).charCodeAt(0) - 0xAC00; return ch >= 0 && ch <= 11171 && ch % 28 ? '을' : '를'; }
 /* 직원 메시지: 한 문장 끝날 때마다 줄을 바꿔 읽기 쉽게 (숫자·링크 안의 점은 그대로) */
 /* 긴 업무 내용 → 요점만 한 줄씩 (나머지는 '원문 보기'로 접기). '네가 정해줘야 할 것'은 아래 질문과 겹쳐서 뺌 */
+/* 보고 본문을 읽기 쉽게: 제목줄은 소제목, 한 문장은 한 줄 점으로, 숫자는 굵게 */
+function rptPretty(txt) {
+  const num = h => h.split(/(<a [\s\S]*?<\/a>|<[^>]+>)/).map(part => part.startsWith('<') ? part : part.replace(/(\d[\d,]*(?:\.\d+)?\s?(?:%|원|만원|개|명|회|건|일|주|배)?)/g, '<b class="n">$1</b>')).join('');
+  const lines = String(txt || '').split('\n').map(x => x.trim()).filter(Boolean);
+  let out = '', open = false;
+  const close = () => { if (open) { out += '</ul>'; open = false; } };
+  lines.forEach(ln => {
+    const head = ln.match(/^(?:#{1,3}\s*|[■▶◆●]\s*|\[(.+)\]$|【(.+)】$)(.*)$/) || (ln.length <= 24 && /[:：]$/.test(ln) ? [ln, '', '', ln.replace(/[:：]$/, '')] : null);
+    if (head) { close(); out += `<p class="rh">${esc((head[1] || head[2] || head[3] || ln).replace(/[:：]$/, '').trim())}</p>`; return; }
+    if (!open) { out += '<ul>'; open = true; }
+    const sub = /^[-•·]\s*/.test(ln);
+    out += `<li${sub ? ' class="sub"' : ''}>${num(sx(ln.replace(/^[-•·]\s*/, '')))}</li>`;
+  });
+  close();
+  return `<div class="rp">${out}</div>`;
+}
+function openReportPretty(r) {
+  const t = (S.tasks || []).find(x => x['업무ID'] === r['업무ID']);
+  openSheet(`<h2>${esc(stripCodes(taskTitles(r) || r['한 줄 요약'] || '보고'))}</h2><div class="row" style="gap:8px;margin-top:6px">${av(r['직원'], 26)}<p class="muted" style="margin:0;font-size:12px">${esc(r['직원'])} · ${esc(String(r['작성 일시'] || '').slice(5, 16))}${r['버전'] ? ' · ' + esc(r['버전']) : ''}${r['결재 결과'] ? ' · ' + esc(r['결재 결과']) : ''}</p></div>
+  ${r['한 줄 요약'] ? `<div style="margin-top:12px;background:#FFF4EE;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.5">${esc(stripCodes(r['한 줄 요약']))}</div>` : ''}
+  <div style="margin-top:12px">${rptPretty(r['보고 내용'])}</div>
+  ${t && t['상태'] === '결재 대기' ? `<button class="btn pri" style="width:100%;margin-top:12px" data-act="rptToApv" data-id="${esc(t['업무ID'])}">결재하러 가기</button>` : ''}`);
+}
 /* 보고 전 결재 카드: 긴 설명을 요점·정해줄 것·원문 링크로 나눠 보여줘요 */
 function briefBox(txt) {
   const raw = String(txt || '');
@@ -1085,6 +1114,13 @@ function recurringView(segs) {
 /* 결재함 */
 VIEWS.apv = function () {
   const gs = pendingApprovals();
+  const seg = `<div class="seg fix" style="justify-content:flex-start;gap:24px">${['결재', '보고'].map(x => `<button class="${(UI.apvSeg || '결재') === x ? 'on' : ''}" data-act="apvSeg" data-s="${x}">${x}${x === '결재' ? ` <span class="num" style="font-size:11px;opacity:.6">${gs.length}</span>` : ''}</button>`).join('')}</div>`;
+  if (UI.apvSeg === '보고') {
+    const list = (S.reports || []).slice().sort((a, b) => String(b['작성 일시']).localeCompare(String(a['작성 일시']))).slice(0, 40);
+    const cards = list.map(r => { const first = String(r['보고 내용'] || '').split('\n').map(x => x.trim()).filter(x => x && !/^(#|\[|■)/.test(x)).slice(0, 2);
+      return `<div class="card tap" data-act="rptOpen" data-id="${esc(r['보고ID'])}" data-rr="${esc(r._r || '')}"><div class="row" style="gap:8px">${av(r['직원'], 30)}<div style="flex:1;min-width:0"><p style="margin:0;font-size:14.5px;font-weight:700;line-height:1.4">${esc(stripCodes(taskTitles(r) || r['한 줄 요약'] || '보고'))}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${esc(r['직원'])} · ${esc(String(r['작성 일시'] || '').slice(5, 16))}</p></div>${r['결재 결과'] ? `<span class="tag">${esc(r['결재 결과'])}</span>` : ''}</div>${r['한 줄 요약'] ? `<p style="margin:10px 0 0;font-size:13.5px;font-weight:600;line-height:1.5">${esc(stripCodes(r['한 줄 요약']))}</p>` : ''}${first.length ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55;color:var(--mu)">${first.map(x => `<li>${esc(x.replace(/^[-•·]\s*/, ''))}</li>`).join('')}</ul>` : ''}</div>`; }).join('');
+    return { top: header('결재함', `보고 ${list.length}건 · 최신순`, gearBtn), body: seg + `<div class="pad">${cards || '<div class="empty">아직 보고가 없어요.</div>'}</div>` };
+  }
   const cards = gs.map(g => {
     const choiceTasks = g.tasks.filter(needsChoice);
     if (choiceTasks.length) return choiceTasks.map(choiceCard).join('');
@@ -1094,7 +1130,7 @@ VIEWS.apv = function () {
     return `<div class="card tap" data-act="apvOpen" data-k="${esc(g.key)}"><div class="row">${av(g.tasks[0]['담당 직원'], 30)}<div style="flex:1;min-width:0"><p style="margin:0;font-size:15px;font-weight:700">${esc(g.title)}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${esc(g.tasks.map(t => t['담당 직원']).join(' · '))} · 보고 ${rep.length}/${g.tasks.length} · ${esc(g.tasks[0]['실행 단계'])}</p></div>${stTag('결재 대기')}</div>${r0 ? `<p style="margin:10px 0 0;font-size:13px;line-height:1.5">${esc(r0.r['한 줄 요약'] || String(r0.r['보고 내용']).slice(0, 90))}</p>` : ''}${!r0 && g.tasks[0]['내용'] ? `${briefBox(g.tasks[0]['내용'])}<p class="muted" style="margin:6px 0 0;font-size:11px">아직 보고 전이에요 · 눌러서 결재하거나 정리 요청</p>` : ''}${review ? `<p class="review" style="margin-top:8px">검토 의견이 있어요</p>` : ''}</div>`;
   }).join('');
   const top = header('결재함', `대기 ${gs.length}건`, gearBtn);
-  return { top, body: `<div class="pad">${cards || '<div class="empty">결재할 일이 없어요.</div>'}</div>` };
+  return { top, body: seg + `<div class="pad">${cards || '<div class="empty">결재할 일이 없어요.</div>'}</div>` };
 };
 function splitOpts(s) { return String(s || '').split(/\s*(?:\/|,|\||\n|·)\s*/).map(x => x.trim()).filter(Boolean); }
 function parseSched(text) {
@@ -1211,7 +1247,8 @@ function openApproval(key) {
     <p class="sec">일정</p><div id="schedRows"></div><button class="btn sm" data-act="addSched" style="margin-top:6px">+ 일정 추가</button>
     ${exec && S.account ? `<label class="row" style="gap:6px;margin-top:14px;font-size:12px"><input type="checkbox" id="apvAcc" style="width:20px;height:20px">계좌 정보 함께 전달 (${esc(S.account.masked)})</label>` : ''}
     <label class="f"><span>코멘트</span><textarea id="apvCmt" rows="3" placeholder="예: 제품 후보를 사진·가격과 함께 선택지로 올려줘"></textarea></label>
-    <div class="btns" style="margin-top:14px"><button class="btn warn" data-act="apvGo" data-r="반려">반려</button><button class="btn" data-act="apvGo" data-r="수정 요청">수정 요청</button><button class="btn pri" data-act="apvGo" data-r="${exec ? '승인' : '채택'}">${exec ? '승인' : '채택'}</button></div>`;
+    <div class="btns" style="margin-top:14px"><button class="btn warn" data-act="apvGo" data-r="반려">반려</button><button class="btn" data-act="apvGo" data-r="수정 요청">수정 요청</button><button class="btn pri" data-act="apvGo" data-r="${exec ? '승인' : '채택'}">${exec ? '승인' : '채택'}</button></div>
+    ${apvHow(t, exec)}`;
   }
   else {
     const lines = String(r['보고 내용'] || '').split('\n').map(s => s.trim()).filter(Boolean);
@@ -1242,9 +1279,18 @@ function openApproval(key) {
     ${exec && S.account ? `<label class="row" style="gap:6px;margin-top:14px;font-size:12px"><input type="checkbox" id="apvAcc" style="width:20px;height:20px">계좌 정보 함께 전달 (${esc(S.account.masked)})</label>` : ''}
     <label class="f"><span>전체 코멘트</span><textarea id="apvCmt" rows="2" placeholder="수정 요청할 때 전체적으로 하고 싶은 말"></textarea></label>
     <div class="btns" style="margin-top:14px"><button class="btn warn" data-act="apvGo" data-r="반려">반려</button><button class="btn" data-act="apvGo" data-r="수정 요청">수정 요청</button><button class="btn pri" data-act="apvGo" data-r="${exec ? '승인' : '채택'}">${listMode ? (exec ? '체크한 것 승인' : '체크한 것 확정') : (exec ? '이 글로 승인' : '이 글로 확정')}</button></div>
-    <p class="muted" style="margin:8px 0 0;font-size:11px;line-height:1.5">${exec ? '승인하면 ' + esc(t['담당 직원']) + '이(가) 30분 안에 ' + (listMode ? '체크한 항목만' : '이 글 그대로') + ' 실행하고 결과를 보고해요.' : '확정하면 업무가 완료돼요. AI는 실행하지 않으니 복사해서 직접 쓰면 돼요.'} 수정 요청은 코멘트를 보고 새 버전으로 다시 올라와요.</p>`;
+    ${apvHow(t, exec, listMode ? '체크한 항목만' : '이 글 그대로')}`;
   }
   openSheet(`<h2>${esc(g.title)}</h2><p class="sub">${teamTag(t['팀'])} ${esc(t['실행 단계'])}${t['마감'] ? ' · 마감 ' + esc(md(t['마감'])) : ''}</p>${t['내용'] ? `<p class="muted" style="font-size:12px;line-height:1.5;white-space:pre-wrap;margin:8px 0 0">${linkify(t['내용'])}</p>` : ''}${tabs}${content}`);
+}
+/* 결재 버튼을 누르면 어떻게 되는지 */
+function apvHow(t, exec, what) {
+  const who = esc(t['담당 직원']);
+  const row = (b, c, d) => `<div class="row" style="gap:8px;align-items:flex-start;margin-top:6px"><span style="flex:0 0 64px;font-size:12px;font-weight:700;color:${c}">${b}</span><span style="flex:1;font-size:12px;line-height:1.5;color:var(--ink)">${d}</span></div>`;
+  return `<div style="margin-top:12px;background:var(--soft);border-radius:12px;padding:10px 12px"><p class="muted" style="margin:0 0 2px;font-size:11.5px;font-weight:700">버튼을 누르면</p>
+  ${exec ? row('승인', 'var(--ink)', `${who}이(가) 30분 안에 ${what || '이 내용대로'} 실행해요 (신청·발송 등). 끝나면 결과를 보고 탭에 올려요.`) : row('채택', 'var(--ink)', '이 안으로 확정하고 업무를 끝내요. AI는 실행하지 않아요.')}
+  ${row('수정 요청', 'var(--mu)', `코멘트를 보고 ${who}이(가) 다시 정리해서 새 버전으로 올려요.`)}
+  ${row('반려', 'var(--act)', '이 건은 진행하지 않고 끝내요.')}</div>`;
 }
 function schedRow(s) {
   s = s || { title: '', date: todayStr(), time: '', kind: '콘텐츠' };
@@ -1878,13 +1924,16 @@ const HANDLERS = {
   taskDetail: el => {
     const g = groups().find(x => x.key === el.dataset.k); if (!g) return;
     const t0 = g.tasks[0];
-    const rows = g.tasks.map(t => { const r = latestReport(t['업무ID']); return `<div class="li"><div class="row">${av(t['담당 직원'], 28)}<p style="margin:0;font-size:14px;font-weight:700;flex:1">${esc(t['담당 직원'])}</p>${stTag(t['상태'])}</div>${t['진행'] ? `<p class="muted" style="margin:6px 0 0;font-size:12px">진행 · ${esc(t['진행'])}</p>` : ''}${r ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.5">${esc(stripCodes(r['한 줄 요약'] || String(r['보고 내용']).slice(0, 120)))}</p>${r['보고 내용'] ? `<details style="margin-top:6px"><summary style="font-size:12px;font-weight:600;cursor:pointer">보고 내용 전체 보기</summary><div style="font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;background:var(--soft);border-radius:10px;padding:10px">${sx(r['보고 내용'])}</div></details>` : ''}` : ''}</div>`; }).join('');
+    const rows = g.tasks.map(t => { const r = latestReport(t['업무ID']); return `<div class="li"><div class="row">${av(t['담당 직원'], 28)}<p style="margin:0;font-size:14px;font-weight:700;flex:1">${esc(t['담당 직원'])}</p>${stTag(t['상태'])}</div>${t['진행'] ? `<p class="muted" style="margin:6px 0 0;font-size:12px">진행 · ${esc(t['진행'])}</p>` : ''}${r ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.5">${esc(stripCodes(r['한 줄 요약'] || String(r['보고 내용']).slice(0, 120)))}</p>${r['보고 내용'] ? `<details open style="margin-top:6px"><summary style="font-size:12px;font-weight:600;cursor:pointer">보고 내용</summary><div style="margin-top:8px">${rptPretty(r['보고 내용'])}</div></details>` : ''}` : ''}</div>`; }).join('');
     const open = g.tasks.filter(t => !DONE.includes(t['상태']) && !t._tmp).map(t => t['업무ID']);
     openSheet(`<h2>${esc(g.title)}</h2><p class="sub">${teamTag(t0['팀'])} ${esc(t0['실행 단계'])}${g.due ? ' · 마감 ' + esc(md(g.due)) + ' (' + dday(g.due) + ')' : ''} · ${esc(t0['출처'] || '')}</p>${t0['내용'] ? `<p style="font-size:13px;line-height:1.55;white-space:pre-wrap;margin:10px 0 0">${linkify(t0['내용'])}</p>` : ''}<div class="list" style="margin-top:10px">${rows}</div>
     ${g.tasks.some(needsMe) ? `<button class="btn pri" style="width:100%;margin-top:14px" data-act="toApv">결재함에서 확인하기</button>` : `<p class="muted" style="margin:14px 0 0;font-size:12px;text-align:center">흐름 확인용이에요. 벨라가 확인할 일이 생기면 결재함으로 와요.</p>`}`);
   },
   bulkStatus: el => { const ids = el.dataset.ids.split(',').filter(Boolean); if (!ids.length) return; if (el.dataset.s === '반려' && !confirm('반려할까요?')) return; closeSheet(); enqueue('setTaskStatus', { taskIds: ids, status: el.dataset.s }, el.dataset.s + '(으)로 바꿨어요'); },
   apvOpen: el => { UI.apvMember = null; openApproval(el.dataset.k); },
+  apvSeg: el => { UI.apvSeg = el.dataset.s; render(true); },
+  rptOpen: el => { const r = (S.reports || []).find(x => (el.dataset.rr && String(x._r) === el.dataset.rr) || x['보고ID'] === el.dataset.id); if (r) openReportPretty(r); },
+  rptToApv: el => { const g = groups().find(x => x.tasks.some(t => t['업무ID'] === el.dataset.id)); closeSheet(); UI.tab = 'apv'; UI.apvSeg = '결재'; render(true); if (g) { UI.apvMember = el.dataset.id; openApproval(g.key); } },
   apvMember: el => { UI.apvMember = el.dataset.id; openApproval(UI.apv); },
   itemEdit: el => { const it = el.closest('.item'); const ed = $('[data-edit]', it); ed.classList.toggle('hidden'); $('[data-orig]', it).classList.toggle('hidden', !ed.classList.contains('hidden')); if (!ed.classList.contains('hidden')) ed.focus(); },
   itemCmt: el => { const c = $('[data-cmt]', el.closest('.item')); c.classList.toggle('hidden'); if (!c.classList.contains('hidden')) c.focus(); },
