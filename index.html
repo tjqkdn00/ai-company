@@ -1420,6 +1420,53 @@ function perfParse(r) {
 function chColor(ch) { return /^[\-−▼]/.test(ch) ? 'var(--act)' : /^[+▲]/.test(ch) ? '#1F6B43' : 'var(--mu)'; }
 function chBg(ch) { return /^[\-−▼]/.test(ch) ? '#FFE9E0' : /^[+▲]/.test(ch) ? '#E8F5EC' : 'var(--soft)'; }
 const fmtN = n => n == null ? '-' : Number(n).toLocaleString();
+/* ── 유튜브·블로그 리포트 (시트 '유튜브 …'·'블로그 …' 탭 + 가윤 리포트 한 줄) ── */
+const numOf = v => { const t = String(v == null ? '' : v).replace(/[^\d.\-]/g, ''); const n = Number(t); return t !== '' && isFinite(n) ? n : null; };
+function chLine(kind) {
+  const re = new RegExp(kind + '\\s*한\\s*줄\\s*[:：]\\s*(.+)');
+  for (const r of perfReports()) { const m = String(r['보고 내용'] || '').match(re); if (m) return { t: m[1].trim(), d: dateOf(r['작성 일시']) }; }
+  return null;
+}
+function chSay(kind) { const l = chLine(kind); return l ? `<div style="background:#F4F7FF;border-radius:14px;padding:11px 13px;font-size:13px;line-height:1.55;color:#2B3A67;margin-bottom:10px"><b>${esc(perfName())} 한 줄</b> · ${esc(l.t)}</div>` : ''; }
+const chTile = (n, l, up) => `<div style="background:#FFF4EF;border-radius:14px;padding:11px 12px"><p class="num" style="margin:0;font-size:20px;font-weight:700">${n}${up ? `<span style="color:#E0452B;font-size:12px;font-weight:700;margin-left:3px">${up}</span>` : ''}</p><p style="margin:1px 0 0;font-size:11.5px;color:#7A6A62">${l}</p></div>`;
+const chSec = t => `<p style="font-weight:800;font-size:14px;margin:16px 0 6px">${t}</p>`;
+const chRow = (l, r) => `<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;gap:10px"><span style="min-width:0">${l}</span><span style="flex-shrink:0">${r}</span></div>`;
+function ytView() {
+  const C = S.channels || {}, days = (C.ytDaily || []).filter(d => numOf(d['조회수']) != null).sort((a, b) => String(a['날짜']).localeCompare(String(b['날짜'])));
+  if (!days.length && !(C.ytVideos || []).length) return '<div class="empty">아직 유튜브 숫자가 없어요.<br>연결이 끝나면 매일 아침 6시에 채워져요.</div>';
+  const last7 = days.slice(-7), sum = k => last7.reduce((a, d) => a + (numOf(d[k]) || 0), 0);
+  const subs = (C.ytDaily || []).map(d => numOf(d['전체 구독자'])).filter(v => v != null).pop();
+  const net = sum('구독 +') - sum('구독 -');
+  const avg = last7.length ? (last7.reduce((a, d) => a + (numOf(d['평균 시청률']) || 0) * (numOf(d['조회수']) || 0), 0) / Math.max(1, sum('조회수'))) : null;
+  const tiles = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${chTile(subs != null ? fmtN(subs) : '-', '구독자 · 최근 7일', net ? (net > 0 ? '+' : '') + net : '')}${chTile(fmtN(sum('조회수')), '조회수 · 최근 7일')}${chTile(avg != null ? Math.round(avg) + '%' : '-', '평균 시청률')}${chTile(fmtN(Math.round(sum('시청 시간(분)') / 60)) + '시간', '시청 시간 · 최근 7일')}</div>`;
+  const vids = (C.ytVideos || []).slice().sort((a, b) => (numOf(b['조회수(28일)']) || 0) - (numOf(a['조회수(28일)']) || 0)).slice(0, 3);
+  const vh = vids.map(v => { const sh = v['유형'] === '쇼츠', pct = Math.min(100, numOf(v['평균 시청률']) || 0); return `<a class="row" href="https://youtu.be/${esc(v['영상ID'])}" target="_blank" rel="noopener" style="gap:10px;padding:9px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;align-items:center"><img src="https://i.ytimg.com/vi/${esc(v['영상ID'])}/mqdefault.jpg" alt="" style="width:${sh ? 34 : 64}px;height:${sh ? 50 : 36}px;object-fit:cover;border-radius:8px;flex-shrink:0;background:#EEE"><div style="min-width:0;flex:1"><p class="clamp2" style="margin:0;font-size:13px;font-weight:700;line-height:1.35">${esc(v['제목'])}${sh ? ' <span style="font-size:10.5px;font-weight:800;background:#FFE3D8;color:#C2431E;border-radius:5px;padding:1px 6px">쇼츠</span>' : ''}</p><p style="margin:2px 0 0;font-size:11.5px;color:var(--mu)">조회 ${fmtN(v['조회수(28일)'])} · 구독 +${fmtN(v['구독 +'] || 0)} · 끝까지 ${Math.round(pct)}%</p><div style="height:5px;border-radius:3px;background:#EEE;margin-top:5px;max-width:160px"><i style="display:block;height:100%;width:${pct}%;border-radius:3px;background:var(--act)"></i></div></div></a>`; }).join('');
+  const src = (C.ytInflow || []).filter(x => x['구분'] === '경로'), tot = src.reduce((a, x) => a + (numOf(x['조회수']) || 0), 0) || 1;
+  const cols = ['#FF6A3D', '#FFA98A', '#FFD5C4', '#E4E4E4'], top3 = src.slice(0, 3), rest = src.slice(3).reduce((a, x) => a + (numOf(x['조회수']) || 0), 0);
+  const parts = top3.map((x, i) => ({ n: x['이름'], v: numOf(x['조회수']) || 0, c: cols[i] })).concat(rest ? [{ n: '기타', v: rest, c: cols[3] }] : []);
+  const kw = (C.ytInflow || []).filter(x => x['구분'] === '검색어').slice(0, 3);
+  const srcH = parts.length ? chSec('어디서 왔나') + `<div style="display:flex;height:12px;border-radius:6px;overflow:hidden">${parts.map(p => `<i style="width:${p.v / tot * 100}%;background:${p.c}"></i>`).join('')}</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--mu);margin-top:6px">${parts.map(p => `<span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${p.c};margin-right:4px"></i>${esc(p.n)} ${Math.round(p.v / tot * 100)}%</span>`).join('')}</div>` + (kw.length ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">${kw.map(k => `<span style="background:#F3F3F1;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600">${esc(k['이름'])}</span>`).join('')}</div>` : '') : '';
+  return `<div class="pad">${chSay('유튜브')}${tiles}${vids.length ? chSec('영상별 TOP 3') + vh : ''}${srcH}<p class="muted" style="font-size:11px;text-align:center;margin:12px 0 0">유튜브 숫자는 2~3일 늦게 확정돼요</p></div>`;
+}
+function blogView() {
+  const C = S.channels || {}, posts = (C.blogPosts || []).slice().sort((a, b) => String(b['발행일']).localeCompare(String(a['발행일'])));
+  const daily = (C.blogDaily || []).filter(d => numOf(d['조회수']) != null).sort((a, b) => String(a['날짜']).localeCompare(String(b['날짜'])));
+  if (!posts.length && !daily.length) return '<div class="empty">아직 블로그 숫자가 없어요.<br>연결이 끝나면 매일 아침 채워져요.</div>';
+  const last7 = daily.slice(-7), prev7 = daily.slice(-14, -7), sum = (L, k) => L.reduce((a, d) => a + (numOf(d[k]) || 0), 0);
+  const v7 = sum(last7, '조회수'), p7 = sum(prev7, '조회수'), chg = p7 ? Math.round((v7 - p7) / p7 * 100) : null;
+  const wk = todayStr() ? new Date(new Date(todayStr() + 'T12:00:00+09:00') - 6 * 864e5).toISOString().slice(0, 10) : '';
+  const newN = posts.filter(p => String(p['발행일']).slice(0, 10) >= wk).length;
+  const tiles = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${chTile(last7.length ? fmtN(v7) : '-', '조회수 · 최근 7일', chg != null ? (chg > 0 ? '+' : '') + chg + '%' : '')}${chTile(last7.length ? fmtN(sum(last7, '방문자')) : '-', '방문자 · 최근 7일')}${chTile(newN + '개', '새 글 · 최근 7일')}${chTile(last7.length ? fmtN(sum(last7, '공감·댓글')) : '-', '공감·댓글')}</div>`;
+  const kwAll = C.blogKw || [], kd = kwAll.map(k => String(k['날짜'])).sort().pop();
+  const prevD = [...new Set(kwAll.map(k => String(k['날짜'])))].sort().filter(d => d < kd).pop();
+  const kws = kwAll.filter(k => String(k['날짜']) === kd).map(k => { const r = numOf(k['순위']), pr = numOf((kwAll.find(x => String(x['날짜']) === prevD && x['키워드'] === k['키워드']) || {})['순위']); const d = r != null && pr != null ? pr - r : 0; return chRow(`<b>${esc(k['키워드'])}</b>`, `<b>${r != null ? r + '위' : '순위 밖'}</b>${d ? `<span style="font-size:11.5px;font-weight:700;margin-left:4px;color:${d > 0 ? '#E0452B' : '#6E7FD0'}">${d > 0 ? '▲' + d : '▼' + (-d)}</span>` : ''}`); }).join('');
+  const lastD = daily[daily.length - 1], terms = lastD ? String(lastD['유입 검색어'] || '').split(/[,·\n]/).map(x => x.trim()).filter(Boolean).slice(0, 3) : [];
+  const viewed = posts.filter(p => numOf(p['조회수']) != null).sort((a, b) => numOf(b['조회수']) - numOf(a['조회수']));
+  const topT = viewed.length ? '많이 본 글 TOP 3' : '최근 글';
+  const recent = (viewed.length ? viewed : posts).slice(0, 3).map(p => chRow(`<a href="${esc(p['링크'])}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(p['제목'])}</a>`, viewed.length ? `<b class="num">${fmtN(numOf(p['조회수']))}</b>` : `<span class="muted num" style="font-size:12px">${esc(md(p['발행일']))}</span>`)).join('');
+  const capNote = lastD ? `조회수·방문자·유입 검색어는 ${esc(md(lastD['날짜']))} 캡처 기준이에요` : '조회수·방문자는 매일 보내주는 통계 캡처로 채워져요';
+  return `<div class="pad">${chSay('블로그')}${tiles}${kws ? chSec('키워드 검색 순위') + kws : ''}${recent ? chSec(topT) + recent : ''}${terms.length ? chSec('유입 검색어') + `<div class="row" style="flex-wrap:wrap;gap:6px">${terms.map(t => `<span style="background:#F3F3F1;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600">${esc(t)}</span>`).join('')}</div>` : ''}<p class="muted" style="font-size:11px;text-align:center;margin:12px 0 0">${capNote}</p></div>`;
+}
 function perfCard() {
   const r = perfReports()[0];
   if (!r || dateOf(r['작성 일시']) !== todayStr()) return '';
@@ -1487,7 +1534,7 @@ VIEWS.perf = function () {
   if (seg === '협찬 리포트') return { top: header('성과', '협찬 수입 · 업로드 마감 기준', gearBtn), body: segs + `<div class="pad">${spMoneyCard()}</div>` };
   const CHS = ['인스타그램', '유튜브', '블로그'], ci = Math.max(0, CHS.indexOf(ch));
   const chs = `<div class="pager"><button data-act="perfCh" data-d="-1" aria-label="이전 채널">‹</button><div style="text-align:center"><p style="margin:0;font-size:15px;font-weight:800">${ch} 리포트</p><div class="dots">${CHS.map((s, k) => `<i class="${k === ci ? 'on' : ''}"></i>`).join('')}</div></div><button data-act="perfCh" data-d="1" aria-label="다음 채널">›</button></div>`;
-  if (ch !== '인스타그램') return { top: header('성과', ch + ' 리포트', gearBtn), body: segs + chs + `<div class="empty">아직 ${ch} 리포트가 없어요.<br>분석팀이 ${ch} 성과를 보고하기 시작하면 여기 보여요.</div>` };
+  if (ch !== '인스타그램') { const v = ch === '유튜브' ? ytView() : blogView(); return { top: header('성과', '분석팀 ' + esc(perfName()) + ' · 매일 아침 리포트', gearBtn), body: segs + chs + v }; }
   const rs = perfReports();
   const top = header('성과', '분석팀 ' + esc(perfName()) + ' · 매일 아침 리포트', gearBtn);
   if (!rs.length) return { top, body: segs + chs + '<div class="empty">아직 성과 리포트가 없어요.<br>분석팀이 매일 아침 보고 탭에 올리면 여기 보여요.</div>' };
