@@ -277,8 +277,7 @@ VIEWS.home = () => {
       ${dt.length ? `<p class="sec">자료가 필요해요 <span class="muted" style="font-weight:400">${dt.length}</span></p>${dt.map(card).join('')}` : ''}
       <p class="sec">벨라 최종점검 대기 <span class="muted" style="font-weight:400">${rv.length}</span></p>
       ${rv.length ? rv.map(card).join('') : '<p class="muted" style="font-size:13px;margin:4px 0">지금 점검할 콘텐츠가 없어요.</p>'}
-      <p class="sec">최근 진행</p>
-      ${act.filter(x => !needsMe(x) && !needsData(x) && !needsPhoto(x)).slice(0, 5).map(card).join('') || '<p class="muted" style="font-size:13px;margin:4px 0">진행 중인 콘텐츠가 없어요. 아래 + 버튼으로 시작해요.</p>'}
+      ${(() => { const wr = act.filter(x => !needsMe(x) && !needsData(x) && !needsPhoto(x)); return `<p class="sec">✍️ 원고 작성 중 <span class="muted" style="font-weight:400">${wr.length}</span></p>` + (wr.map(card).join('') || '<p class="muted" style="font-size:13px;margin:4px 0">지금 쓰고 있는 원고가 없어요. 사진을 올리고 원고 요청을 누르면 여기로 와요.</p>'); })()}
     </div>`
   };
 };
