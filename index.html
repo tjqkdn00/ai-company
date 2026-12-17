@@ -126,6 +126,9 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .msg{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
 .bub{display:inline-block;background:var(--soft);border-radius:4px 16px 16px 16px;padding:8px 12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .me{display:flex;flex-direction:column;align-items:flex-end;margin-top:12px}
+.bub.fold{max-height:9.4em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+.more{display:inline-block;margin:4px 0 0 2px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:11.5px;font-weight:700;color:var(--mu)}
+.me .more{margin:4px 2px 0 0}
 .me .bub{background:var(--ink);color:#fff;border-radius:16px 4px 16px 16px;max-width:80%}
 .composer{position:sticky;bottom:0;z-index:4;background:#fff;border-top:1px solid var(--line);padding:10px 18px;display:flex;gap:8px;margin-top:12px;box-shadow:0 24px 0 0 #fff}
 .nw{white-space:nowrap}
@@ -840,6 +843,14 @@ VIEWS.office = function () {
 
 /* 메신저 */
 const CHANNELS = ['# 전체', '# 콘텐츠기획팀', '# SNS관리팀', '# 협업팀', '# 분석팀', '# 에디터팀', '# 비서실'];
+/* 긴 채팅은 6줄쯤에서 접고 '펼쳐보기' */
+function fold(m, html) {
+  const raw = String(m['내용'] || ''), id = m['메시지ID'] || '';
+  const long = raw.length > 200 || raw.split('\n').length > 7;
+  if (!long || !id) return `<span class="bub">${html}</span>`;
+  const open = (UI.exp || {})[id];
+  return `<span class="bub${open ? '' : ' fold'}">${html}</span><br><button class="more" data-act="msgMore" data-id="${esc(id)}">${open ? '접기 ▴' : '펼쳐보기 ▾'}</button>`;
+}
 VIEWS.chat = function () {
   const act = staffActive();
   let msgs = (S.messages || []).slice();
@@ -868,10 +879,10 @@ VIEWS.chat = function () {
     if (m['보낸 사람'] === '벨라') {
       const linked = m['연결 업무ID'];
       const st = m._tmp ? '보내는 중' : truthy(m['답변 완료']) ? '답변 완료' : '읽음 대기 · 최대 30분';
-      return sep + `<div class="me"><span class="bub">${linkify(m['내용'])}</span><div class="row" style="gap:8px;margin-top:4px"><span style="font-size:11px;color:var(--mu2)">${esc(String(m['일시']).slice(11, 16))} · ${st}</span>${linked ? `<span class="tag">업무 등록됨</span>` : (m._tmp ? '' : `<button class="btn sm" data-act="msgToTask" data-id="${esc(m['메시지ID'])}">업무로 등록</button>`)}</div></div>`;
+      return sep + `<div class="me">${fold(m, linkify(m['내용']))}<div class="row" style="gap:8px;margin-top:4px"><span style="font-size:11px;color:var(--mu2)">${esc(String(m['일시']).slice(11, 16))} · ${st}</span>${linked ? `<span class="tag">업무 등록됨</span>` : (m._tmp ? '' : `<button class="btn sm" data-act="msgToTask" data-id="${esc(m['메시지ID'])}">업무로 등록</button>`)}</div></div>`;
     }
     const st = staffBy(m['보낸 사람']);
-    return sep + `<div class="msg">${st ? av(m['보낸 사람'], 34) : '<span style="width:34px"></span>'}<div style="min-width:0;flex:1"><p style="margin:0;font-size:13px;font-weight:700">${esc(m['보낸 사람'])} <span class="muted" style="font-weight:400">${st ? esc(st['직급'] + ' · ' + st['팀']) : ''}</span> <span class="num" style="font-size:11px;color:var(--mu2);font-weight:500">${esc(String(m['일시']).slice(11, 16))}</span></p><div style="margin-top:4px"><span class="bub">${ddayRed(/\[\[(협찬|스튜디오):/.test(m['내용']) ? spMsg(brk(m['내용'])) : sx(brk(m['내용'])))}</span></div></div></div>`;
+    return sep + `<div class="msg">${st ? av(m['보낸 사람'], 34) : '<span style="width:34px"></span>'}<div style="min-width:0;flex:1"><p style="margin:0;font-size:13px;font-weight:700">${esc(m['보낸 사람'])} <span class="muted" style="font-weight:400">${st ? esc(st['직급'] + ' · ' + st['팀']) : ''}</span> <span class="num" style="font-size:11px;color:var(--mu2);font-weight:500">${esc(String(m['일시']).slice(11, 16))}</span></p><div style="margin-top:4px">${fold(m, ddayRed(/\[\[(협찬|스튜디오):/.test(m['내용']) ? spMsg(brk(m['내용'])) : sx(brk(m['내용']))))}</div></div></div>`;
   }).join('');
   const top = header('메신저', `${staffActive().filter(s => presence(s['이름']).color === 'on').length}명 근무 중 · 답장은 최대 30분 안에`);
   const body = `<div style="position:sticky;top:0;z-index:5;background:#fff;padding-top:8px"><div class="seg" style="margin-bottom:0;border-bottom:0">${CHANNELS.map(c => `<button class="${UI.chan === c ? 'on' : ''}" data-act="chan" data-c="${c}">${c.replace('# ', '')}${cnt(unread(c))}</button>`).join('')}</div>
@@ -1991,6 +2002,7 @@ const HANDLERS = {
   decPick: el => { const inp = $(`#sheet [data-dec][data-i="${el.dataset.i}"]`); if (inp) inp.value = el.dataset.v; $$(`#sheet [data-act=decPick][data-i="${el.dataset.i}"]`).forEach(b => b.classList.toggle('on', b === el)); },
   pg: el => { UI.pg = UI.pg || {}; UI.pg[el.dataset.k] = Number(el.dataset.p) || 1; render(true); const m = $('#main') || document.scrollingElement; if (m) m.scrollTop = 0; window.scrollTo(0, 0); },
   qClear: el => { UI.q = UI.q || {}; UI.q[el.dataset.k] = ''; UI.pg = UI.pg || {}; UI.pg[el.dataset.k] = 1; render(true); },
+  msgMore: el => { UI.exp = UI.exp || {}; const id = el.dataset.id; UI.exp[id] = !UI.exp[id]; const b = el.previousElementSibling && el.previousElementSibling.previousElementSibling; if (b) b.classList.toggle('fold', !UI.exp[id]); el.textContent = UI.exp[id] ? '접기 ▴' : '펼쳐보기 ▾'; },
   apvSeg: el => { UI.apvSeg = el.dataset.s; render(true); },
   rptOpen: el => { const r = (S.reports || []).find(x => (el.dataset.rr && String(x._r) === el.dataset.rr) || x['보고ID'] === el.dataset.id); if (r) openReportPretty(r); },
   rptToApv: el => { const g = groups().find(x => x.tasks.some(t => t['업무ID'] === el.dataset.id)); closeSheet(); UI.tab = 'apv'; UI.apvSeg = '결재'; render(true); if (g) { UI.apvMember = el.dataset.id; openApproval(g.key); } },
