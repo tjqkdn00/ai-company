@@ -166,7 +166,8 @@ const photos = it => { try { return JSON.parse(it['사진'] || '[]'); } catch (e
 const chTag = c => `<span class="tag t-${esc(c)}">${esc(c)}</span>`;
 const md = s => { const m = String(s || '').match(/(\d{4})-(\d{2})-(\d{2})/); return m ? Number(m[2]) + '/' + Number(m[3]) : ''; };
 const needsMe = it => it['단계'] === '최종점검';
-const needsData = it => !!it['직원 메모'] && it['단계'] !== '완료' && it['단계'] !== '최종점검' && it['단계'] !== '사진 대기';
+/* 직원이 메모에 [자료 요청]이라고 적었을 때만 '자료 필요' (글 구성·사진 목록 메모는 아님) */
+const needsData = it => /\[?\s*자료\s*요청\s*\]?/.test(String(it['직원 메모'] || '')) && it['단계'] !== '완료' && it['단계'] !== '최종점검';
 const needsPhoto = it => it['단계'] === '사진 대기';
 /* 사진 미리보기: 서버가 드라이브 썸네일을 받아서 줘요 (앱 안에서도 보이게) */
 const TH = (() => { try { return JSON.parse(sessionStorage.getItem('studio_th') || '{}'); } catch (e) { return {}; } })();
