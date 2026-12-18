@@ -126,7 +126,7 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .msg{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
 .bub{display:inline-block;background:var(--soft);border-radius:4px 16px 16px 16px;padding:8px 12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .me{display:flex;flex-direction:column;align-items:flex-end;margin-top:12px}
-.bub.fold{max-height:21em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+.bub.fold{max-height:var(--fh,21em);overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 2.6em),transparent);mask-image:linear-gradient(#000 calc(100% - 2.6em),transparent)}
 .more{display:inline-block;margin:4px 0 0 2px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:11.5px;font-weight:700;color:var(--mu)}
 .me .more{margin:4px 2px 0 0}
 .me .bub{background:var(--ink);color:#fff;border-radius:16px 4px 16px 16px;max-width:80%}
@@ -752,7 +752,7 @@ function loadOg() {
   ogBusy = true;
   call('api', [KEY, 'ogThumbs', { urls: need }, '']).then(r => { const m = (r && r.ok && r.result && r.result.thumbs) || {}; need.forEach(u => { if (m[u]) OG[u] = m[u]; else OG_FAIL.add(u); }); try { sessionStorage.setItem('og_th', JSON.stringify(OG)); } catch (e) {} }).catch(() => need.forEach(u => OG_FAIL.add(u))).finally(() => { ogBusy = false; loadOg(); });
 }
-function render(force) { syncBadge(); setTimeout(loadOg, 80);
+function render(force) { syncBadge(); setTimeout(loadOg, 80); setTimeout(cutFolds, 0);
   if (!force && typing()) { pendingRender = true; return; }
   clipN = 0;
   const v = VIEWS[UI.tab] || VIEWS.office;
@@ -844,9 +844,22 @@ VIEWS.office = function () {
 /* 메신저 */
 const CHANNELS = ['# 전체', '# 콘텐츠기획팀', '# SNS관리팀', '# 협업팀', '# 분석팀', '# 에디터팀', '# 비서실'];
 /* 긴 채팅은 6줄쯤에서 접고 '펼쳐보기' */
+// 카톡처럼: 보이는 글자 500자까지는 보여주고 나머지만 접기
+function cutFolds() {
+  document.querySelectorAll('.bub.fold:not([data-cut])').forEach(b => {
+    b.dataset.cut = 1;
+    const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let n, cnt = 0, hit = null;
+    while ((n = tw.nextNode())) { const len = n.nodeValue.length; if (cnt + len >= 500) { hit = [n, 500 - cnt]; break; } cnt += len; }
+    const btn = b.nextElementSibling && b.nextElementSibling.nextElementSibling;
+    if (!hit) { b.classList.remove('fold'); if (btn && btn.classList.contains('more')) btn.remove(); return; }
+    const r = document.createRange(); r.setStart(hit[0], hit[1]); r.setEnd(hit[0], hit[1]);
+    const h = r.getBoundingClientRect().bottom - b.getBoundingClientRect().top + 42;
+    b.style.setProperty('--fh', Math.max(120, h) + 'px');
+  });
+}
 function fold(m, html) {
   const raw = String(m['내용'] || ''), id = m['메시지ID'] || '';
-  const long = raw.length > 500 || raw.split('\n').length > 30; // 카톡처럼 500자 넘으면 접기
+  const long = raw.length > 500; // 실제 접는 위치는 cutFolds가 보이는 글자 500자로 계산
   if (!long || !id) return `<span class="bub">${html}</span>`;
   const open = (UI.exp || {})[id];
   return `<span class="bub${open ? '' : ' fold'}">${html}</span><br><button class="more" data-act="msgMore" data-id="${esc(id)}">${open ? '접기 ▴' : '펼쳐보기 ▾'}</button>`;
