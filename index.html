@@ -1140,10 +1140,13 @@ function sponsorView(segs) {
   const cards = list.map(s => {
     const ann = s['단계'] === '신청함' && dateOf(s['발표일']) ? '발표 ' + dday(s['발표일']) : '';
     const dd = ann || (s['업로드 마감'] && !spDone(s) && s['단계'] !== '신청함' ? '마감 ' + dday(s['업로드 마감']) : '');
+    const bi = SP_FLOW.indexOf(s['단계']);
+    const bar = bi >= 0 ? `<div class="row" style="gap:3px;margin-top:8px">${SP_FLOW.map((x, k) => `<i style="flex:1;height:4px;border-radius:2px;background:${k <= bi ? 'var(--act)' : 'var(--line)'}"></i>`).join('')}</div>` : '';
     const chs = String(s['채널'] || '').split(/\s*[,/·]\s*/).filter(x => x && x.length <= 8).slice(0, 3);
     return `<div class="card tap" data-act="spOpen" data-id="${esc(s['협찬ID'])}"><div class="row" style="gap:6px">${chs.map(c => `<span class="tag">${esc(c)}</span>`).join('')}<span class="num" style="margin-left:auto;font-size:12px;font-weight:600;color:${/ (오늘|D-1|D-2|D\+\d+)$/.test(dd) ? 'var(--act)' : 'var(--mu)'}">${esc(dd)}</span></div>
       <p style="margin:${chs.length || dd ? 8 : 0}px 0 0;font-size:15px;font-weight:700">${esc(stripCodes(spName(s)))}</p>
       ${s['금액·제공'] ? `<p class="muted" style="margin:3px 0 0;font-size:12px">${esc(stripCodes(s['금액·제공']))}</p>` : ''}
+      ${bar}
       ${s['단계'] === '정리 대기' ? '<p class="muted" style="margin:6px 0 0;font-size:12px">협업팀이 정리 중이에요</p>' : ''}</div>`;
   }).join('');
   const top = header('협찬', '등록하면 협업팀이 이어받아 역할을 나눠요');
