@@ -26,7 +26,7 @@ html,body{margin:0;height:100%;background:#F2F2F0;color:var(--ink);font-family:'
 #view.chatv{display:flex;flex-direction:column;padding-bottom:0}
 #view.chatv>*{flex-shrink:0}
 #view.chatv #msgs{flex:1 0 auto}
-#nav{flex-shrink:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);background:#fff;padding:2px 4px calc(8px + env(safe-area-inset-bottom))}
+#nav{flex-shrink:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);background:#fff;padding:2px 4px calc(8px + env(safe-area-inset-bottom))}
 #nav button{position:relative;border:0;background:none;font:inherit;font-size:11px;color:var(--mu2);display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;cursor:pointer}
 #nav button.on{color:var(--ink);font-weight:700}
 #nav .bd{position:absolute;top:4px;left:calc(50% + 4px);min-width:16px;height:16px;border-radius:8px;background:var(--ac);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px}
@@ -121,6 +121,8 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .badge{position:absolute;transform:translate(-50%,0);display:flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.06);cursor:pointer}
 .badge i{width:8px;height:8px;border-radius:50%}
+.kdw{position:relative;display:block}.kdw input[type=date]{color:transparent!important;-webkit-text-fill-color:transparent}.kdw input[type=date]::-webkit-date-and-time-value{color:transparent}.kdt{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:15px;color:var(--ink)}.kdt.ph{color:var(--mu2)}
+.hrsign{position:absolute;right:2.5%;top:2.5%;z-index:3;font:inherit;font-size:10px;font-weight:800;line-height:1;padding:4px 7px;border-radius:4px;background:#fff;color:#111;border:2px solid #111;box-shadow:0 2px 0 #111;cursor:pointer}
 .sign{position:absolute;transform:translate(-50%,-50%);font-size:8px;font-weight:800;line-height:1;padding:1px 4px;border-radius:3px;background:#fff;border:1.5px solid;white-space:nowrap;letter-spacing:-.2px;pointer-events:none;box-shadow:0 1px 0 rgba(0,0,0,.12)}
 .pin{position:absolute;transform:translate(-50%,-100%);font-size:10px;font-weight:700;border-radius:9px;padding:2px 6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .msg{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
@@ -193,7 +195,7 @@ const SCENE_BASE = "\n<defs>\n<pattern id=\"fl\" width=\"20\" height=\"20\" patt
 /* ───────── 기본 ───────── */
 let S = BOOT;
 const VAPID_PUB = 'BFWpKq-URJAGrzrCuXrfhjjF8cUky8wdEtNnLrpywf761FRlLPIgaUTMYrYQAoFqlry-VRkCamo82N4oSkajQII';
-const UI = { tab: (/^#rpt=/.test(location.hash) ? 'apv' : /^#(office|apv|tasks|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '팀별 업무', taskFilter: '진행', teamF: '전체', taskView: '진행 업무', spFilter: '진행', spOpen: null, ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
+const UI = { tab: (/^#rpt=/.test(location.hash) ? 'apv' : /^#(office|apv|tasks|sp|chat|perf|people|cal|settings)$/.test(location.hash) ? location.hash.slice(1) : 'office'), taskSeg: '팀별 업무', taskFilter: '진행', teamF: '전체', taskView: '진행 업무', spFilter: '진행', spOpen: null, ideaFilter: '전체', chan: '# 전체', dm: null, calMonth: null, calSel: null, peopleSeg: '명부', apv: null, apvMember: null, choice: {} };
 const TEAMS = ['비서실', '콘텐츠기획팀', '에디터팀', 'SNS관리팀', '분석팀', '협업팀'];
 const TC = { '콘텐츠기획팀': '#F08C6E', 'SNS관리팀': '#E6B04A', '협업팀': '#5B83C9', '분석팀': '#8A7FC0', '에디터팀': '#6FA06B', '비서실': '#2A2C31' };
 const HAIR = { '지연': '#3A2A24', '수지': '#6B4A38', '성오': '#4A3A30' };
@@ -218,7 +220,7 @@ function spNext(s) {
 const SP_FLOW = ['신청함', '제안받음', '진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'];
 const SP_MONEY = ['구매가', '페이백', '광고비', '제품가', '실입금', '출금액'];
 const SP_FIELDS = ['협찬 경로', '브랜드', '제품', '채널', '유형', '제품가', '구매가', '페이백', '광고비', '실입금', '금액·제공', '발표일', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '입금일', '출금액', '메모'];
-const KIND = { '협찬 마감': '#D9614A', '촬영': '#7D93B0', '업로드': '#FF6A3D', '콘텐츠': '#93AE8E', '기타': '#B5B5B0' };
+const KIND = { '협찬 마감': '#D9614A', '촬영': '#7D93B0', '업로드': '#FF6A3D', '병원': '#C07BB5', '콘텐츠': '#93AE8E', '기타': '#B5B5B0' };
 const CATS = ['미싱', '요리', '집·살림', '선물', '콘텐츠 참고', '일', '기타'];
 const RANKS = ['인턴', '사원', '대리', '과장', '팀장', '실장'];
 const APPS = ['뮤즈', '피클', '부비', '키링'];
@@ -286,6 +288,17 @@ const todayStr = () => kst().slice(0, 10);
 const nowMin = () => { const t = kst(); return Number(t.slice(11, 13)) * 60 + Number(t.slice(14, 16)); };
 function toMin(s) { const m = String(s || '').match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
 function dateOf(s) { return String(s || '').slice(0, 10); }
+/* 날짜는 '12월 19일'처럼 한국식 (올해가 아니면 연도도) */
+function kdate(v) { const d = dateOf(v); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return String(v || ''); return (d.slice(0, 4) !== todayStr().slice(0, 4) ? d.slice(0, 4) + '년 ' : '') + Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8, 10)) + '일'; }
+/* 아이폰 날짜 칸은 영어(Dec 19, 2026)로 나와서: 칸 글자는 숨기고 위에 '12월 19일'을 겹쳐 보여줘요. 누르면 날짜 고르기는 그대로 */
+function kDates(root) {
+  (root || document).querySelectorAll('input[type=date]:not([data-kd])').forEach(i => {
+    i.dataset.kd = 1; const w = document.createElement('span'); w.className = 'kdw'; i.parentNode.insertBefore(w, i); w.appendChild(i);
+    const t = document.createElement('span'); t.className = 'kdt'; w.appendChild(t);
+    const up = () => { t.textContent = i.value ? kdate(i.value) : '날짜 선택'; t.classList.toggle('ph', !i.value); };
+    i.addEventListener('input', up); i.addEventListener('change', up); up();
+  });
+}
 function addDays(ds, n) { const d = new Date(ds + 'T12:00:00+09:00'); d.setDate(d.getDate() + n); return kst(d).slice(0, 10); }
 function dday(due) {
   if (!due) return '';
@@ -720,6 +733,7 @@ function teamTag(team) { return `<span class="tag" style="background:${teamColor
 const IC = {
   office: '<path d="M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-3-5-3-5-1s3 1 5 1zM12 8c1.5-3 5-3 5-1s-3 1-5 1z"/>',
   task: '<path d="M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
   apv: '<path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>',
   cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
@@ -770,6 +784,7 @@ function render(force) { syncBadge(); setTimeout(loadOg, 80); setTimeout(cutFold
   renderNav();
   syncPill();
   if (out.after) out.after();
+  kDates($('#view'));
   { const mi = $('#msgIn'); if (mi && mi.value) growMsg(mi); }
 }
 function header(title, sub, right) {
@@ -780,7 +795,7 @@ function renderNav() {
   const n = pendingApprovals().length;
   const un = unread();
   const dueN = (S.tasks || []).filter(t => !DONE.includes(t['상태']) && dateOf(t['마감']) === todayStr()).length;
-  const items = [['office', '사무실', 'office'], ['chat', '메신저', 'chat'], ['tasks', '업무', 'task'], ['apv', '결재', 'apv'], ['perf', '성과', 'chart'], ['cal', '일정', 'cal'], ['people', '인사', 'people']];
+  const items = [['office', '사무실', 'office'], ['chat', '메신저', 'chat'], ['apv', '결재', 'apv'], ['sp', '협찬', 'gift'], ['perf', '성과', 'chart'], ['cal', '일정', 'cal']];
   $('#nav').innerHTML = items.map(([k, label, ic]) => `<button class="${UI.tab === k ? 'on' : ''}" data-act="go" data-tab="${k}">${svg(ic, 22, UI.tab === k ? 2.2 : 1.8)}${label}${k === 'apv' && n ? `<span class="bd">${n}</span>` : ''}${k === 'chat' && un ? `<span class="bd">${un > 99 ? '99+' : un}</span>` : ''}</button>`).join('');
 }
 
@@ -831,20 +846,31 @@ VIEWS.office = function () {
   <div class="grid3 pad" style="margin-bottom:12px">
     <div class="stat"><p class="k">근무 중</p><p class="v num">${working}<span class="muted" style="font-size:13px">/${act.length}</span></p></div>
     <div class="stat tap" data-act="go" data-tab="apv"><p class="k">결재 대기</p><p class="v num" style="color:var(--act)">${apv}</p></div>
-    <div class="stat tap" data-act="go" data-tab="tasks"><p class="k">오늘 마감</p><p class="v num">${dueToday}</p></div>
+    <div class="stat tap" data-act="teamTasks"><p class="k">오늘 마감</p><p class="v num">${dueToday}</p></div>
   </div>
   ${perfCard()}
-  <div class="scene"><svg viewBox="0 0 130 140" shape-rendering="crispEdges" role="img" aria-label="사무실">${SCENE_BASE}${people}</svg>${signs}${pins}</div>
+  <div class="scene"><svg viewBox="0 0 130 140" shape-rendering="crispEdges" role="img" aria-label="사무실">${SCENE_BASE}${people}</svg>${signs}${pins}<button class="hrsign" data-act="go" data-tab="people" aria-label="인사">인사 ›</button></div>
   <div class="chips" style="padding-top:10px;padding-bottom:4px;flex-wrap:wrap;overflow:visible">${badges}</div>
   <div class="row pad" style="gap:10px;font-size:11px;color:var(--mu)"><span class="row" style="gap:4px"><i style="width:8px;height:8px;border-radius:50%;background:#7CC69A"></i>근무 중</span><span class="row" style="gap:4px"><i style="width:8px;height:8px;border-radius:50%;background:#F1CF6B"></i>자리 비움·확인 없음</span><span class="row" style="gap:4px"><i style="width:8px;height:8px;border-radius:50%;background:#D5D5D0"></i>출근 전·퇴근</span></div>
   <div class="pad" style="margin-top:14px">
-    ${brief ? `<div class="card tap" data-act="go" data-tab="chat"><div class="row">${av(brief['보낸 사람'], 34)}<div><p style="margin:0;font-size:13px;font-weight:700">${esc(brief['보낸 사람'])} <span class="muted" style="font-weight:400">· 오늘의 브리핑</span></p><p class="num muted" style="margin:2px 0 0;font-size:11px">${esc(String(brief['일시']).slice(11, 16))}</p></div></div><p style="margin:10px 0 0;font-size:14px;line-height:1.55;white-space:pre-wrap">${esc(brief['내용'])}</p><p style="margin:8px 0 0;font-size:13px;font-weight:700;color:var(--act)">메신저에서 전체 보기 →</p></div>`
+    ${brief ? `<div class="card tap" data-act="briefOpen" data-id="${esc(brief['메시지ID'] || '')}"><div class="row">${av(brief['보낸 사람'], 34)}<div><p style="margin:0;font-size:13px;font-weight:700">${esc(brief['보낸 사람'])} <span class="muted" style="font-weight:400">· 오늘의 브리핑</span></p><p class="num muted" style="margin:2px 0 0;font-size:11px">${esc(String(brief['일시']).slice(11, 16))}</p></div></div><ul style="margin:10px 0 0;padding-left:18px;font-size:14px;line-height:1.55">${briefSum(brief['내용']).map(x => `<li>${esc(x)}</li>`).join('')}</ul><p style="margin:8px 0 0;font-size:13px;font-weight:700;color:var(--act)">브리핑 전문 보기 →</p></div>`
       : `<div class="card"><p style="margin:0;font-size:13px" class="muted">아직 오늘 브리핑이 없어요. 아침 7~8시에 올라와요.</p></div>`}
-    ${doing.length ? `<p class="sec">지금 하는 일</p><div class="list">${doing.map(x => `<div class="li row">${av(x.s['이름'], 28)}<div style="min-width:0"><p style="margin:0;font-size:13px;font-weight:700">${esc(x.s['이름'])}</p><p style="margin:1px 0 0;font-size:12px" class="muted">${esc(x.p.doing)}</p></div></div>`).join('')}</div>` : ''}
+    ${doing.length ? `<p class="sec">지금 하는 일</p><div class="list">${doing.map(x => `<div class="li row">${av(x.s['이름'], 28)}<div style="min-width:0"><p style="margin:0;font-size:13px;font-weight:700">${esc(x.s['이름'])}</p><p style="margin:1px 0 0;font-size:12px" class="muted">${esc(shortDoing(x.p.doing))}</p></div></div>`).join('')}</div>` : ''}
   </div>`;
   return { top, body };
 };
 
+/* 브리핑: 전문은 '브리핑 전문 보기' 한 곳, 사무실은 요약 3줄 */
+function isBrief(m) { return !!m && m['보낸 사람'] === '명성' && m['채널'] === '# 전체' && Number(String(m['일시'] || '').slice(11, 13)) < 10 && !/\[\[/.test(String(m['내용'] || '')); }
+function briefSum(txt) { return String(stripCodes(txt) || '').split('\n').map(x => x.replace(/^[\s\-•·*#\d.)]+/, '').trim()).filter(x => x && !/^(대표님|안녕)/.test(x)).slice(0, 3).map(x => x.length > 48 ? x.slice(0, 47) + '…' : x); }
+/* 지금 하는 일: 코드·괄호 빼고 한 문장 짧게 */
+function shortDoing(t) { let x = stripCodes(t).replace(/\([^)]*\)/g, '').replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim(); x = x.split(/(?<=[.!?。])\s|\n|\s[·|]\s/)[0].replace(/[.。]$/, ''); return x.length > 28 ? x.slice(0, 27) + '…' : x; }
+/* 메신저: 보고 전문은 보고 카드에만 → 메신저에선 한 줄 알림 */
+function msgReport(m) {
+  const raw = String(m['내용'] || ''); if (raw.length < 160 || /\[\[(협찬|스튜디오):/.test(raw)) return null;
+  const t = new Date(String(m['일시']).replace(' ', 'T') + '+09:00').getTime();
+  return (S.reports || []).find(r => r['직원'] === m['보낸 사람'] && Math.abs(new Date(String(r['작성 일시']).replace(' ', 'T') + '+09:00').getTime() - t) <= 90 * 60000) || null;
+}
 /* 메신저 */
 const CHANNELS = ['# 전체', '# 콘텐츠기획팀', '# SNS관리팀', '# 협업팀', '# 분석팀', '# 에디터팀', '# 비서실'];
 /* 긴 채팅은 6줄쯤에서 접고 '펼쳐보기' */
@@ -899,6 +925,12 @@ VIEWS.chat = function () {
       return sep + `<div class="me">${fold(m, linkify(m['내용']))}<div class="row" style="gap:8px;margin-top:4px"><span style="font-size:11px;color:var(--mu2)">${esc(String(m['일시']).slice(11, 16))} · ${st}</span>${linked ? `<span class="tag">업무 등록됨</span>` : (m._tmp ? '' : `<button class="btn sm" data-act="msgToTask" data-id="${esc(m['메시지ID'])}">업무로 등록</button>`)}</div></div>`;
     }
     const st = staffBy(m['보낸 사람']);
+    const rp = isBrief(m) ? null : msgReport(m);
+    if (isBrief(m) || rp) {
+      const line = isBrief(m) ? '📋 오늘의 브리핑을 올렸어요' : '📝 보고 올렸어요 · ' + stripCodes(rp['한 줄 요약'] || taskTitles(rp) || '보고');
+      const btn = isBrief(m) ? `<button class="more" data-act="briefOpen" data-id="${esc(m['메시지ID'] || '')}">브리핑 보기 ›</button>` : `<button class="more" data-act="rptOpen" data-id="${esc(rp['보고ID'])}" data-r="${esc(rp._r || '')}">보고 보기 ›</button>`;
+      return sep + `<div class="msg">${st ? av(m['보낸 사람'], 34) : '<span style="width:34px"></span>'}<div style="min-width:0;flex:1"><p style="margin:0;font-size:13px;font-weight:700">${esc(m['보낸 사람'])} <span class="muted" style="font-weight:400">${st ? esc(st['직급'] + ' · ' + st['팀']) : ''}</span> <span class="num" style="font-size:11px;color:var(--mu2);font-weight:500">${esc(String(m['일시']).slice(11, 16))}</span></p><div style="margin-top:4px"><span class="bub">${esc(line)}</span><br>${btn}</div></div></div>`;
+    }
     return sep + `<div class="msg">${st ? av(m['보낸 사람'], 34) : '<span style="width:34px"></span>'}<div style="min-width:0;flex:1"><p style="margin:0;font-size:13px;font-weight:700">${esc(m['보낸 사람'])} <span class="muted" style="font-weight:400">${st ? esc(st['직급'] + ' · ' + st['팀']) : ''}</span> <span class="num" style="font-size:11px;color:var(--mu2);font-weight:500">${esc(String(m['일시']).slice(11, 16))}</span></p><div style="margin-top:4px">${fold(m, ddayRed(/\[\[(협찬|스튜디오):/.test(m['내용']) ? spMsg(brk(m['내용'])) : sx(brk(m['내용']))))}</div></div></div>`;
   }).join('');
   const top = header('메신저', `${staffActive().filter(s => presence(s['이름']).color === 'on').length}명 근무 중 · 답장은 최대 30분 안에`);
@@ -909,8 +941,14 @@ VIEWS.chat = function () {
   return { top, body, after: () => { if (UI.chatScroll) { const v = $('#view'); v.scrollTop = v.scrollHeight; UI.chatScroll = false; } } };
 };
 
-/* 업무 */
-VIEWS.tasks = function () {
+/* 협찬 탭: 협찬 + 아이디어함 */
+VIEWS.sp = function () {
+  const segs = `<div class="seg fix">${['협찬', '아이디어'].map(x => `<button class="${(UI.spSeg || '협찬') === x ? 'on' : ''}" data-act="spSeg" data-s="${x}">${x}</button>`).join('')}</div>`;
+  return (UI.spSeg || '협찬') === '아이디어' ? ideasView(segs) : sponsorView(segs);
+};
+/* 업무는 이제 인사 안에 있어요 */
+VIEWS.tasks = function () { UI.tab = 'people'; UI.peopleSeg = '업무'; return VIEWS.people(); };
+VIEWS.tasksOld = function () {
   const segs = `<div class="seg fix">${['팀별 업무', '정기 업무', '협찬', '아이디어'].map(s => `<button class="${UI.taskSeg === s ? 'on' : ''}" data-act="taskSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
   if (UI.taskSeg === '아이디어') return ideasView(segs);
   if (UI.taskSeg === '정기 업무') return recurringView(segs);
@@ -970,16 +1008,21 @@ function ideasView(segs) {
   list = list.filter(i => qHit('idea', i['출처'], i['메모'], i['AI 메모'], i['카테고리'], i['링크']));
   const ipg = pageOf('idea:' + K + ':' + (UI.ideaSub || ''), list, 10);
   const filters = [];
-  const cards = ipg.items.map(i => { const src = String(i['출처'] || ''), link = String(i['링크'] || ''), longSrc = src.length > 10, og = /instagram\.com|youtu\.?be/.test(link);
-    const srcTag = longSrc ? (/instagram/.test(link) ? '인스타' : /youtu/.test(link) ? '유튜브' : '기타') : (src || '기타');
-    return `<div class="card"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag">${esc(srcTag)}</span>${i['카테고리'] && i['카테고리'] !== K ? `<span class="tag" style="background:#FFF1EC;color:var(--act)">${esc(i['카테고리'])}</span>` : ''}${i['벨라 반응'] === '좋아' ? '<span class="tag" style="background:#FFE8EC;color:#D6336C">♥</span>' : ''}<span class="num muted" style="margin-left:auto;font-size:11px">${esc(md(i['저장 일시']))}</span></div>
-    <div class="row" style="gap:10px;align-items:flex-start;margin-top:8px">${og ? `<a href="${esc(link)}" target="_blank" rel="noopener" style="flex-shrink:0"><img data-og="${esc(link)}" alt="" style="width:72px;height:90px;object-fit:cover;border-radius:8px;background:var(--soft);display:block"></a>` : ''}<div style="flex:1;min-width:0">${longSrc ? `<p style="margin:0;font-size:14px;font-weight:700;line-height:1.45;overflow-wrap:anywhere">${esc(src)}</p>` : ''}
-    ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:4px;margin-top:${longSrc ? 4 : 0}px;font-size:12px;word-break:break-all">${svg('link', 14)}${esc(link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48))}</a>` : ''}</div></div>
-    ${i['메모'] ? `<p style="margin:6px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap">${esc(i['메모'])}</p>` : ''}
-    ${i['AI 메모'] ? `<p class="review">콘텐츠기획팀 메모 · ${esc(i['AI 메모'])}</p>` : ''}
+  const numK = v => { const n = Number(String(v || '').replace(/[^\d.]/g, '')); return !n ? String(v || '') : n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + '만' : n.toLocaleString('ko-KR'); };
+  const cards = ipg.items.map(i => { const src = stripCodes(i['출처'] || ''), link = String(i['링크'] || ''), og = /instagram\.com|youtu\.?be/.test(link);
+    const title = (src.length > 10 ? src : '') || stripCodes(i['메모'] || '') || (/instagram/.test(link) ? '인스타 게시물' : /youtu/.test(link) ? '유튜브 영상' : src || '아이디어');
+    const can = String(i['따라하기 가능'] || '').trim(), apply = stripCodes(i['벨라 적용'] || '');
+    const canTag = can ? `<span class="tag" style="${/불가|어려|X|아니/.test(can) ? 'background:#EFEFEF;color:#6E6E73' : 'background:#E8F5EC;color:#1F6B43'}">${/^(TRUE|O|가능|yes)$/i.test(can) ? '따라하기 가능' : /^(FALSE|X|불가|no)$/i.test(can) ? '따라하기 어려움' : esc(can)}</span>` : '';
+    const open = (inner, st) => link ? `<a href="${esc(link)}" target="_blank" rel="noopener" style="${st || ''};text-decoration:none;color:inherit">${inner}</a>` : inner;
+    const why = [i['메모'] && src.length > 10 ? '메모 · ' + stripCodes(i['메모']) : '', i['AI 메모'] ? '왜 뜨는지 · ' + stripCodes(i['AI 메모']) : ''].filter(Boolean);
+    return `<div class="card">${og ? open(`<img data-og="${esc(link)}" alt="" style="width:100%;aspect-ratio:4/5;max-height:340px;object-fit:cover;border-radius:12px;background:var(--soft);display:block">`, 'display:block;margin-bottom:10px') : ''}
+    ${open(`<p class="clamp1" style="margin:0;font-size:15px;font-weight:700;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</p>`, 'display:block')}
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${i['조회수'] ? `<span class="tag">▶ ${esc(numK(i['조회수']))}</span>` : ''}${i['좋아요'] ? `<span class="tag">♥ ${esc(numK(i['좋아요']))}</span>` : ''}${canTag}${i['벨라 반응'] === '좋아' ? '<span class="tag" style="background:#FFE8EC;color:#D6336C">♥ 저장</span>' : ''}<span class="num muted" style="margin-left:auto;font-size:11px">${esc(md(i['저장 일시']))}</span></div>
+    ${apply ? `<p style="margin:8px 0 0;font-size:13.5px;line-height:1.5"><b style="color:var(--act)">벨라 적용</b> · ${esc(apply)}</p>` : ''}
+    ${why.length ? `<details style="margin-top:6px"><summary class="muted" style="font-size:12px;cursor:pointer">설명 보기</summary>${why.map(x => `<p class="muted" style="margin:6px 0 0;font-size:12.5px;line-height:1.55;white-space:pre-wrap">${esc(x)}</p>`).join('')}</details>` : ''}
     ${gone(i) && i['반응 이유'] ? `<p class="muted" style="margin:6px 0 0;font-size:12px">삭제 이유 · ${esc(i['반응 이유'])}</p>` : ''}
     <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${i._tmp ? '' : gone(i) ? `<button class="btn sm" data-act="ideaRestore" data-id="${esc(i['아이디어ID'])}">되살리기</button>` : `<button class="btn sm ${i['벨라 반응'] === '좋아' ? 'pri' : ''}" data-act="ideaLike" data-id="${esc(i['아이디어ID'])}">${i['벨라 반응'] === '좋아' ? '♥ 좋아요' : '♡ 좋아요'}</button>${i['연결 업무ID'] && !/^R\d/.test(i['연결 업무ID']) ? `<span class="tag">업무 연결됨</span>` : `<button class="btn sm" data-act="ideaToTask" data-id="${esc(i['아이디어ID'])}">업무로 넘기기</button>`}<button class="btn sm" data-act="ideaDel" data-id="${esc(i['아이디어ID'])}" style="margin-left:auto;color:var(--mu)">삭제</button>`}</div></div>`; }).join('');
-  const top = header('업무', '공유한 아이디어는 콘텐츠기획팀이 매일 아침 정리해요');
+  const top = header('협찬', '공유한 아이디어는 콘텐츠기획팀이 매일 아침 정리해요');
   const body = segs + `<form class="pad" data-form="idea" style="margin-bottom:14px"><div class="card" style="background:var(--soft);border:0"><input id="ideaUrl" placeholder="릴스·영상 링크 붙여넣기" inputmode="url" autocomplete="off" style="background:#fff"><input id="ideaMemo" placeholder="메모 (왜 저장했는지 한 줄)" autocomplete="off" style="background:#fff;margin-top:8px"><div class="chips" style="padding:10px 0 0">${CATS.map(c => `<button type="button" class="chip" data-act="pickCat" data-c="${c}">${c}</button>`).join('')}</div><button class="btn pri" style="width:100%;margin-top:10px">아이디어 저장</button></div></form>
   <div class="seg" style="margin:0 20px 4px;overflow-x:auto;white-space:nowrap">${kinds.map(k => `<button class="${K === k ? 'on' : ''}" data-act="ideaKind" data-k="${esc(k)}">${esc(k)} <span class="num" style="font-size:11px;opacity:.6">${cnt(k)}</span></button>`).join('')}</div>
   ${searchBox('idea', '메모·출처로 찾기')}
@@ -1087,24 +1130,34 @@ function sponsorView(segs) {
   if (!FL[UI.spFilter]) UI.spFilter = '진행';
   const list = all.filter(FL[UI.spFilter]);
   const cards = list.map(s => {
-    const dd = s['업로드 마감'] && !spDone(s) ? (s['단계'] === '신청함' ? '발표 ' : '') + dday(s['업로드 마감']) : '';
-    const i = SP_FLOW.indexOf(s['단계']);
-    const bar = SP_FLOW.map((x, k) => `<i style="flex:1;height:4px;border-radius:2px;background:${k <= i ? 'var(--act)' : 'var(--line)'}"></i>`).join('');
-    return `<div class="card tap" data-act="spOpen" data-id="${esc(s['협찬ID'])}"><div class="row" style="gap:6px">${spStageTag(s['단계'])}${s['채널'] ? `<span class="tag">${esc(s['채널'])}</span>` : ''}${s['협찬 경로'] ? `<span class="tag" style="background:#EEF3FF;color:#2A4A9A">via ${esc(s['협찬 경로'])}</span>` : ''}${s['정산'] === '적립됨' && s['단계'] === '업로드 완료' ? '<span class="tag" style="background:#FFF4CC;color:#5C4300">💰 적립됨</span>' : ''}<span class="num" style="margin-left:auto;font-size:12px;font-weight:600;color:${/(^| )(오늘|D-1|D-2|D\+\d+)$/.test(dd) ? 'var(--act)' : 'var(--mu)'}">${esc(dd)}</span></div>
-      <p style="margin:8px 0 0;font-size:15px;font-weight:700">${esc(spName(s))}</p>
-      ${s['금액·제공'] ? `<p class="muted" style="margin:3px 0 0;font-size:12px">${esc(s['금액·제공'])}${s['정산'] ? ' · 정산 ' + esc(s['정산']) : ''}</p>` : ''}
-      ${i >= 0 ? `<div class="row" style="gap:3px;margin-top:8px">${bar}</div>` : ''}
-      ${s['빠진 정보'] ? `<p class="review" style="margin-top:8px">빠진 정보 · ${esc(s['빠진 정보'])}</p>` : ''}
+    const ann = s['단계'] === '신청함' && dateOf(s['발표일']) ? '발표 ' + dday(s['발표일']) : '';
+    const dd = ann || (s['업로드 마감'] && !spDone(s) && s['단계'] !== '신청함' ? '마감 ' + dday(s['업로드 마감']) : '');
+    const chs = String(s['채널'] || '').split(/\s*[,/·]\s*/).filter(x => x && x.length <= 8).slice(0, 3);
+    return `<div class="card tap" data-act="spOpen" data-id="${esc(s['협찬ID'])}"><div class="row" style="gap:6px">${chs.map(c => `<span class="tag">${esc(c)}</span>`).join('')}<span class="num" style="margin-left:auto;font-size:12px;font-weight:600;color:${/ (오늘|D-1|D-2|D\+\d+)$/.test(dd) ? 'var(--act)' : 'var(--mu)'}">${esc(dd)}</span></div>
+      <p style="margin:${chs.length || dd ? 8 : 0}px 0 0;font-size:15px;font-weight:700">${esc(stripCodes(spName(s)))}</p>
+      ${s['금액·제공'] ? `<p class="muted" style="margin:3px 0 0;font-size:12px">${esc(stripCodes(s['금액·제공']))}</p>` : ''}
       ${s['단계'] === '정리 대기' ? '<p class="muted" style="margin:6px 0 0;font-size:12px">협업팀이 정리 중이에요</p>' : ''}</div>`;
   }).join('');
-  const top = header('업무', '등록하면 협업팀이 이어받아 역할을 나눠요');
+  const top = header('협찬', '등록하면 협업팀이 이어받아 역할을 나눠요');
   const body = segs + `<div class="pad" style="margin-bottom:14px"><button class="btn pri" style="width:100%" data-act="spForm">+ 협찬 등록</button><details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer">빠르게: 링크·메일만 대충 던지기</summary><div class="card" style="background:var(--soft);border:0;margin-top:8px"><textarea id="spText" rows="3" placeholder="협찬 링크, 메일 내용, 대충 메모 그대로 붙여넣기" style="background:#fff"></textarea><button class="btn" style="width:100%;margin-top:10px" data-act="spDrop">협찬 던지기</button></div></details></div>
   ${(() => { const w = spWalletPending().filter(x => x['정산'] === '적립됨' || ['업로드 완료', '정산 완료'].includes(x['단계'])); if (!w.length) return ''; const tot = w.reduce((a, x) => a + spPoint(x), 0); return `<div class="pad" style="margin-bottom:10px"><div class="card" style="background:#EEF3FF;border:0"><div class="row" style="gap:8px"><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">💰 스타일씨 지갑</p><p class="muted" style="margin:2px 0 0;font-size:12px">출금 전 ${w.length}건 · <span class="num">${tot.toLocaleString('ko-KR')}</span>원 · 3.3% 제외하면 약 <span class="num">${Math.round(tot * 0.967).toLocaleString('ko-KR')}</span>원</p></div><button class="btn sm pri" data-act="spWdOpen">출금 정산</button></div></div></div>`; })()}
   <div class="chips">${Object.keys(FL).map(f => `<button class="chip ${UI.spFilter === f ? 'on' : ''}" data-act="spFilter" data-f="${f}">${f} ${all.filter(FL[f]).length}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">해당하는 협찬이 없어요.</div>'}</div>`;
   return { top, body };
 }
 const SPF_STAGE = [['진행 확정', '당첨·진행 확정'], ['제안받음', '제안받음'], ['신청함', '신청함']];
-const SPF_CH = ['블로그', '인스타 피드', '릴스', '쇼츠', '구매평', '유튜브'];
+const SPF_CH = ['릴스', '피드', '스토리', '구매평', '블로그', '쇼츠', '스레드', '이미지 전송'];
+const SP_ROUTE_BASE = ['인스타 모집글', '인스타 DM 제안', '스타일씨', '리뷰웨이브', '클라우드리뷰', '콜드메일', '직접 제안'];
+/* 드롭다운: 기본 목록 + '＋ 추가'로 넣은 값(이 폰) + 시트에 이미 쓰인 짧은 값 */
+function dropList(key, base, col) {
+  let mine = []; try { mine = JSON.parse(localStorage.getItem('dl:' + key) || '[]'); } catch (e) {}
+  const used = col ? (S.sponsors || []).map(x => String(x[col] || '').trim()).filter(v => v && v.length <= 10 && !/[,(]/.test(v)) : [];
+  return [...new Set([...base, ...mine, ...used])];
+}
+function dropAdd(key, v) { let mine = []; try { mine = JSON.parse(localStorage.getItem('dl:' + key) || '[]'); } catch (e) {} if (!mine.includes(v)) { mine.push(v); try { localStorage.setItem('dl:' + key, JSON.stringify(mine)); } catch (e) {} } }
+function dropSel(field, cur, list, key) {
+  cur = String(cur || '').trim(); const ls = list.slice(); if (cur && !ls.includes(cur)) ls.unshift(cur);
+  return `<label class="f"><span>${field}</span><select data-spf="${field}" data-addsel="${key}" data-prev="${esc(cur)}"><option value="">선택 안 함</option>${ls.map(v => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('')}<option value="__add">＋ 추가</option></select></label>`;
+}
 /* 협찬 유형: 기본 4개 + 직접 추가한 유형(이 폰에 저장) + 시트에 이미 쓰인 유형 */
 const SP_KIND_BASE = ['제품제공', '페이백', '광고', '공동구매'];
 const spKindNorm = v => ({ '제품 제공': '제품제공', '광고비': '광고' })[String(v || '').trim()] || String(v || '').trim();
@@ -1145,7 +1198,7 @@ function spfMoney(kind) {
 const won = v => { const n = Number(String(v || '').replace(/[^\d]/g, '')); return n ? n.toLocaleString('ko-KR') + '원' : ''; };
 function spfAmount(F) { return spfMoney(F.kind).map(([k, l]) => won(F[k]) && l + ' ' + won(F[k])).filter(Boolean).join(' · '); }
 /* 예전에 등록한 협찬처를 한두 글자만 쳐도 아래에 띄워요 */
-function spRoutes(all) { const seen = {}, out = []; ['인스타 DM', '스타일씨', '레뷰', '리뷰노트', '쿠팡 체험단', '메일'].concat((S.sponsors || []).slice().reverse().map(s => String(s['협찬 경로'] || '').trim())).forEach(r => { if (r && !seen[r]) { seen[r] = 1; out.push(r); } }); return all ? out : out.slice(0, 9); }
+function spRoutes(all) { const seen = {}, out = []; SP_ROUTE_BASE.concat((S.sponsors || []).slice().reverse().map(s => String(s['협찬 경로'] || '').trim())).forEach(r => { if (r && !seen[r]) { seen[r] = 1; out.push(r); } }); return all ? out : out.slice(0, 9); }
 function spBrands() { const seen = {}; return (S.sponsors || []).slice().reverse().map(s => String(s['브랜드'] || '').trim()).filter(b => b && !seen[b] && (seen[b] = 1)); }
 function spSuggest(v, el) {
   /* 브랜드·협찬 경로 칸: 한두 글자만 쳐도 예전에 쓴 이름을 아래에 띄워요 (등록·수정 화면 모두) */
@@ -1167,19 +1220,38 @@ function shrinkImg(file, max) {
 function spSheet(id) {
   const s = (S.sponsors || []).find(x => x['협찬ID'] === id); if (!s) return;
   UI.spOpen = id;
-  const big = { '표기 문구': 1, '빠진 정보': 1, '메모': 1 };
-  const fld = k => k === '유형' ? (() => { const cur = spKindNorm(s['유형']), ks = spKinds(); if (cur && !ks.includes(cur)) ks.push(cur); return `<label class="f"><span>유형</span><select data-spf="유형" data-kindsel="1" data-prev="${esc(cur)}"><option value="">선택 안 함</option>${ks.map(v => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('')}<option value="__add">＋ 유형 추가</option></select></label>`; })() : big[k] ? `<label class="f"><span>${k}</span><textarea data-spf="${k}" rows="2">${esc(s[k] || '')}</textarea></label>` : `<label class="f"><span>${k}</span><input data-spf="${k}" value="${esc(/마감|발표일|입금일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || '')}"${/마감|발표일|입금일/.test(k) ? ' type="date"' : SP_MONEY.includes(k) ? ' inputmode="numeric" placeholder="원 단위 숫자"' : ''}></label>${spQuick(k)}`;
+  const DATE = /마감|발표일|입금일/;
+  const inp = k => k === '유형' ? (() => { const cur = spKindNorm(s['유형']), ks = spKinds(); if (cur && !ks.includes(cur)) ks.push(cur); return `<label class="f"><span>유형</span><select data-spf="유형" data-kindsel="1" data-prev="${esc(cur)}"><option value="">선택 안 함</option>${ks.map(v => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('')}<option value="__add">＋ 유형 추가</option></select></label>`; })()
+    : k === '채널' ? dropSel('채널', s['채널'], dropList('ch', SPF_CH, '채널'), 'ch')
+    : k === '협찬 경로' ? dropSel('협찬 경로', s['협찬 경로'], dropList('route', SP_ROUTE_BASE, '협찬 경로'), 'route')
+    : ['빠진 정보', '메모', '표기 문구', '필수 키워드'].includes(k) ? `<label class="f"><span>${k}</span><textarea data-spf="${k}" rows="2">${esc(s[k] || '')}</textarea></label>`
+    : `<label class="f"><span>${k}</span><input data-spf="${k}" value="${esc(DATE.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || '')}"${DATE.test(k) ? ' type="date"' : SP_MONEY.includes(k) ? ' inputmode="numeric" placeholder="원 단위 숫자"' : k === '가이드 링크' ? ' inputmode="url" placeholder="https://"' : ''}></label>${spQuick(k)}`;
+  const BASIC = ['협찬 경로', '브랜드', '제품', '채널', '유형', '금액·제공', '발표일', '업로드 마감'];
+  const MONEY = ['제품가', '구매가', '페이백', '광고비', '실입금', '정산', '입금일', '출금액'];
+  const TEXT = ['빠진 정보', '메모', '필수 키워드', '표기 문구', '가이드 링크'];
+  const moneyOpen = ['업로드 완료', '정산 완료'].includes(s['단계']);
   const canReq = !s['연결 콘텐츠ID'] && !spDone(s) && !['정리 대기', '신청함'].includes(s['단계']);
-  openSheet(`<div class="row" style="gap:6px;margin-right:44px">${spStageTag(s['단계'])}<span class="muted" style="font-size:12px">${esc(s['협찬ID'])}${s['연결 콘텐츠ID'] ? ' · 콘텐츠 ' + esc(s['연결 콘텐츠ID']) : ''}</span></div>
-  <h2 style="margin-top:6px">${esc(spName(s))}</h2>
-  ${canReq ? `<a class="btn ac" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px" href="${STUDIO_PAGE}?k=${encodeURIComponent(KEY)}&sp=${encodeURIComponent(s['협찬ID'])}" target="_top">🎬 스튜디오로 원고 요청</a>` : ''}
-  ${(() => { let ph = []; try { ph = JSON.parse(s['가이드 사진'] || '[]'); } catch (e) {} return ph.length ? `<p class="sec" style="margin-top:12px">가이드 사진</p><div class="ph">${ph.map(fid => `<a href="https://drive.google.com/file/d/${esc(fid)}/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${esc(fid)}&sz=w300" alt="" loading="lazy"></a>`).join('')}</div>` : ''; })()}
-  ${/^https?:/.test(s['가이드 링크'] || '') ? `<a href="${esc(s['가이드 링크'])}" target="_blank" rel="noopener" class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px">가이드 열기</a>` : ''}
-  ${(() => { const FLOW = ['진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료']; const cur = s['단계'] || '정리 대기', ci = FLOW.indexOf(cur), nx = spNext(s); const flow = FLOW.filter(x => x !== '주문 완료' || cur === '주문 완료' || (nx && nx[0] === '주문 완료') || ci > 1); return `<div class="spstep">${flow.map(x => { const k = FLOW.indexOf(x); return `<span class="${x === cur ? 'cur' : ci >= 0 && k < ci ? 'done' : ''}">${x}</span>`; }).join('')}</div>${nx && nx[0] === '정산 완료' ? `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spPaid" data-id="${esc(s['협찬ID'])}">${spFree(s) ? '정산 완료 (제품제공)' : '입금 확인'}</button><p class="muted" style="margin:6px 0 0;font-size:12px;text-align:center">${esc(nx[2])} '입금 확인'을 눌러주세요</p>` : nx ? `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spStep" data-id="${esc(s['협찬ID'])}" data-to="${esc(nx[0])}">${esc(nx[0])}</button><p class="muted" style="margin:6px 0 0;font-size:12px;text-align:center">${esc(nx[2])} '${esc(nx[0])}'${josa(nx[0])} 눌러주세요</p>` : !spWallet(s) && !spFree(s) && s['단계'] === '정산 완료' && !s['입금일'] ? `<button class="btn" style="width:100%;margin-top:10px" data-act="spPaid" data-id="${esc(s['협찬ID'])}">입금 확인 (입금일 적기)</button>` : ''}${s['입금일'] ? `<p class="muted" style="margin:8px 0 0;font-size:12px;text-align:center">입금 ${esc(dateOf(s['입금일']) || s['입금일'])}${s['실입금'] ? ' · ' + Number(String(s['실입금']).replace(/[^\d]/g, '')).toLocaleString('ko-KR') + '원' : ''}${s['출금액'] ? ' · 스타일씨 출금 ' + Number(String(s['출금액']).replace(/[^\d]/g, '')).toLocaleString('ko-KR') + '원' : ''}</p>` : ''}`; })()}
-  ${spWallet(s) && s['단계'] === '업로드 완료' ? (s['정산'] === '적립됨' ? `<div class="card" style="background:#EEF3FF;border:0;margin-top:10px;font-size:13px;line-height:1.55"><b>💰 스타일씨 지갑에 적립됨</b> · ${spPoint(s).toLocaleString('ko-KR')}원<br><span class="muted">출금하면 협찬 탭 위 '스타일씨 출금 정산'에서 여러 건을 한 번에 정리해요.</span></div><button class="btn" style="width:100%;margin-top:8px" data-act="spWallet" data-id="${esc(s['협찬ID'])}" data-v="">적립 표시 취소</button>` : `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spWallet" data-id="${esc(s['협찬ID'])}" data-v="적립됨">스타일씨 지갑에 적립됐어요</button><p class="muted" style="margin:6px 0 0;font-size:12px;text-align:center">포인트가 들어왔으면 눌러주세요. 통장 입금은 출금할 때 한 번에 정리해요.</p>`) : ''}
-  <details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer">단계 직접 고르기</summary><label class="f"><span>단계</span><select data-spf="단계">${SP_STAGES.map(x => `<option ${x === (s['단계'] || '정리 대기') ? 'selected' : ''}>${x}</option>`).join('')}</select></label></details>
-  ${SP_FIELDS.map(fld).join('')}
-  ${s['원문'] ? `<p class="sec" style="margin-top:14px">벨라가 던진 원문</p><div class="card" style="background:var(--soft);border:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(s['원문'])}</div>` : ''}
+  let ph = []; try { ph = JSON.parse(s['가이드 사진'] || '[]'); } catch (e) {}
+  const gl = /^https?:/.test(s['가이드 링크'] || '') ? s['가이드 링크'] : ph.length ? 'https://drive.google.com/file/d/' + ph[0] + '/view' : '';
+  const guide = gl ? `<a href="${esc(gl)}" target="_blank" rel="noopener" class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px">가이드 열기</a>` : '';
+  const FLOW = ['진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'];
+  const cur = s['단계'] || '정리 대기', ci = FLOW.indexOf(cur), nx = spNext(s);
+  const flow = FLOW.filter(x => x !== '주문 완료' || cur === '주문 완료' || (nx && nx[0] === '주문 완료') || ci > 1);
+  const next = nx && nx[0] === '정산 완료' ? `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spPaid" data-id="${esc(s['협찬ID'])}">${spFree(s) ? '정산 완료 (제품제공)' : '입금 확인'}</button>`
+    : nx ? `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spStep" data-id="${esc(s['협찬ID'])}" data-to="${esc(nx[0])}">${esc(nx[0])}</button>`
+    : !spWallet(s) && !spFree(s) && s['단계'] === '정산 완료' && !s['입금일'] ? `<button class="btn" style="width:100%;margin-top:10px" data-act="spPaid" data-id="${esc(s['협찬ID'])}">입금 확인 (입금일 적기)</button>` : '';
+  const wallet = spWallet(s) && s['단계'] === '업로드 완료' ? (s['정산'] === '적립됨' ? `<div class="card" style="background:#EEF3FF;border:0;margin-top:10px;font-size:13px;line-height:1.55"><b>💰 스타일씨 지갑에 적립됨</b> · ${spPoint(s).toLocaleString('ko-KR')}원<br><span class="muted">출금하면 협찬 탭 위 '출금 정산'에서 여러 건을 한 번에 정리해요.</span></div><button class="btn" style="width:100%;margin-top:8px" data-act="spWallet" data-id="${esc(s['협찬ID'])}" data-v="">적립 표시 취소</button>` : `<button class="btn pri" style="width:100%;margin-top:10px" data-act="spWallet" data-id="${esc(s['협찬ID'])}" data-v="적립됨">스타일씨 지갑에 적립됐어요</button>`) : '';
+  const paid = s['입금일'] ? `<p class="muted" style="margin:8px 0 0;font-size:12px;text-align:center">입금 ${esc(kdate(s['입금일']))}${s['실입금'] ? ' · ' + Number(String(s['실입금']).replace(/[^\d]/g, '')).toLocaleString('ko-KR') + '원' : ''}</p>` : '';
+  openSheet(`<h2 style="margin-right:44px">${esc(stripCodes(spName(s)))}</h2>
+  <p class="muted" style="margin:2px 0 0;font-size:12px">지금 단계 · ${esc(cur)}</p>
+  ${guide}${next}${wallet}${paid}
+  <details style="margin-top:10px"><summary class="muted" style="font-size:12px;cursor:pointer">단계 전체 보기 · 직접 고르기</summary><div class="spstep">${flow.map(x => { const k = FLOW.indexOf(x); return `<span class="${x === cur ? 'cur' : ci >= 0 && k < ci ? 'done' : ''}">${x}</span>`; }).join('')}</div><label class="f"><span>단계</span><select data-spf="단계" data-addsel="stage" data-prev="${esc(cur)}">${SP_STAGES.map(x => `<option ${x === cur ? 'selected' : ''}>${x}</option>`).join('')}</select></label></details>
+  ${BASIC.map(inp).join('')}
+  ${canReq ? `<a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px" href="${STUDIO_PAGE}?k=${encodeURIComponent(KEY)}&sp=${encodeURIComponent(s['협찬ID'])}" target="_top">🎬 스튜디오로 원고 요청</a>` : ''}
+  <details id="spMoney" style="margin-top:12px"${moneyOpen ? ' open' : ''}><summary style="font-size:14px;font-weight:700;cursor:pointer">돈 · 정산</summary>${MONEY.map(inp).join('')}</details>
+  <details style="margin-top:10px"><summary style="font-size:14px;font-weight:700;cursor:pointer">메모 · 가이드 · 원문</summary>${TEXT.map(inp).join('')}
+  ${ph.length ? `<p class="sec" style="margin-top:12px">가이드 사진</p><div class="ph">${ph.map(fid => `<a href="https://drive.google.com/file/d/${esc(fid)}/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${esc(fid)}&sz=w300" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
+  ${s['원문'] ? `<p class="sec" style="margin-top:14px">벨라가 던진 원문</p><div class="card" style="background:var(--soft);border:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(stripCodes(s['원문']))}</div>` : ''}</details>
   <button class="btn pri" style="width:100%;margin-top:14px" data-act="spSave" data-id="${esc(id)}">저장</button>`);
 }
 function recurringView(segs) {
@@ -1429,7 +1501,8 @@ function submitApproval(result) {
 const PKEYS = [['팔로워', '팔로워'], ['조회수', '조회'], ['상호작용', '상호작용'], ['프로필 방문', '프로필']];
 function perfName() { const s = staffActive().find(x => x['팀'] === '분석팀'); return s ? s['이름'] : '성오'; }
 function perfReports() {
-  return (S.reports || []).filter(r => r['직원'] === perfName() || /\[팔로워\]|팔로워\s*[:：]/.test(String(r['보고 내용'] || ''))).sort((a, b) => String(b['작성 일시']).localeCompare(String(a['작성 일시'])));
+  /* 아침 성과 리포트(정기업무 R03)만: 업무ID가 R03- 로 시작하는 보고 */
+  return (S.reports || []).filter(r => /^R03-/.test(String(r['업무ID'] || '').trim())).sort((a, b) => String(b['작성 일시']).localeCompare(String(a['작성 일시'])));
 }
 function perfParse(r) {
   const lines = String(r['보고 내용'] || '').split('\n').map(x => x.trim()).filter(Boolean);
@@ -1598,7 +1671,6 @@ VIEWS.perf = function () {
   </div>
   <div style="margin-top:12px;border-left:3px solid #FF6A3D;background:#FFF8F5;border-radius:0 12px 12px 0;padding:12px 14px"><p style="margin:0;font-size:12px;font-weight:700;color:var(--act)">${esc(perfName())}의 결론</p><p style="margin:6px 0 0;font-size:15px;font-weight:700;line-height:1.5">${esc(p.concl || '결론 없음')}</p>${p.detail && p.detail !== p.concl ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--mu)">${esc(p.detail)}</p>` : ''}</div>
   ${p.sug.length ? `<p class="sec">다음 방향</p>${p.sug.map(x => `<p style="margin:0 0 8px;font-size:14px;line-height:1.6">${linkify(x)}</p>`).join('')}` : ''}
-  ${sched ? `<p class="sec">추천 일정 <span class="muted" style="font-weight:400;font-size:12px">눌러서 일정에 넣어요</span></p><div class="list">${sched}</div>` : ''}
   <details style="margin-top:14px"><summary style="font-size:13px;font-weight:700;cursor:pointer">리포트 원문 보기</summary><div style="background:var(--soft);border-radius:12px;padding:12px;margin-top:8px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere">${linkify(r['보고 내용'] || '')}</div></details>
   <p class="sec">지난 리포트</p><div class="list">${list}</div></div>`;
   return { top, body };
@@ -1608,7 +1680,12 @@ VIEWS.perf = function () {
 /* 일정에서 숨길 것: AI가 결재 추천으로 넣은 '선택·확인·할 일' 같은 결정거리, 그리고 같은 일정 중복 */
 const EV_JUNK = /(선택|확인|할 일|댓글 달기|댓글 게시|초안|게시 실행|승인|결재|검토)/;
 const SP_AFTER = { '촬영': ['원고 작성', '검수', '업로드 완료', '정산 완료'], '마감': ['업로드 완료', '정산 완료'], '업로드': ['업로드 완료', '정산 완료'], '협찬 마감': ['업로드 완료', '정산 완료'] };
+/* 벨라 일정(촬영·업로드·마감·병원)만 보여요. 신청·발표 확인 같은 직원 일정은 시트에만 */
+const EV_STAFF = /신청|발표|확인|답글|댓글|정리|조사|리서치/;
+function evBella(e) { const k = String(e['종류'] || '') + ' ' + String(e['제목'] || ''); if (EV_STAFF.test(k)) return false; return /촬영|업로드|마감|병원|구매평|리뷰|사진/.test(k) || e['등록자'] === '벨라'; }
+const evDone = e => truthy(e['완료']);
 function evMine(e, spOf, spAny) {
+  if (!evBella(e)) return false;
   if (e['종류'] === '콘텐츠' && e['등록자'] === '벨라' && EV_JUNK.test(String(e['제목'] || ''))) return false;
   /* 이미 끝난 협찬 일정(촬영 끝났거나 업로드 완료)은 숨김 */
   const s = spAny && spAny(e['연결 업무ID']); if (s && (SP_AFTER[e['종류']] || []).includes(s['단계'])) return false;
@@ -1655,18 +1732,18 @@ VIEWS.cal = function () {
   for (let i = 0; i < first; i++) cells += '<span></span>';
   for (let d = 1; d <= days; d++) {
     const ds = ym + '-' + String(d).padStart(2, '0');
-    const dots = (byDay[ds] || []).slice(0, 4).map(e => `<i style="background:${COL[e['종류']] || '#B5B5B0'}"></i>`).join('');
+    const dots = (byDay[ds] || []).filter(e => !evDone(e)).slice(0, 4).map(e => `<i style="background:${COL[e['종류']] || '#B5B5B0'}"></i>`).join('');
     cells += `<button class="d ${ds === t ? 'today' : ''} ${ds === UI.calSel ? 'sel' : ''}" data-act="calSel" data-d="${ds}"><span class="n num">${d}</span><span class="dots">${dots}</span></button>`;
   }
   const wk = ['일', '월', '화', '수', '목', '금', '토'].map((x, i) => `<div style="text-align:center;font-size:11px;color:${i === 0 ? 'var(--act)' : 'var(--mu)'}">${x}</div>`).join('');
   let list, listTitle;
   if (UI.calSel) { list = (byDay[UI.calSel] || []); listTitle = md(UI.calSel) + (mode === 'insta' ? ' 게시물' : ' 일정'); }
   else if (mode === 'insta') { list = evs.filter(e => dateOf(e['날짜']).slice(0, 7) === ym); listTitle = m + '월 게시물'; }
-  else { const end = addDays(t, 7); list = evs.filter(e => dateOf(e['날짜']) >= t && dateOf(e['날짜']) <= end); listTitle = '앞으로 7일'; }
+  else { const end = addDays(t, 7); list = evs.filter(e => !evDone(e) && dateOf(e['날짜']) >= t && dateOf(e['날짜']) <= end); listTitle = '앞으로 7일'; }
   list = list.slice().sort((a, b) => (dateOf(a['날짜']) + (a['시간'] || '')).localeCompare(dateOf(b['날짜']) + (b['시간'] || '')));
   const rows = list.map(e => mode === 'insta'
     ? `<div class="li row" style="gap:10px"><div style="width:46px;flex-shrink:0"><p class="num" style="margin:0;font-size:13px;font-weight:600">${esc(md(e['날짜']))}</p><p class="num muted" style="margin:1px 0 0;font-size:11px">${esc(e['시간'] || '')}</p></div><span style="width:4px;align-self:stretch;border-radius:2px;background:${COL[e['종류']] || '#B5B5B0'}"></span><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">${esc(e['제목'])}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${esc(e['종류'])}${e._post['조회수'] ? ' · 조회 ' + esc(e._post['조회수']) : ''}${e._post['좋아요'] ? ' · 좋아요 ' + esc(e._post['좋아요']) : ''}</p></div>${e._link ? `<a class="btn sm" href="${esc(e._link)}" target="_blank" rel="noopener">보기</a>` : ''}</div>`
-    : `<div class="li row tap" data-act="evEdit" data-id="${esc(e['일정ID'])}"><div style="width:46px;flex-shrink:0"><p class="num" style="margin:0;font-size:13px;font-weight:600">${esc(md(e['날짜']))}</p><p class="num muted" style="margin:1px 0 0;font-size:11px">${esc(e['시간'] || '종일')}</p></div><span style="width:4px;align-self:stretch;border-radius:2px;background:${KIND[e['종류']] || '#B5B5B0'}"></span><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">${esc(e['제목'])}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${esc(e['종류'] || '')} · 등록 ${esc(e['등록자'] || '')}</p></div></div>`).join('');
+    : `<div class="li row tap" data-act="evEdit" data-id="${esc(e['일정ID'])}" style="${evDone(e) ? 'opacity:.45' : ''}"><div style="width:46px;flex-shrink:0"><p class="num" style="margin:0;font-size:13px;font-weight:600">${esc(md(e['날짜']))}</p><p class="num muted" style="margin:1px 0 0;font-size:11px">${esc(e['시간'] || '종일')}</p></div><span style="width:4px;align-self:stretch;border-radius:2px;background:${KIND[e['종류']] || '#B5B5B0'}"></span><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700${evDone(e) ? ';text-decoration:line-through' : ''}">${esc(stripCodes(e['제목']))}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${evDone(e) ? '완료 · ' : ''}${esc(e['종류'] || '')}${/^sp:/.test(e['일정ID']) ? ' · 협찬 탭에서 바꿔요' : ''}</p></div></div>`).join('');
   const legend = Object.keys(COL).slice(0, 4).map(k => `<span class="row" style="gap:4px;font-size:11px;color:var(--mu)"><i style="width:7px;height:7px;border-radius:4px;background:${COL[k]}"></i>${k}</span>`).join('');
   /* 인스타 달력 요약: 이번 달 개수, 가장 길게 비어 있던 날수, 마지막 업로드 */
   let stats = '';
@@ -1692,8 +1769,9 @@ VIEWS.cal = function () {
 VIEWS.people = function () {
   const act = staffActive();
   const pres = act.map(s => ({ s, p: presence(s['이름']) }));
-  const seg = `<div class="chips">${['명부', '근무 기록', '퇴사자'].map(s => `<button class="chip ${UI.peopleSeg === s ? 'on' : ''}" data-act="peopleSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
+  const seg = `<div class="seg fix">${['명부', '업무', '근무 기록', '퇴사자'].map(s => `<button class="${UI.peopleSeg === s ? 'on' : ''}" data-act="peopleSeg" data-s="${s}">${s}</button>`).join('')}</div>`;
   let body;
+  if (UI.peopleSeg === '업무') return teamDutyView(seg);
   if (UI.peopleSeg === '근무 기록') {
     body = `<div class="pad"><p class="muted" style="font-size:12px;margin:0 0 6px">오늘 기록이에요. 근무기록은 매주 월요일에 비워져요.</p><div class="list">${pres.map(x => `<div class="li row">${av(x.s['이름'], 30)}<div style="flex:1"><p style="margin:0;font-size:14px;font-weight:700">${esc(x.s['이름'])}</p><p class="muted" style="margin:2px 0 0;font-size:12px">출근 <span class="num">${x.p.first || '-'}</span> · 마지막 <span class="num">${x.p.last || '-'}</span> · 확인 <span class="num">${x.p.count}</span>회</p></div>${presTag(x.p)}</div>`).join('')}</div></div>`;
   } else if (UI.peopleSeg === '퇴사자') {
@@ -1719,7 +1797,7 @@ function teamDutyView(segs) {
     const regs = recOn.filter(r => r['담당 직원'] === name);
     const open = (S.tasks || []).filter(t => t['담당 직원'] === name && !DONE.includes(t['상태']));
     const seen = {}; const ones = open.filter(t => { const k = t['묶음ID'] || t['업무ID']; if (seen[k]) return false; seen[k] = 1; return true; });
-    const lines = regs.map(r => row(r['제목'] || r['업무 종류'], when(r), `<span class="tag" style="flex-shrink:0">${esc(r['실행 단계'] || '')}</span>`))
+    const lines = regs.map(r => row(r['제목'] || r['업무 종류'], when(r), `<span class="tag" style="flex-shrink:0">${esc(r['실행 단계'] || '')}</span>`, `data-act="recOpen" data-id="${esc(r['정기ID'])}"`))
       .concat(ones.map(t => row(t['제목'], t['마감'] ? '마감 ' + md(t['마감']) : '맡는 중', stTag(t['상태']), `data-act="taskDetail" data-k="${esc(t['묶음ID'] || t['업무ID'])}"`))).join('');
     return `<div style="margin-top:12px"><div class="row tap" data-act="person" data-id="${esc(s['직원ID'])}" style="gap:8px">${av(name, 28)}<p style="margin:0;font-size:14px;font-weight:700">${esc(name)} <span class="muted" style="font-weight:400;font-size:12px">${esc(s['직급'] || '')} · 정기 ${regs.length} · 진행 ${ones.length}</span></p></div>
       <div class="list" style="margin-top:4px">${lines || '<p class="muted" style="font-size:12px;margin:6px 0 0 36px">맡은 업무가 없어요.</p>'}</div></div>`;
@@ -1728,15 +1806,17 @@ function teamDutyView(segs) {
   const chips = `<div class="chips">${['전체', ...teams].map(t => `<button class="chip ${UI.teamF === t ? 'on' : ''}" data-act="teamF" data-t="${t}" style="font-size:12px;padding:4px 10px">${t}</button>`).join('')}</div>`;
   const commonBox = common.length && UI.teamF === '전체' ? `<div class="card"><p style="margin:0;font-size:15px;font-weight:700">모두 같이 하는 일</p><div class="list" style="margin-top:4px">${common.map(r => row(r['제목'] || r['업무 종류'], when(r), `<span class="tag" style="flex-shrink:0">${esc(r['실행 단계'] || '')}</span>`)).join('')}</div></div>` : '';
   const cards = shown.map(t => `<div class="card"><p style="margin:0;font-size:16px;font-weight:700">${esc(t)}</p>${TEAM_ROLE[t] ? `<p class="muted" style="margin:2px 0 0;font-size:12px;line-height:1.5">${esc(TEAM_ROLE[t])}</p>` : ''}${staff.filter(s => s['팀'] === t).map(member).join('')}</div>`).join('');
-  const top = header('업무', '팀별로 맡은 정기 업무와 진행 중인 일', `<button class="btn ac" data-act="newTask">+ 업무 지시</button>`);
+  const top = header('인사', '직원별 정기 업무와 진행 중인 일', `<button class="btn ac" data-act="newTask">+ 업무 지시</button>`);
   UI.q = UI.q || {};
+  const offRec = (S.recurring || []).filter(r => !truthy(r['사용']));
+  const recMore = `<details style="margin-top:10px"><summary class="muted" style="font-size:12px;cursor:pointer">꺼진 정기 업무 ${offRec.length}개 · 정기 업무 추가</summary><div class="list" style="margin-top:6px">${offRec.map(r => row(r['제목'] || r['업무 종류'], (r['담당 직원'] || '') + ' · ' + when(r), '<span class="tag" style="flex-shrink:0">꺼짐</span>', `data-act="recOpen" data-id="${esc(r['정기ID'])}"`)).join('')}</div><button class="btn" style="width:100%;margin-top:8px" data-act="newRecurring">+ 정기 업무</button></details>`;
   if (UI.q.task) {
     const seen = {}; const hits = (S.tasks || []).slice().sort((x, y) => String(y['등록 일시']).localeCompare(String(x['등록 일시']))).filter(t => { const k = t['묶음ID'] || t['업무ID']; if (seen[k]) return false; seen[k] = 1; return qHit('task', t['제목'], t['내용'], t['담당 직원'], t['팀']); });
     const pg = pageOf('task', hits, 10);
     const rows = pg.items.map(t => `<div class="li tap" data-act="taskDetail" data-k="${esc(t['묶음ID'] || t['업무ID'])}" style="display:flex;gap:10px;align-items:flex-start">${av(t['담당 직원'], 28)}<div style="flex:1;min-width:0"><p class="clamp2" style="margin:0;font-size:14px;font-weight:600;line-height:1.45">${esc(stripCodes(t['제목']))}</p><p class="muted" style="margin:2px 0 0;font-size:12px">${esc(t['담당 직원'])} · ${esc(String(t['등록 일시'] || '').slice(5, 10))}${t['마감'] ? ' · 마감 ' + esc(md(t['마감'])) : ''}</p></div>${stTag(t['상태'])}</div>`).join('');
     return { top, body: segs + searchBox('task', '업무 제목·내용 찾기 (끝난 것 포함)') + `<div class="pad"><div class="card"><p class="muted" style="margin:0 0 4px;font-size:12px">검색 결과 ${hits.length}건</p><div class="list">${rows || '<p class="muted" style="font-size:13px">찾는 업무가 없어요.</p>'}</div></div>${pg.bar}</div>` };
   }
-  return { top, body: segs + searchBox('task', '업무 제목·내용 찾기 (끝난 것 포함)') + chips + `<div class="pad">${commonBox}${cards || '<div class="empty">직원이 없어요.</div>'}</div>` };
+  return { top, body: segs + searchBox('task', '업무 제목·내용 찾기 (끝난 것 포함)') + chips + `<div class="pad">${commonBox}${cards || '<div class="empty">직원이 없어요.</div>'}${recMore}</div>` };
 }
 function personDuties(s, mine) {
   const name = s['이름'];
@@ -1817,7 +1897,7 @@ function openPerson(id) {
   const mine = (S.tasks || []).filter(t => t['담당 직원'] === name);
   openSheet(`<div class="row" style="gap:12px;margin-top:4px"><span class="lkedit" data-act="lookEdit" data-id="${esc(id)}" style="border-radius:16px;overflow:hidden">${charSVG(lookOf(name), 64, 'full', '#F4F4F2')}<i>✎</i></span><div><h2>${esc(name)} <span class="muted" style="font-size:13px;font-weight:500">${esc(s['직급'])} · ${esc(s['팀'])}</span></h2><p class="sub">${esc(s['담당 앱'])} · 입사 ${esc(s['입사일'] || '')}</p></div></div>
   <div class="grid3" style="margin-top:14px"><div class="stat"><p class="k">진행 중</p><p class="v num">${mine.filter(t => !DONE.includes(t['상태'])).length}</p></div><div class="stat"><p class="k">완료</p><p class="v num">${mine.filter(t => t['상태'] === '완료').length}</p></div><div class="stat"><p class="k">상태</p><p style="margin:4px 0 0">${presTag(p)}</p></div></div>
-  ${personDuties(s, mine)}
+  <button class="btn" style="width:100%;margin-top:12px" data-act="teamTasksClose">맡은 업무 보기 (정기 ${(S.recurring || []).filter(r => truthy(r['사용']) && r['담당 직원'] === name).length} · 진행 ${mine.filter(t => !DONE.includes(t['상태'])).length})</button>
   <p class="sec">오늘 근무 타임라인 <span class="muted" style="font-weight:400;font-size:12px">${p.first ? p.first + ' 출근' : ''}</span></p><div class="slots">${slots}</div><div class="row num" style="justify-content:space-between;margin-top:4px;font-size:10px;color:var(--mu2)"><span>07</span><span>10</span><span>13</span><span>16</span><span>18</span></div>
   <p class="sec">이번 주 출근</p><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">${week}</div>
   <p class="sec">인사 정보</p>
@@ -1871,7 +1951,7 @@ VIEWS.settings = function () {
 };
 
 /* ───────── 시트(모달) ───────── */
-function openSheet(html) { $('#sheet').innerHTML = '<button type="button" class="icon" data-act="closeSheet" aria-label="닫기" style="position:sticky;top:0;float:right;z-index:3;width:36px;height:36px;border:0;background:var(--soft);font-size:15px;margin-right:-6px">✕</button><div class="grab"></div>' + html; $('#sheetWrap').classList.remove('hidden'); $('#sheet').scrollTop = 0; }
+function openSheet(html) { $('#sheet').innerHTML = '<button type="button" class="icon" data-act="closeSheet" aria-label="닫기" style="position:sticky;top:0;float:right;z-index:3;width:36px;height:36px;border:0;background:var(--soft);font-size:15px;margin-right:-6px">✕</button><div class="grab"></div>' + html; $('#sheetWrap').classList.remove('hidden'); $('#sheet').scrollTop = 0; kDates($('#sheet')); }
 function closeSheet() { $('#sheetWrap').classList.add('hidden'); $('#sheet').innerHTML = ''; UI.apv = null; UI.lk = null; }
 
 function taskForm(pre) {
@@ -1903,6 +1983,7 @@ document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.act === 'spfPhotos' && UI.spf) { spfSync(); [...e.target.files].slice(0, 10).forEach(f => UI.spf.files.push({ file: f, url: URL.createObjectURL(f) })); spFormDraw(); return; }
   const el = e.target;
   if (el.dataset.kindsel) { HANDLERS.spKindSel(el); return; }
+  if (el.dataset.addsel) { if (el.value === '__add') { const v = (prompt('추가할 이름') || '').trim(); if (!v) { el.value = el.dataset.prev || ''; return; } dropAdd(el.dataset.addsel, v); if (![...el.options].some(o => o.value === v)) { const o = document.createElement('option'); o.textContent = v; el.insertBefore(o, el.lastElementChild); } el.value = v; } el.dataset.prev = el.value; if (el.dataset.spf === '단계') { const d = $('#spMoney'); if (d && ['업로드 완료', '정산 완료'].includes(el.value)) d.open = true; } return; }
   if (el.dataset.act === 'recToggle') enqueue('toggleRecurring', { id: el.dataset.id, use: el.checked }, el.checked ? '정기 업무를 켰어요' : '정기 업무를 껐어요');
   if (el.dataset.act === 'pushQuiet') pushPrefSave({ [el.dataset.k]: Number(el.value) });
   if (el.dataset.act === 'sig') enqueue('setSignal', { app: el.dataset.app, value: el.checked, text: '대표가 신호를 켰어요' });
@@ -1956,7 +2037,10 @@ const HANDLERS = {
   pushTest: () => { toast('테스트 알림을 보냈어요'); call('api', [KEY, 'pushTest', {}, uuid()]).then(r => { if (!r || !r.ok) toast('실패: ' + (r && r.error || '')); }).catch(() => toast('실패, 다시 해주세요')); },
   pushPref: el => pushPrefSave({ [el.dataset.k]: el.checked }),
   go: el => { UI.tab = el.dataset.tab; UI.chatScroll = true; if (UI.tab === 'chat') jumpUnread(); closeSheet(); render(true); if (UI.tab !== 'chat') $('#view').scrollTop = 0; },
-  teamTasks: () => { UI.tab = 'tasks'; UI.taskSeg = '팀별 업무'; render(true); },
+  teamTasks: () => { UI.tab = 'people'; UI.peopleSeg = '업무'; render(true); },
+  teamTasksClose: () => { closeSheet(); UI.tab = 'people'; UI.peopleSeg = '업무'; render(true); },
+  spSeg: el => { UI.spSeg = el.dataset.s; render(true); },
+  recOpen: el => { const r = (S.recurring || []).find(x => x['정기ID'] === el.dataset.id); if (!r) return; openSheet(`<h2>${esc(r['제목'] || r['업무 종류'])}</h2><p class="sub">${esc(r['담당 직원'])} · ${esc([r['주기'], r['요일·시간']].filter(Boolean).join(' '))} · ${esc(r['실행 단계'] || '')}</p><label class="row" style="gap:10px;font-size:15px;margin-top:14px"><input type="checkbox" style="width:24px;height:24px" data-act="recToggle" data-id="${esc(r['정기ID'])}" ${truthy(r['사용']) ? 'checked' : ''}>이 정기 업무 사용</label>`); },
   chan: el => { UI.chan = el.dataset.c; UI.chatScroll = true; render(true); },
   dm: el => { UI.dm = el.dataset.n; UI.chatScroll = true; render(true); },
   msgToTask: el => {
@@ -2088,6 +2172,7 @@ const HANDLERS = {
   decPick: el => { const inp = $(`#sheet [data-dec][data-i="${el.dataset.i}"]`); if (inp) inp.value = el.dataset.v; $$(`#sheet [data-act=decPick][data-i="${el.dataset.i}"]`).forEach(b => b.classList.toggle('on', b === el)); },
   pg: el => { UI.pg = UI.pg || {}; UI.pg[el.dataset.k] = Number(el.dataset.p) || 1; render(true); const m = $('#main') || document.scrollingElement; if (m) m.scrollTop = 0; window.scrollTo(0, 0); },
   qClear: el => { UI.q = UI.q || {}; UI.q[el.dataset.k] = ''; UI.pg = UI.pg || {}; UI.pg[el.dataset.k] = 1; render(true); },
+  briefOpen: el => { const m = (S.messages || []).find(x => x['메시지ID'] === el.dataset.id) || (S.messages || []).filter(isBrief).sort((a, b) => String(b['일시']).localeCompare(String(a['일시'])))[0]; if (!m) return; openSheet(`<h2>오늘의 브리핑</h2><p class="sub">${esc(m['보낸 사람'])} · ${esc(String(m['일시']).slice(0, 16))}</p><div style="font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px">${sx(m['내용'] || '')}</div>`); },
   msgMore: el => { UI.exp = UI.exp || {}; const id = el.dataset.id; UI.exp[id] = !UI.exp[id]; const b = el.previousElementSibling && el.previousElementSibling.previousElementSibling; if (b) b.classList.toggle('fold', !UI.exp[id]); el.textContent = UI.exp[id] ? '접기 ▴' : '펼쳐보기 ▾'; },
   apvSeg: el => { UI.apvSeg = el.dataset.s; render(true); },
   rptOpen: el => { const r = (S.reports || []).find(x => (el.dataset.rr && String(x._r) === el.dataset.rr) || x['보고ID'] === el.dataset.id); if (r) openReportPretty(r); },
@@ -2155,6 +2240,7 @@ const HANDLERS = {
   evEdit: el => { if (/^sp:/.test(el.dataset.id)) { spSheet(el.dataset.id.slice(3)); return; } const e = S.events.find(x => x['일정ID'] === el.dataset.id); if (e && !e._tmp) evForm(e); },
   evGo: el => {
     const f = { '제목': $('#eTitle').value.trim(), '날짜': $('#eDate').value, '시간': $('#eTime').value, '종류': $('#eKind').value, '메모': $('#eMemo').value.trim() };
+    if ($('#eDone')) f['완료'] = $('#eDone').checked;
     if (!f['제목'] || !f['날짜']) { toast('제목과 날짜가 필요해요.'); return; }
     closeSheet();
     if (el.dataset.id) enqueue('updateEvent', { id: el.dataset.id, fields: f }, '일정을 고쳤어요');
@@ -2195,7 +2281,7 @@ const HANDLERS = {
 };
 const OPNAME = { createTask: '업무 지시', setTaskStatus: '상태 변경', decide: '결재', choose: '선택 후 신청', sendMessage: '메시지', addEvent: '일정 등록', updateEvent: '일정 수정', deleteEvent: '일정 삭제', addIdea: '아이디어 저장', updateIdea: '아이디어 수정', updateStaff: '인사 수정', hire: '채용', fire: '해고', saveProfile: '내 정보', saveAccount: '계좌', updateManual: '매뉴얼', toggleRecurring: '정기 업무', addRecurring: '정기 업무 추가', setSignal: '신호', sponsorDrop: '협찬 던지기', sponsorUpdate: '협찬 수정' };
 function evForm(e) {
-  openSheet(`<h2>${e['일정ID'] ? '일정 수정' : '새 일정'}</h2><label class="f"><span>제목</span><input id="eTitle" value="${esc(e['제목'] || '')}"></label><div class="row" style="gap:8px"><label class="f" style="flex:1.2"><span>날짜</span><input type="date" id="eDate" value="${esc(dateOf(e['날짜']))}"></label><label class="f" style="flex:1"><span>시간 (선택)</span><input type="time" id="eTime" value="${esc(e['시간'] || '')}"></label></div><label class="f"><span>종류</span><select id="eKind">${Object.keys(KIND).map(k => `<option ${k === e['종류'] ? 'selected' : ''}>${k}</option>`).join('')}</select></label><label class="f"><span>메모</span><textarea id="eMemo" rows="2">${esc(e['메모'] || '')}</textarea></label><div class="btns" style="margin-top:14px">${e['일정ID'] ? `<button class="btn warn" data-act="evDel" data-id="${esc(e['일정ID'])}">삭제</button>` : ''}<button class="btn pri" data-act="evGo" data-id="${esc(e['일정ID'] || '')}">저장</button></div>`);
+  openSheet(`<h2>${e['일정ID'] ? '일정 수정' : '새 일정'}</h2><label class="f"><span>제목</span><input id="eTitle" value="${esc(e['제목'] || '')}"></label><div class="row" style="gap:8px"><label class="f" style="flex:1.2"><span>날짜</span><input type="date" id="eDate" value="${esc(dateOf(e['날짜']))}"></label><label class="f" style="flex:1"><span>시간 (선택)</span><input type="time" id="eTime" value="${esc(e['시간'] || '')}"></label></div><label class="f"><span>종류</span><select id="eKind">${Object.keys(KIND).map(k => `<option ${k === e['종류'] ? 'selected' : ''}>${k}</option>`).join('')}</select></label><label class="f"><span>메모</span><textarea id="eMemo" rows="2">${esc(e['메모'] || '')}</textarea></label>${e['일정ID'] ? `<label class="row" style="gap:10px;font-size:15px;margin-top:12px"><input type="checkbox" id="eDone" style="width:22px;height:22px" ${evDone(e) ? 'checked' : ''}>끝난 일정 (완료)</label>` : ''}<div class="btns" style="margin-top:14px">${e['일정ID'] ? `<button class="btn warn" data-act="evDel" data-id="${esc(e['일정ID'])}">삭제</button>` : ''}<button class="btn pri" data-act="evGo" data-id="${esc(e['일정ID'] || '')}">저장</button></div>`);
 }
 
 /* ───────── 시작 ───────── */
