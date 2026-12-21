@@ -220,7 +220,7 @@ function spNext(s) {
 const SP_FLOW = ['신청함', '제안받음', '진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'];
 const SP_MONEY = ['구매가', '페이백', '광고비', '제품가', '실입금', '출금액'];
 const SP_FIELDS = ['협찬 경로', '브랜드', '제품', '채널', '유형', '제품가', '구매가', '페이백', '광고비', '실입금', '금액·제공', '발표일', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '입금일', '출금액', '메모'];
-const KIND = { '협찬 마감': '#D9614A', '촬영': '#7D93B0', '업로드': '#FF6A3D', '병원': '#C07BB5', '콘텐츠': '#93AE8E', '기타': '#B5B5B0' };
+const KIND = { '촬영': '#7D93B0', '업로드': '#FF6A3D', '병원': '#C07BB5', '기타': '#B5B5B0' };
 const CATS = ['미싱', '요리', '집·살림', '선물', '콘텐츠 참고', '일', '기타'];
 const RANKS = ['인턴', '사원', '대리', '과장', '팀장', '실장'];
 const APPS = ['뮤즈', '피클', '부비', '키링'];
@@ -1017,17 +1017,23 @@ function ideasView(segs) {
   const ipg = pageOf('idea:' + K + ':' + (UI.ideaSub || ''), list, 10);
   const filters = [];
   const numK = v => { const n = Number(String(v || '').replace(/[^\d.]/g, '')); return !n ? String(v || '') : n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + '만' : n.toLocaleString('ko-KR'); };
-  const cards = ipg.items.map(i => { const src = stripCodes(i['출처'] || ''), link = String(i['링크'] || ''), og = /instagram\.com|youtu\.?be/.test(link);
-    const title = (src.length > 10 ? src : '') || stripCodes(i['메모'] || '') || (/instagram/.test(link) ? '인스타 게시물' : /youtu/.test(link) ? '유튜브 영상' : src || '아이디어');
+  const cards = ipg.items.map(i => { const src = stripCodes(i['출처'] || ''), link = String(i['링크'] || ''), longSrc = src.length > 10, og = /instagram\.com|youtu\.?be/.test(link);
+    const srcTag = longSrc ? (/instagram/.test(link) ? '인스타' : /youtu/.test(link) ? '유튜브' : '기타') : (src || '기타');
+    /* 제목·뜨는 이유 칸이 있으면 그걸로, 없으면 메모 첫 줄을 제목으로 */
+    const memo = stripCodes(i['메모'] || ''), split = !!(i['제목'] || i['뜨는 이유']);
+    const title = stripCodes(i['제목'] || '') || (longSrc ? src : '') || memo.split('\n')[0] || (/instagram/.test(link) ? '인스타 게시물' : /youtu/.test(link) ? '유튜브 영상' : '아이디어');
+    const why = stripCodes(i['뜨는 이유'] || '') || (!split && !longSrc ? memo.split('\n').slice(1).join('\n') : !split ? memo : '');
     const can = String(i['따라하기 가능'] || '').trim(), apply = stripCodes(i['벨라 적용'] || '');
-    const canTag = can ? `<span class="tag" style="${/불가|어려|X|아니/.test(can) ? 'background:#EFEFEF;color:#6E6E73' : 'background:#E8F5EC;color:#1F6B43'}">${/^(TRUE|O|가능|yes)$/i.test(can) ? '따라하기 가능' : /^(FALSE|X|불가|no)$/i.test(can) ? '따라하기 어려움' : esc(can)}</span>` : '';
-    const open = (inner, st) => link ? `<a href="${esc(link)}" target="_blank" rel="noopener" style="${st || ''};text-decoration:none;color:inherit">${inner}</a>` : inner;
-    const why = [i['메모'] && src.length > 10 ? '메모 · ' + stripCodes(i['메모']) : '', i['AI 메모'] ? '왜 뜨는지 · ' + stripCodes(i['AI 메모']) : ''].filter(Boolean);
-    return `<div class="card">${og ? open(`<img data-og="${esc(link)}" alt="" style="width:100%;aspect-ratio:4/5;max-height:340px;object-fit:cover;border-radius:12px;background:var(--soft);display:block">`, 'display:block;margin-bottom:10px') : ''}
-    ${open(`<p class="clamp1" style="margin:0;font-size:15px;font-weight:700;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</p>`, 'display:block')}
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${i['조회수'] ? `<span class="tag">▶ ${esc(numK(i['조회수']))}</span>` : ''}${i['좋아요'] ? `<span class="tag">♥ ${esc(numK(i['좋아요']))}</span>` : ''}${canTag}${i['벨라 반응'] === '좋아' ? '<span class="tag" style="background:#FFE8EC;color:#D6336C">♥ 저장</span>' : ''}<span class="num muted" style="margin-left:auto;font-size:11px">${esc(md(i['저장 일시']))}</span></div>
-    ${apply ? `<p style="margin:8px 0 0;font-size:13.5px;line-height:1.5"><b style="color:var(--act)">벨라 적용</b> · ${esc(apply)}</p>` : ''}
-    ${why.length ? `<details style="margin-top:6px"><summary class="muted" style="font-size:12px;cursor:pointer">설명 보기</summary>${why.map(x => `<p class="muted" style="margin:6px 0 0;font-size:12.5px;line-height:1.55;white-space:pre-wrap">${esc(x)}</p>`).join('')}</details>` : ''}
+    const canTag = can ? `<span class="tag" style="${/어려|불가|X|아니|FALSE/i.test(can) ? 'background:#EFEFEF;color:#6E6E73' : 'background:#E8F5EC;color:#1F6B43'}">${/^(TRUE|O|가능|yes)$/i.test(can) ? '✓ 따라하기 가능' : /^(FALSE|X|불가|no)$/i.test(can) ? '따라하기 어려움' : esc(can)}</span>` : '';
+    const lnk = (inner, st) => link ? `<a href="${esc(link)}" target="_blank" rel="noopener" style="${st || ''};text-decoration:none;color:inherit">${inner}</a>` : inner;
+    return `<div class="card"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag">${esc(srcTag)}</span>${i['카테고리'] && i['카테고리'] !== K ? `<span class="tag" style="background:#FFF1EC;color:var(--act)">${esc(i['카테고리'])}</span>` : ''}${i['벨라 반응'] === '좋아' ? '<span class="tag" style="background:#FFE8EC;color:#D6336C">♥</span>' : ''}<span class="num muted" style="margin-left:auto;font-size:11px">${esc(md(i['저장 일시']))}</span></div>
+    <div class="row" style="gap:12px;align-items:flex-start;margin-top:10px">${og ? lnk(`<img data-og="${esc(link)}" alt="" style="width:96px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:var(--soft);display:block">`, 'flex-shrink:0;display:block') : ''}<div style="flex:1;min-width:0">
+      ${lnk(`<p style="margin:0;font-size:15px;font-weight:700;line-height:1.4;overflow-wrap:anywhere">${esc(title)}</p>`, 'display:block')}
+      ${why ? `<p style="margin:5px 0 0;font-size:13px;line-height:1.55;color:var(--mu);white-space:pre-wrap;overflow-wrap:anywhere">${esc(why)}</p>` : ''}
+      ${i['조회수'] || i['좋아요'] || canTag ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${i['조회수'] ? `<span class="tag num">▶ ${esc(numK(i['조회수']))}</span>` : ''}${i['좋아요'] ? `<span class="tag num">♥ ${esc(numK(i['좋아요']))}</span>` : ''}${canTag}</div>` : ''}
+    </div></div>
+    ${apply ? `<p style="margin:10px 0 0;font-size:13.5px;line-height:1.55;background:#FFF4EF;border-radius:10px;padding:8px 10px">💡 ${esc(apply)}</p>` : ''}
+    ${split && memo && !/왜 뜨는지|적용 각도|근거:/.test(memo) ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.5;white-space:pre-wrap">${esc(memo)}</p>` : ''}
     ${gone(i) && i['반응 이유'] ? `<p class="muted" style="margin:6px 0 0;font-size:12px">삭제 이유 · ${esc(i['반응 이유'])}</p>` : ''}
     <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${i._tmp ? '' : gone(i) ? `<button class="btn sm" data-act="ideaRestore" data-id="${esc(i['아이디어ID'])}">되살리기</button>` : `<button class="btn sm ${i['벨라 반응'] === '좋아' ? 'pri' : ''}" data-act="ideaLike" data-id="${esc(i['아이디어ID'])}">${i['벨라 반응'] === '좋아' ? '♥ 좋아요' : '♡ 좋아요'}</button>${i['연결 업무ID'] && !/^R\d/.test(i['연결 업무ID']) ? `<span class="tag">업무 연결됨</span>` : `<button class="btn sm" data-act="ideaToTask" data-id="${esc(i['아이디어ID'])}">업무로 넘기기</button>`}<button class="btn sm" data-act="ideaDel" data-id="${esc(i['아이디어ID'])}" style="margin-left:auto;color:var(--mu)">삭제</button>`}</div></div>`; }).join('');
   const top = header('협찬', '공유한 아이디어는 콘텐츠기획팀이 매일 아침 정리해요');
@@ -1140,8 +1146,10 @@ function sponsorView(segs) {
   const cards = list.map(s => {
     const ann = s['단계'] === '신청함' && dateOf(s['발표일']) ? '발표 ' + dday(s['발표일']) : '';
     const dd = ann || (s['업로드 마감'] && !spDone(s) && s['단계'] !== '신청함' ? '마감 ' + dday(s['업로드 마감']) : '');
-    const bi = SP_FLOW.indexOf(s['단계']);
-    const bar = bi >= 0 ? `<div class="row" style="gap:3px;margin-top:8px">${SP_FLOW.map((x, k) => `<i style="flex:1;height:4px;border-radius:2px;background:${k <= bi ? 'var(--act)' : 'var(--line)'}"></i>`).join('')}</div>` : '';
+    /* 진행 막대: 신청 → 제품 수령 → 촬영 → 원고 작성 → 검수 → 업로드 완료 → 정산 완료 */
+    const BAR = ['신청함', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'], si = SP_FLOW.indexOf(s['단계']);
+    const bi = si < 0 ? -1 : BAR.reduce((a, x, k) => SP_FLOW.indexOf(x) <= si ? k : a, 0);
+    const bar = bi >= 0 ? `<div class="row" style="gap:3px;margin-top:8px">${BAR.map((x, k) => `<i style="flex:1;height:4px;border-radius:2px;background:${k <= bi ? 'var(--act)' : 'var(--line)'}"></i>`).join('')}</div>` : '';
     const chs = String(s['채널'] || '').split(/\s*[,/·]\s*/).filter(x => x && x.length <= 8).slice(0, 3);
     return `<div class="card tap" data-act="spOpen" data-id="${esc(s['협찬ID'])}"><div class="row" style="gap:6px">${chs.map(c => `<span class="tag">${esc(c)}</span>`).join('')}<span class="num" style="margin-left:auto;font-size:12px;font-weight:600;color:${/ (오늘|D-1|D-2|D\+\d+)$/.test(dd) ? 'var(--act)' : 'var(--mu)'}">${esc(dd)}</span></div>
       <p style="margin:${chs.length || dd ? 8 : 0}px 0 0;font-size:15px;font-weight:700">${esc(stripCodes(spName(s)))}</p>
@@ -1692,8 +1700,9 @@ VIEWS.perf = function () {
 const EV_JUNK = /(선택|확인|할 일|댓글 달기|댓글 게시|초안|게시 실행|승인|결재|검토)/;
 const SP_AFTER = { '촬영': ['원고 작성', '검수', '업로드 완료', '정산 완료'], '마감': ['업로드 완료', '정산 완료'], '업로드': ['업로드 완료', '정산 완료'], '협찬 마감': ['업로드 완료', '정산 완료'] };
 /* 벨라 일정(촬영·업로드·마감·병원)만 보여요. 신청·발표 확인 같은 직원 일정은 시트에만 */
-const EV_STAFF = /신청|발표|확인|답글|댓글|정리|조사|리서치/;
-function evBella(e) { const k = String(e['종류'] || '') + ' ' + String(e['제목'] || ''); if (EV_STAFF.test(k)) return false; return /촬영|업로드|마감|병원|구매평|리뷰|사진/.test(k) || e['등록자'] === '벨라'; }
+/* 일정에는 벨라가 직접 챙길 날짜만: 촬영·업로드·병원. 마감·신청·발표 확인은 빼요 (마감은 협찬 탭 D-day로) */
+const EV_STAFF = /마감|신청|발표|확인|답글|댓글|정리|조사|리서치/;
+function evBella(e) { const k = String(e['종류'] || '') + ' ' + String(e['제목'] || ''); if (EV_STAFF.test(k)) return false; return /촬영|업로드|병원/.test(k) || (e['등록자'] === '벨라' && !/협찬/.test(String(e['종류'] || ''))); }
 const evDone = e => truthy(e['완료']);
 function evMine(e, spOf, spAny) {
   if (!evBella(e)) return false;
@@ -1734,7 +1743,7 @@ VIEWS.cal = function () {
   } else {
     const seen = {};
     evs = (S.events || []).filter(e => evMine(e, spOf, spAny)).filter(e => { const k = evKey(e); if (seen[k]) return false; seen[k] = 1; return true; })
-      .concat((S.sponsors || []).filter(s => activeSp[s['협찬ID']]).map(s => ({ '일정ID': 'sp:' + s['협찬ID'], '날짜': dateOf(s['업로드 마감']), '시간': '', '종류': '협찬 마감', '제목': '[협찬] ' + spName(s), '등록자': '협찬판' })));
+;
   }
   const COL = mode === 'insta' ? POST_KIND : KIND;
   const byDay = {};
