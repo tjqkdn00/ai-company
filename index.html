@@ -220,7 +220,7 @@ function spNext(s) {
 const SP_FLOW = ['신청함', '제안받음', '진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수', '업로드 완료', '정산 완료'];
 const SP_MONEY = ['구매가', '페이백', '광고비', '제품가', '실입금', '출금액'];
 const SP_FIELDS = ['협찬 경로', '브랜드', '제품', '채널', '유형', '제품가', '구매가', '페이백', '광고비', '실입금', '금액·제공', '발표일', '업로드 마감', '필수 키워드', '표기 문구', '가이드 링크', '빠진 정보', '정산', '입금일', '출금액', '메모'];
-const KIND = { '촬영': '#7D93B0', '업로드': '#FF6A3D', '병원': '#C07BB5', '기타': '#B5B5B0' };
+const KIND = { '촬영': '#7D93B0', '업로드': '#FF6A3D', '업로드 마감': '#D9614A', '병원': '#C07BB5', '기타': '#B5B5B0' };
 const CATS = ['미싱', '요리', '집·살림', '선물', '콘텐츠 참고', '일', '기타'];
 const RANKS = ['인턴', '사원', '대리', '과장', '팀장', '실장'];
 const APPS = ['뮤즈', '피클', '부비', '키링'];
@@ -839,7 +839,7 @@ VIEWS.office = function () {
   const pres = act.map(s => presence(s['이름']));
   const working = pres.filter(p => p.color === 'on').length;
   const apv = pendingApprovals().length;
-  const dueToday = (S.tasks || []).filter(t => !DONE.includes(t['상태']) && dateOf(t['마감']) === todayStr()).length;
+  const dueToday = dueItems().length;
   const msgsToday = (S.messages || []).filter(m => dateOf(m['일시']) === todayStr() && m['채널'] === '# 전체' && m['보낸 사람'] !== '벨라');
   const brief = msgsToday.filter(m => m['보낸 사람'] === '명성')[0] || msgsToday[0];
   const doing = act.map(s => ({ s, p: presence(s['이름']) })).filter(x => x.p.doing && x.p.color === 'on');
@@ -848,7 +848,7 @@ VIEWS.office = function () {
   <div class="grid3 pad" style="margin-bottom:12px">
     <div class="stat"><p class="k">근무 중</p><p class="v num">${working}<span class="muted" style="font-size:13px">/${act.length}</span></p></div>
     <div class="stat tap" data-act="go" data-tab="apv"><p class="k">결재 대기</p><p class="v num" style="color:var(--act)">${apv}</p></div>
-    <div class="stat tap" data-act="teamTasks"><p class="k">오늘 마감</p><p class="v num">${dueToday}</p></div>
+    <div class="stat tap" data-act="dueOpen"><p class="k">오늘 마감</p><p class="v num">${dueToday}</p></div>
   </div>
   ${perfCard()}
   <div class="scene"><svg viewBox="0 0 130 140" shape-rendering="crispEdges" role="img" aria-label="사무실">${SCENE_BASE}${people}</svg>${signs}${pins}<button class="hrsign" data-act="go" data-tab="people" aria-label="인사">인사 ›</button></div>
@@ -1700,6 +1700,16 @@ VIEWS.perf = function () {
 const EV_JUNK = /(선택|확인|할 일|댓글 달기|댓글 게시|초안|게시 실행|승인|결재|검토)/;
 const SP_AFTER = { '촬영': ['원고 작성', '검수', '업로드 완료', '정산 완료'], '마감': ['업로드 완료', '정산 완료'], '업로드': ['업로드 완료', '정산 완료'], '협찬 마감': ['업로드 완료', '정산 완료'] };
 /* 벨라 일정(촬영·업로드·마감·병원)만 보여요. 신청·발표 확인 같은 직원 일정은 시트에만 */
+/* 진행 중인 협찬(진행 확정~검수)의 업로드 마감은 벨라가 챙길 날짜 → 일정에 자동으로. 신청 중·업로드 완료 뒤엔 빠져요 */
+const SP_LIVE = ['진행 확정', '주문 완료', '제품 수령', '촬영', '원고 작성', '검수'];
+const spLiveDue = () => (S.sponsors || []).filter(s => SP_LIVE.includes(s['단계']) && /^\d{4}-\d{2}-\d{2}$/.test(dateOf(s['업로드 마감'])));
+/* 오늘 마감: 오늘까지 벨라가 꼭 챙길 것 (진행 중 협찬 업로드 마감이 오늘이거나 지난 것 + 오늘 촬영·업로드·병원 일정) */
+function dueItems() {
+  const t = todayStr();
+  const sp = spLiveDue().filter(s => dateOf(s['업로드 마감']) <= t).map(s => ({ kind: '업로드 마감', title: stripCodes(spName(s)), date: dateOf(s['업로드 마감']), act: 'spOpen', id: s['협찬ID'] }));
+  const ev = (S.events || []).filter(e => dateOf(e['날짜']) === t && !evDone(e) && evBella(e)).map(e => ({ kind: e['종류'] || '일정', title: stripCodes(e['제목']), date: t, act: 'evEdit', id: e['일정ID'] }));
+  return sp.concat(ev);
+}
 /* 일정에는 벨라가 직접 챙길 날짜만: 촬영·업로드·병원. 마감·신청·발표 확인은 빼요 (마감은 협찬 탭 D-day로) */
 const EV_STAFF = /마감|신청|발표|확인|답글|댓글|정리|조사|리서치/;
 function evBella(e) { const k = String(e['종류'] || '') + ' ' + String(e['제목'] || ''); if (EV_STAFF.test(k)) return false; return /촬영|업로드|병원/.test(k) || (e['등록자'] === '벨라' && !/협찬/.test(String(e['종류'] || ''))); }
@@ -1743,7 +1753,7 @@ VIEWS.cal = function () {
   } else {
     const seen = {};
     evs = (S.events || []).filter(e => evMine(e, spOf, spAny)).filter(e => { const k = evKey(e); if (seen[k]) return false; seen[k] = 1; return true; })
-;
+      .concat(spLiveDue().map(s => ({ '일정ID': 'sp:' + s['협찬ID'], '날짜': dateOf(s['업로드 마감']), '시간': '', '종류': '업로드 마감', '제목': stripCodes(spName(s)), '등록자': '협찬' })));
   }
   const COL = mode === 'insta' ? POST_KIND : KIND;
   const byDay = {};
@@ -2058,6 +2068,7 @@ const HANDLERS = {
   pushPref: el => pushPrefSave({ [el.dataset.k]: el.checked }),
   go: el => { UI.tab = el.dataset.tab; UI.chatScroll = true; if (UI.tab === 'chat') jumpUnread(); closeSheet(); render(true); if (UI.tab !== 'chat') $('#view').scrollTop = 0; },
   teamTasks: () => { UI.tab = 'people'; UI.peopleSeg = '업무'; render(true); },
+  dueOpen: () => { const L = dueItems(), t = todayStr(); openSheet(`<h2>오늘까지 챙길 것</h2><p class="sub">진행 중인 협찬 업로드 마감과 오늘 일정이에요</p>${L.length ? `<div class="list" style="margin-top:10px">${L.map(x => `<div class="li row tap" data-act="${x.act}" data-id="${esc(x.id)}"><span class="tag" style="flex-shrink:0;${x.kind === '업로드 마감' ? 'background:#FFE9E4;color:#C2412D' : ''}">${esc(x.kind)}</span><p style="margin:0;flex:1;min-width:0;font-size:14px;font-weight:700">${esc(x.title)}</p><span class="num" style="font-size:12px;font-weight:700;color:${x.date < t ? 'var(--act)' : 'var(--mu)'}">${x.date < t ? dday(x.date) : '오늘'}</span></div>`).join('')}</div>` : '<div class="empty">오늘까지 챙길 마감이 없어요 🙌</div>'}`); },
   teamTasksClose: () => { closeSheet(); UI.tab = 'people'; UI.peopleSeg = '업무'; render(true); },
   spSeg: el => { UI.spSeg = el.dataset.s; render(true); },
   recOpen: el => { const r = (S.recurring || []).find(x => x['정기ID'] === el.dataset.id); if (!r) return; openSheet(`<h2>${esc(r['제목'] || r['업무 종류'])}</h2><p class="sub">${esc(r['담당 직원'])} · ${esc([r['주기'], r['요일·시간']].filter(Boolean).join(' '))} · ${esc(r['실행 단계'] || '')}</p><label class="row" style="gap:10px;font-size:15px;margin-top:14px"><input type="checkbox" style="width:24px;height:24px" data-act="recToggle" data-id="${esc(r['정기ID'])}" ${truthy(r['사용']) ? 'checked' : ''}>이 정기 업무 사용</label>`); },
