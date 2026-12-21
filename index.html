@@ -624,7 +624,7 @@ function syncPill() {
 }
 window.addEventListener('beforeunload', e => { if (outbox.some(o => !o.failed)) { e.preventDefault(); e.returnValue = ''; } });
 window.addEventListener('online', () => { online = true; flush(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush(); scheduleRefresh(200); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush(); scheduleRefresh(200); if (UI.tab === 'chat') { UI.chatScroll = true; chatBottom(); } } });
 
 let refreshT = null;
 function scheduleRefresh(ms) { clearTimeout(refreshT); refreshT = setTimeout(refresh, ms); }
@@ -776,6 +776,8 @@ function render(force) { syncBadge(); setTimeout(loadOg, 80); setTimeout(cutFold
   const v = VIEWS[UI.tab] || VIEWS.office;
   const out = v();
   const keep = UI.tab === lastTab ? [...document.querySelectorAll('#view .chips, #view .seg')].map(e => e.scrollLeft) : [];
+  /* 채팅: 맨 아래 근처를 보고 있었으면 새로 그려도 맨 아래(최신)로 */
+  if (UI.tab === 'chat' && lastTab === 'chat') { const v = $('#view'); if (v.scrollHeight - v.scrollTop - v.clientHeight < 160) UI.chatScroll = true; }
   lastTab = UI.tab;
   $('#top').innerHTML = out.top;
   $('#view').innerHTML = out.body;
@@ -871,6 +873,12 @@ function msgReport(m) {
   const t = new Date(String(m['일시']).replace(' ', 'T') + '+09:00').getTime();
   return (S.reports || []).find(r => r['직원'] === m['보낸 사람'] && Math.abs(new Date(String(r['작성 일시']).replace(' ', 'T') + '+09:00').getTime() - t) <= 90 * 60000) || null;
 }
+/* 채팅 맨 아래로: 긴 글 접기·썸네일이 늦게 자리 잡아도 1초 동안 따라 내려가요 (그사이 위로 올리면 멈춤) */
+function chatBottom() {
+  const v = $('#view'); let last = -1, n = 0;
+  const go = () => { if (UI.tab !== 'chat') return; if (last >= 0 && v.scrollTop < last - 40) return; v.scrollTop = v.scrollHeight; last = v.scrollTop; if (++n < 8) setTimeout(go, n < 4 ? 60 : 200); };
+  go();
+}
 /* 메신저 */
 const CHANNELS = ['# 전체', '# 콘텐츠기획팀', '# SNS관리팀', '# 협업팀', '# 분석팀', '# 에디터팀', '# 비서실'];
 /* 긴 채팅은 6줄쯤에서 접고 '펼쳐보기' */
@@ -938,7 +946,7 @@ VIEWS.chat = function () {
   ${UI.chan === '1:1' ? `<div class="chips">${act.map(s => `<button class="chip ${UI.dm === s['이름'] ? 'on' : ''}" data-act="dm" data-n="${esc(s['이름'])}">${esc(s['이름'])}${cnt(unread('1:1:' + s['이름']))}</button>`).join('')}</div>` : ''}</div>
   <div class="pad" id="msgs" style="border-top:1px solid var(--line)">${rows || '<div class="empty">아직 메시지가 없어요.</div>'}</div>
   <form class="composer" data-form="send"><textarea id="msgIn" rows="1" placeholder="${UI.chan === '1:1' ? esc(UI.dm) + '에게 메시지' : '@이름 으로 직원을 불러요'}" autocomplete="off">${esc(UI.msgDraft || '')}</textarea><button class="send" aria-label="보내기">${svg('send', 20, 2.2).replace('currentColor', '#fff')}</button></form>`;
-  return { top, body, after: () => { if (UI.chatScroll) { const v = $('#view'); v.scrollTop = v.scrollHeight; UI.chatScroll = false; } } };
+  return { top, body, after: () => { if (UI.chatScroll) { UI.chatScroll = false; chatBottom(); } } };
 };
 
 /* 협찬 탭: 협찬 + 아이디어함 */
