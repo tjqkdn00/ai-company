@@ -782,6 +782,7 @@ function render(force) { syncBadge(); setTimeout(loadOg, 80); setTimeout(cutFold
   $('#top').innerHTML = out.top;
   $('#view').innerHTML = out.body;
   $('#view').classList.toggle('chatv', UI.tab === 'chat');
+  if (UI.tab === 'chat') cutFolds(); /* 접기 높이를 그리기 전에 정해서 화면이 튀지 않게 */
   document.querySelectorAll('#view .chips, #view .seg').forEach((e, i) => { if (keep[i]) e.scrollLeft = keep[i]; const on = e.querySelector('.on'); if (on && (on.offsetLeft < e.scrollLeft || on.offsetLeft + on.offsetWidth > e.scrollLeft + e.clientWidth)) e.scrollLeft = on.offsetLeft - 18; });
   renderNav();
   syncPill();
@@ -946,7 +947,7 @@ VIEWS.chat = function () {
   ${UI.chan === '1:1' ? `<div class="chips">${act.map(s => `<button class="chip ${UI.dm === s['이름'] ? 'on' : ''}" data-act="dm" data-n="${esc(s['이름'])}">${esc(s['이름'])}${cnt(unread('1:1:' + s['이름']))}</button>`).join('')}</div>` : ''}</div>
   <div class="pad" id="msgs" style="border-top:1px solid var(--line)">${rows || '<div class="empty">아직 메시지가 없어요.</div>'}</div>
   <form class="composer" data-form="send"><textarea id="msgIn" rows="1" placeholder="${UI.chan === '1:1' ? esc(UI.dm) + '에게 메시지' : '@이름 으로 직원을 불러요'}" autocomplete="off">${esc(UI.msgDraft || '')}</textarea><button class="send" aria-label="보내기">${svg('send', 20, 2.2).replace('currentColor', '#fff')}</button></form>`;
-  return { top, body, after: () => { if (UI.chatScroll) { UI.chatScroll = false; chatBottom(); } } };
+  return { top, body, after: () => { if (UI.chatScroll) { UI.chatScroll = false; const fresh = UI.chatFresh; UI.chatFresh = false; const box = $('#msgs'); if (fresh && box) box.style.opacity = '0'; chatBottom(); if (fresh && box) setTimeout(() => { box.style.transition = 'opacity .15s'; box.style.opacity = '1'; }, 180); } } };
 };
 
 /* 협찬 탭: 협찬 + 아이디어함 */
@@ -2066,14 +2067,14 @@ const HANDLERS = {
   },
   pushTest: () => { toast('테스트 알림을 보냈어요'); call('api', [KEY, 'pushTest', {}, uuid()]).then(r => { if (!r || !r.ok) toast('실패: ' + (r && r.error || '')); }).catch(() => toast('실패, 다시 해주세요')); },
   pushPref: el => pushPrefSave({ [el.dataset.k]: el.checked }),
-  go: el => { UI.tab = el.dataset.tab; UI.chatScroll = true; if (UI.tab === 'chat') jumpUnread(); closeSheet(); render(true); if (UI.tab !== 'chat') $('#view').scrollTop = 0; },
+  go: el => { UI.tab = el.dataset.tab; UI.chatScroll = true; UI.chatFresh = UI.tab === 'chat'; if (UI.tab === 'chat') jumpUnread(); closeSheet(); render(true); if (UI.tab !== 'chat') $('#view').scrollTop = 0; },
   teamTasks: () => { UI.tab = 'people'; UI.peopleSeg = '업무'; render(true); },
   dueOpen: () => { const L = dueItems(), t = todayStr(); openSheet(`<h2>오늘까지 챙길 것</h2><p class="sub">진행 중인 협찬 업로드 마감과 오늘 일정이에요</p>${L.length ? `<div class="list" style="margin-top:10px">${L.map(x => `<div class="li row tap" data-act="${x.act}" data-id="${esc(x.id)}"><span class="tag" style="flex-shrink:0;${x.kind === '업로드 마감' ? 'background:#FFE9E4;color:#C2412D' : ''}">${esc(x.kind)}</span><p style="margin:0;flex:1;min-width:0;font-size:14px;font-weight:700">${esc(x.title)}</p><span class="num" style="font-size:12px;font-weight:700;color:${x.date < t ? 'var(--act)' : 'var(--mu)'}">${x.date < t ? dday(x.date) : '오늘'}</span></div>`).join('')}</div>` : '<div class="empty">오늘까지 챙길 마감이 없어요 🙌</div>'}`); },
   teamTasksClose: () => { closeSheet(); UI.tab = 'people'; UI.peopleSeg = '업무'; render(true); },
   spSeg: el => { UI.spSeg = el.dataset.s; render(true); },
   recOpen: el => { const r = (S.recurring || []).find(x => x['정기ID'] === el.dataset.id); if (!r) return; openSheet(`<h2>${esc(r['제목'] || r['업무 종류'])}</h2><p class="sub">${esc(r['담당 직원'])} · ${esc([r['주기'], r['요일·시간']].filter(Boolean).join(' '))} · ${esc(r['실행 단계'] || '')}</p><label class="row" style="gap:10px;font-size:15px;margin-top:14px"><input type="checkbox" style="width:24px;height:24px" data-act="recToggle" data-id="${esc(r['정기ID'])}" ${truthy(r['사용']) ? 'checked' : ''}>이 정기 업무 사용</label>`); },
-  chan: el => { UI.chan = el.dataset.c; UI.chatScroll = true; render(true); },
-  dm: el => { UI.dm = el.dataset.n; UI.chatScroll = true; render(true); },
+  chan: el => { UI.chan = el.dataset.c; UI.chatScroll = true; UI.chatFresh = true; render(true); },
+  dm: el => { UI.dm = el.dataset.n; UI.chatScroll = true; UI.chatFresh = true; render(true); },
   msgToTask: el => {
     const m = S.messages.find(x => x['메시지ID'] === el.dataset.id); if (!m) return;
     const names = (String(m['내용']).match(/@([가-힣A-Za-z0-9]+)/g) || []).map(x => x.slice(1)).filter(n => staffBy(n));
