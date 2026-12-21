@@ -951,7 +951,7 @@ VIEWS.chat = function () {
 
 /* 협찬 탭: 협찬 + 아이디어함 */
 VIEWS.sp = function () {
-  const segs = `<div class="seg fix">${['협찬', '아이디어'].map(x => `<button class="${(UI.spSeg || '협찬') === x ? 'on' : ''}" data-act="spSeg" data-s="${x}">${x}</button>`).join('')}</div>`;
+  const segs = `<div class="seg fix" style="justify-content:flex-start;gap:24px">${['협찬', '아이디어'].map(x => `<button class="${(UI.spSeg || '협찬') === x ? 'on' : ''}" data-act="spSeg" data-s="${x}">${x}</button>`).join('')}</div>`;
   return (UI.spSeg || '협찬') === '아이디어' ? ideasView(segs) : sponsorView(segs);
 };
 /* 업무는 이제 인사 안에 있어요 */
