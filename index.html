@@ -1210,8 +1210,8 @@ function keyPoints(txt) {
 /* 채팅의 D-3, D-day, 오늘 마감 같은 건 빨갛게 */
 function ddayRed(html) { return String(html).replace(/(D-(?:day|\d+)|D\+\d+)/gi, '<b style="color:#E5484D">$1</b>'); }
 function brk(t) { return String(t || '').replace(/([가-힣a-zA-Z)\]][.!?~]+)[ \t]+(?=[^\s\n])/g, '$1\n').replace(/\n{3,}/g, '\n\n'); }
-function spMsg(raw) { return String(raw || '').split(/(\[\[(?:협찬:SP\d+>[^\]]+|스튜디오:C\d+)\]\])/).map((part, i) => i % 2 ? (/^\[\[스튜디오:/.test(part) ? stTok(part.slice(7, -2)) : spTokens(esc(part))) : sx(part.replace(/^\n+|\n+$/g, ''))).join(''); }
-function stTok(id) { return `<span style="display:block;margin-bottom:12px"><a class="spbtn" style="text-decoration:none" href="${STUDIO_PAGE}#c=${encodeURIComponent(id)}">🎬 스튜디오에서 사진 올리기</a></span>`; }
+function spMsg(raw) { return String(raw || '').split(/(\[\[(?:협찬:SP\d+>[^\]]+|스튜디오:C\d+|스튜디오:글감)\]\])/).map((part, i) => i % 2 ? (/^\[\[스튜디오:/.test(part) ? stTok(part.slice(7, -2)) : spTokens(esc(part))) : sx(part.replace(/^\n+|\n+$/g, ''))).join(''); }
+function stTok(id) { if (id === '글감') return `<span style="display:block;margin-bottom:12px"><a class="spbtn" style="text-decoration:none" href="${STUDIO_PAGE}#idea">📝 스튜디오에서 글감 고르기</a></span>`; return `<span style="display:block;margin-bottom:12px"><a class="spbtn" style="text-decoration:none" href="${STUDIO_PAGE}#c=${encodeURIComponent(id)}">🎬 스튜디오에서 사진 올리기</a></span>`; }
 function spTokens(html) {
   return html.replace(/\[\[협찬:(SP\d+)&gt;([^\]]+)\]\]/g, (all, id, to) => {
     const s = (S.sponsors || []).find(x => x['협찬ID'] === id); if (!s || SP_STAGES.indexOf(to) < 0) return '';
