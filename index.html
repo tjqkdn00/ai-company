@@ -187,7 +187,9 @@ a{color:var(--act)}
 #top .hd{padding:22px 32px 12px}
 #view .pad{padding-left:32px;padding-right:32px}
 #view .seg,#view .chips{padding-left:32px;padding-right:32px}
-.scene{max-width:640px!important;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:4px}
+.scene{border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:4px}
+#view>.scene{max-width:976px;width:calc(100% - 64px)}
+.scene.wide{aspect-ratio:390/140}
 .composer{padding:12px 32px}
 #sheetWrap{justify-content:center;align-items:center}
 #sheet{width:min(620px,92vw);border-radius:22px;max-height:86vh;padding:14px 24px 24px}
@@ -680,6 +682,7 @@ function syncPill() {
 }
 window.addEventListener('beforeunload', e => { if (outbox.some(o => !o.failed)) { e.preventDefault(); e.returnValue = ''; } });
 window.addEventListener('online', () => { online = true; flush(); });
+let officeWideNow = null; window.addEventListener('resize', () => { const w = window.matchMedia && matchMedia('(min-width:900px)').matches; if (officeWideNow !== null && w !== officeWideNow && UI.tab === 'office') render(true); officeWideNow = w; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush(); scheduleRefresh(200); if (UI.tab === 'chat') { UI.chatScroll = true; chatBottom(); } } });
 
 let refreshT = null;
@@ -872,6 +875,31 @@ function perfMove(d) { const i = PERF_CHS.indexOf(UI.perfCh || '인스타그램'
 /* 사무실 */
 const SEATS = { '콘텐츠기획팀': [[8, 56], [32, 56]], 'SNS관리팀': [[74, 56], [98, 56]], '협업팀': [[8, 88], [32, 88]], '분석팀': [[86, 88]], '에디터팀': [[20, 120]], '비서실': [[86, 120]] };
 function rankW(r) { return { '실장': 0, '팀장': 1, '과장': 2, '대리': 3, '사원': 4, '인턴': 5 }[r] ?? 6; }
+/* PC: 사무실을 양옆으로 넓혀요 (왼쪽 라운지 · 오른쪽 회의실) */
+const OFFICE_WIDE = () => window.matchMedia && matchMedia('(min-width:900px)').matches;
+const scx = x => OFFICE_WIDE() ? (x + 130) / 3.9 : x / 1.3;
+const SCENE_SIDES = `<rect x="-130" y="36" width="390" height="104" fill="url(#fl)"/><rect x="-130" y="0" width="390" height="36" fill="#F1F2F4"/><rect x="-130" y="0" width="390" height="3" fill="#E6E8EB"/><rect x="-130" y="34" width="390" height="2" fill="#DADDE1"/>
+<rect x="-1" y="3" width="2" height="137" fill="#E4E6E9"/><rect x="129" y="3" width="2" height="137" fill="#E4E6E9"/>
+<rect x="-118" y="7" width="30" height="20" fill="#C9CDD3"/><rect x="-117" y="8" width="28" height="18" fill="#E3EEF4"/><rect x="-117" y="8" width="28" height="5" fill="#F4F5F7"/><rect x="-117" y="9" width="28" height="1" fill="#DEE1E5"/><rect x="-117" y="11" width="28" height="1" fill="#DEE1E5"/><rect x="-104" y="13" width="2" height="13" fill="#C9CDD3"/><rect x="-114" y="18" width="6" height="2" fill="#fff"/><rect x="-97" y="21" width="5" height="1" fill="#fff"/><rect x="-119" y="27" width="32" height="2" fill="#D5D8DD"/>
+<rect x="-76" y="6" width="22" height="42" fill="#D8C9B5"/><rect x="-74" y="8" width="18" height="38" fill="#EFE6D8"/><rect x="-74" y="17" width="18" height="1" fill="#D8C9B5"/><rect x="-74" y="27" width="18" height="1" fill="#D8C9B5"/><rect x="-74" y="37" width="18" height="1" fill="#D8C9B5"/>
+<rect x="-73" y="11" width="2" height="6" fill="#F08C6E"/><rect x="-70" y="12" width="2" height="5" fill="#93AE8E"/><rect x="-67" y="10" width="3" height="7" fill="#F1CF6B"/><rect x="-63" y="13" width="2" height="4" fill="#9CC3E6"/><rect x="-60" y="11" width="2" height="6" fill="#B5A3D6"/>
+<rect x="-73" y="21" width="5" height="6" fill="#FAFAF9"/><rect x="-66" y="22" width="2" height="5" fill="#F08C6E"/><rect x="-63" y="20" width="3" height="7" fill="#93AE8E"/><rect x="-59" y="23" width="2" height="4" fill="#F1CF6B"/>
+<rect x="-72" y="31" width="6" height="6" fill="#6FA06B"/><rect x="-71" y="29" width="4" height="2" fill="#93C47D"/><rect x="-63" y="32" width="6" height="5" fill="#C9CDD3"/>
+<rect x="-36" y="40" width="10" height="20" fill="#DDE6EE"/><rect x="-35" y="36" width="8" height="5" fill="#9CC3E6"/><rect x="-34" y="45" width="6" height="3" fill="#B9C3CC"/><rect x="-36" y="60" width="10" height="2" fill="#C9CDD3"/>
+<rect x="-14" y="52" width="9" height="9" fill="#D9614A"/><rect x="-15" y="51" width="11" height="2" fill="#E07A62"/><rect x="-11" y="40" width="2" height="11" fill="#3B6D11"/><rect x="-16" y="42" width="5" height="4" fill="#6FA06B"/><rect x="-9" y="39" width="5" height="5" fill="#93C47D"/><rect x="-13" y="36" width="5" height="4" fill="#6FA06B"/>
+<rect x="-124" y="88" width="56" height="26" fill="#EEE6F2"/><rect x="-122" y="90" width="52" height="22" fill="#F5EFF8"/>
+<rect x="-120" y="70" width="44" height="8" fill="#8FB09E"/><rect x="-120" y="78" width="44" height="8" fill="#A8C4B4"/><rect x="-123" y="72" width="4" height="14" fill="#7E9E8C"/><rect x="-77" y="72" width="4" height="14" fill="#7E9E8C"/><rect x="-114" y="74" width="8" height="5" fill="#F6CBA8"/><rect x="-92" y="74" width="8" height="5" fill="#FAEEDA"/><rect x="-119" y="86" width="2" height="2" fill="#8E8E8A"/><rect x="-80" y="86" width="2" height="2" fill="#8E8E8A"/>
+<rect x="-110" y="96" width="26" height="8" fill="#E4D9C8"/><rect x="-110" y="104" width="2" height="3" fill="#B9AE9E"/><rect x="-86" y="104" width="2" height="3" fill="#B9AE9E"/><rect x="-104" y="97" width="3" height="3" fill="#FFFFFF"/><rect x="-95" y="98" width="6" height="2" fill="#F08C6E"/>
+<rect x="-40" y="110" width="9" height="9" fill="#D9614A"/><rect x="-41" y="109" width="11" height="2" fill="#E07A62"/><rect x="-37" y="99" width="2" height="10" fill="#3B6D11"/><rect x="-42" y="100" width="5" height="4" fill="#93C47D"/><rect x="-35" y="97" width="5" height="5" fill="#6FA06B"/>
+<rect x="144" y="7" width="40" height="22" fill="#C9CDD3"/><rect x="145" y="8" width="38" height="20" fill="#FFFFFF"/><rect x="148" y="11" width="7" height="6" fill="#FFF1A8"/><rect x="157" y="11" width="7" height="6" fill="#FFD3C2"/><rect x="166" y="11" width="7" height="6" fill="#CFE8D2"/><rect x="148" y="20" width="16" height="1" fill="#9CC3E6"/><rect x="148" y="23" width="22" height="1" fill="#C9CDD3"/><rect x="175" y="19" width="6" height="6" fill="#FFF1A8"/><rect x="143" y="29" width="42" height="2" fill="#D5D8DD"/>
+<rect x="196" y="9" width="10" height="10" fill="#FFFFFF"/><rect x="195" y="8" width="12" height="1" fill="#C9CDD3"/><rect x="195" y="19" width="12" height="1" fill="#C9CDD3"/><rect x="200" y="11" width="1" height="4" fill="#3A3A3A"/><rect x="200" y="14" width="3" height="1" fill="#3A3A3A"/>
+<rect x="214" y="38" width="38" height="12" fill="#D8C9B5"/><rect x="214" y="36" width="38" height="3" fill="#E9DDCB"/><rect x="218" y="28" width="9" height="9" fill="#3A3D44"/><rect x="220" y="30" width="5" height="3" fill="#7CE0A0"/><rect x="230" y="31" width="4" height="5" fill="#FFFFFF"/><rect x="236" y="30" width="6" height="6" fill="#F08C6E"/><rect x="244" y="32" width="5" height="4" fill="#9CC3E6"/>
+<rect x="150" y="64" width="64" height="20" fill="#E4E4E1"/><rect x="150" y="62" width="64" height="3" fill="#F3F3F1"/><rect x="152" y="84" width="2" height="4" fill="#8E8E8A"/><rect x="210" y="84" width="2" height="4" fill="#8E8E8A"/>
+<rect x="156" y="54" width="10" height="7" fill="#5F6670"/><rect x="172" y="54" width="10" height="7" fill="#5F6670"/><rect x="188" y="54" width="10" height="7" fill="#5F6670"/><rect x="156" y="88" width="10" height="7" fill="#5F6670"/><rect x="172" y="88" width="10" height="7" fill="#5F6670"/><rect x="188" y="88" width="10" height="7" fill="#5F6670"/>
+<rect x="160" y="68" width="8" height="5" fill="#FFFFFF"/><rect x="178" y="70" width="10" height="2" fill="#C9CDD3"/><rect x="196" y="67" width="4" height="4" fill="#F1CF6B"/>
+<rect x="226" y="104" width="20" height="12" fill="#DDE1E6"/><rect x="228" y="100" width="16" height="5" fill="#C9CDD3"/><rect x="230" y="107" width="12" height="2" fill="#FFFFFF"/><rect x="240" y="110" width="3" height="2" fill="#7CE0A0"/>
+<rect x="246" y="52" width="9" height="9" fill="#D9614A"/><rect x="245" y="51" width="11" height="2" fill="#E07A62"/><rect x="249" y="40" width="2" height="11" fill="#3B6D11"/><rect x="244" y="42" width="5" height="4" fill="#6FA06B"/><rect x="251" y="38" width="5" height="5" fill="#93C47D"/><rect x="247" y="35" width="5" height="4" fill="#6FA06B"/>
+<rect x="136" y="116" width="9" height="9" fill="#D9614A"/><rect x="135" y="115" width="11" height="2" fill="#E07A62"/><rect x="139" y="104" width="2" height="11" fill="#3B6D11"/><rect x="134" y="106" width="5" height="4" fill="#93C47D"/><rect x="141" y="103" width="5" height="5" fill="#6FA06B"/>`;
 VIEWS.office = function () {
   const act = staffActive();
   let people = '', pins = '', badges = '', signs = '';
@@ -886,13 +914,13 @@ VIEWS.office = function () {
         const op = pr.color === 'off' ? ' opacity=".45"' : '';
         g += `<g${op} transform="translate(${x + 14} ${y - 12}) scale(.5)">${PX.draw(lookOf(name))}</g>`;
         const pc = { on: ['#E8F5EC', '#1F6B43'], away: ['#FFF4CC', '#7A5A00'], off: ['#F1F1EF', '#6E6E73'] }[pr.color];
-        pins += `<span class="pin" style="left:${(x + 18) / 1.3}%;top:${(y - 15) / 1.4}%;background:${pc[0]};color:${pc[1]}">${esc(name)}</span>`;
+        pins += `<span class="pin" style="left:${scx(x + 18)}%;top:${(y - 15) / 1.4}%;background:${pc[0]};color:${pc[1]}">${esc(name)}</span>`;
       }
       g += `<use href="#desk" x="${x}" y="${y}"/><use href="#mon" x="${x}" y="${y}"/>`;
       people += g;
     });
     const seats = SEATS[team] || [];
-    if (seats.length) { const xs = seats.map(p => p[0]), cx = (Math.min(...xs) + Math.max(...xs) + 24) / 2, cy = seats[0][1] + 8.5; signs += `<span class="sign" style="left:${cx / 1.3}%;top:${cy / 1.4}%;border-color:${teamColor(team)};color:${teamColor(team)}">${esc(team)}</span>`; }
+    if (seats.length) { const xs = seats.map(p => p[0]), cx = (Math.min(...xs) + Math.max(...xs) + 24) / 2, cy = seats[0][1] + 8.5; signs += `<span class="sign" style="left:${scx(cx)}%;top:${cy / 1.4}%;border-color:${teamColor(team)};color:${teamColor(team)}">${esc(team)}</span>`; }
     badges += `<button class="chip" data-act="teamTasks" style="display:flex;align-items:center;gap:5px;padding:4px 10px;font-size:12px"><i style="width:8px;height:8px;border-radius:50%;background:${teamColor(team)}"></i>${team} <span class="num muted">${members.length}</span></button>`;
   });
   const pres = act.map(s => presence(s['이름']));
@@ -910,7 +938,7 @@ VIEWS.office = function () {
     <div class="stat tap" data-act="dueOpen"><p class="k">오늘 마감</p><p class="v num">${dueToday}</p></div>
   </div>
   ${perfCard()}
-  <div class="scene"><svg viewBox="0 0 130 140" shape-rendering="crispEdges" role="img" aria-label="사무실">${SCENE_BASE}${people}</svg>${signs}${pins}<button class="hrsign" data-act="go" data-tab="people" aria-label="인사">인사 ›</button></div>
+  <div class="scene${OFFICE_WIDE() ? ' wide' : ''}"><svg viewBox="${OFFICE_WIDE() ? '-130 0 390 140' : '0 0 130 140'}" shape-rendering="crispEdges" role="img" aria-label="사무실">${OFFICE_WIDE() ? SCENE_BASE.replace('</defs>', '</defs>' + SCENE_SIDES) : SCENE_BASE}${people}</svg>${signs}${pins}<button class="hrsign" data-act="go" data-tab="people" aria-label="인사">인사 ›</button></div>
   <div class="chips" style="padding-top:10px;padding-bottom:4px;flex-wrap:wrap;overflow:visible">${badges}</div>
   <div class="row pad" style="gap:10px;font-size:11px;color:var(--mu)"><span class="row" style="gap:4px"><i style="width:8px;height:8px;border-radius:50%;background:#7CC69A"></i>근무 중</span><span class="row" style="gap:4px"><i style="width:8px;height:8px;border-radius:50%;background:#F1CF6B"></i>자리 비움·확인 없음</span><span class="row" style="gap:4px"><i style="width:8px;height:8px;border-radius:50%;background:#D5D5D0"></i>출근 전·퇴근</span></div>
   <div class="pad" style="margin-top:14px">
