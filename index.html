@@ -1909,8 +1909,9 @@ VIEWS.cal = function () {
       if (covs.length) {
         const vwOf = e => igNum(e._post['조회수']), fmtV = n => n == null ? '' : `<b class="cvv num">▶︎ ${n.toLocaleString('ko-KR')}</b>`;
         const pic = (e, cls) => `<a class="cvp ${cls}" href="${esc(e._link)}" target="_blank" rel="noopener">${e._post['커버'] ? `<img src="${esc(e._post['커버'])}" alt="">` : `<img data-og="${esc(e._link)}" alt="">`}${fmtV(vwOf(e))}${/피드/.test(e._post['유형'] || '') ? '<i class="cvk">피드</i>' : ''}</a>`;
-        const two = covs.length > 1;
-        cells += `<div class="d cv ${two ? 'two' : ''} ${ds === t ? 'today' : ''}" style="--i:${d}">${pic(covs[0], 'a')}${two ? pic(covs[1], 'b') : ''}<span class="n num">${d}</span>${covs.length > 2 ? `<b class="cvn">+${covs.length - 2}</b>` : ''}</div>`;
+        /* 하루에 한 장만: 릴스가 있으면 릴스, 없으면 피드 */
+        const one = covs.find(e => /릴스/.test(e._post['유형'] || '')) || covs[0];
+        cells += `<div class="d cv ${ds === t ? 'today' : ''}" style="--i:${d}">${pic(one, 'a')}<span class="n num">${d}</span></div>`;
         continue;
       }
       const emp = !ups.length && ds <= t, prop = propDay[ds] && !ups.length;
