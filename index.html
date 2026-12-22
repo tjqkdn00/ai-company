@@ -194,6 +194,25 @@ a{color:var(--act)}
 #sheet .grab{display:none}
 #toast{bottom:40px}
 }
+/* 인스타 달력·업로드 현황 */
+.cal.ig .d{height:auto;aspect-ratio:3/4;margin:2px;border-radius:10px;padding-top:3px;position:relative;text-decoration:none;color:inherit}
+.cal.ig .d.emp{background:repeating-linear-gradient(135deg,#F6F6F4 0 5px,#fff 5px 10px)}
+.cal.ig .d.emp span.n{color:#B9B9B5}
+.cal.ig .d.prop{outline:1.6px dashed var(--ac);outline-offset:-3px}
+.cal.ig .d.prop::after{content:'제안';position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:800;color:var(--act)}
+.cal.ig .d.cv{padding:0;overflow:hidden;background:#EEE}
+.cal.ig .d.cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cal.ig .d.cv span.n{position:absolute;top:3px;left:3px;width:auto;height:auto;padding:1px 5px;border-radius:8px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;z-index:1}
+.cal.ig .d.cv.today{box-shadow:0 0 0 2px var(--ink)}
+.cal.ig .d.cv .cvn{position:absolute;right:3px;bottom:3px;z-index:1;font-size:10px;font-weight:800;color:#fff;background:rgba(0,0,0,.5);border-radius:7px;padding:0 5px}
+.cal.pop .d{animation:dpop .38s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(var(--i,0) * 16ms)}
+@keyframes dpop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.igst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.igst div{background:#FFF4EF;border-radius:12px;padding:10px 4px;text-align:center}
+.igst p{margin:0}.igst .v{font-size:18px;font-weight:700}.igst .k{margin-top:2px;font-size:10.5px;color:var(--mu);line-height:1.3}
+.need{color:#B07A00;background:#FFF6DD;border-radius:6px;padding:0 5px;font-size:11px;font-weight:700;white-space:nowrap}
+.mt{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:12px;color:var(--mu)}
+.mt b{color:var(--ink);font-weight:700}
 </style>
 </head>
 <body>
@@ -705,6 +724,7 @@ function applyOp(op) {
       S.messages.push({ '메시지ID': tmpId(op), '일시': now, '채널': p.channel, '보낸 사람': '벨라', '받는 사람': p.to || '', '내용': p.text, '답변 완료': false, '연결 업무ID': '', _tmp: 1 });
       break;
     case 'addEvent': S.events.push({ '일정ID': tmpId(op), '날짜': p.date, '시간': p.time || '', '종류': p.kind || '기타', '제목': p.title, '메모': p.memo || '', '등록자': '벨라', _tmp: 1 }); break;
+    case 'proposalSet': { const x = (S.proposals || []).find(y => y['제안ID'] === p.id); if (x) x['상태'] = p.state; break; }
     case 'updateEvent': { const e = S.events.find(x => x['일정ID'] === p.id); if (e) Object.assign(e, p.fields); break; }
     case 'sponsorDrop': (S.sponsors = S.sponsors || []).push({ '협찬ID': tmpId(op), '등록 일시': now, '원문': p.text, '단계': '정리 대기', _tmp: 1 }); break;
     case 'sponsorUpdate': { const s = (S.sponsors || []).find(x => x['협찬ID'] === p.id); if (s) Object.assign(s, p.fields); break; }
@@ -819,6 +839,7 @@ function render(force) { syncBadge(); if (S && S.uiSeen) { loadSeen(); pushSeenS
   syncPill();
   if (out.after) out.after();
   kDates($('#view'));
+  countUp();
   { const mi = $('#msgIn'); if (mi && mi.value) growMsg(mi); }
 }
 function header(title, sub, right) {
@@ -1036,15 +1057,17 @@ function ideasView(segs) {
   const kindOf = i => { const p = String(i['저장 경로'] || ''), c = String(i['카테고리'] || ''); return /트렌드/.test(p + c) ? '트렌드' : /아이디어/.test(p) || c === '콘텐츠 아이디어' ? '콘텐츠 아이디어' : /저장함/.test(p) ? '내 저장함' : /질문/.test(p + c) ? '댓글 질문' : '직접 저장'; };
   const gone = i => i['벨라 반응'] === '삭제' || i['상태'] === '삭제' || i['상태'] === '보관';
   const all = (S.ideas || []).slice().sort((a, b) => String(b['저장 일시']).localeCompare(String(a['저장 일시'])));
-  const KINDS = ['트렌드', '콘텐츠 아이디어', '내 저장함', '댓글 질문', '직접 저장', '♥ 좋아요', '삭제함'];
-  const cnt = k => all.filter(i => k === '♥ 좋아요' ? i['벨라 반응'] === '좋아' && !gone(i) : k === '삭제함' ? gone(i) : !gone(i) && kindOf(i) === k).length;
-  const kinds = KINDS.filter(k => cnt(k) || k === '트렌드');
+  const KINDS = ['오늘의 제안', '트렌드', '콘텐츠 아이디어', '내 저장함', '댓글 질문', '직접 저장', '♥ 좋아요', '삭제함'];
+  const props = (S.proposals || []).slice().sort((a, b) => String(b['날짜']).localeCompare(String(a['날짜'])) || String(b['제안ID']).localeCompare(String(a['제안ID'])));
+  const cnt = k => k === '오늘의 제안' ? props.filter(x => !x['상태'] || x['상태'] === '제안').length : all.filter(i => k === '♥ 좋아요' ? i['벨라 반응'] === '좋아' && !gone(i) : k === '삭제함' ? gone(i) : !gone(i) && kindOf(i) === k).length;
+  const kinds = KINDS.filter(k => cnt(k) || k === '트렌드' || k === '오늘의 제안');
   if (!kinds.includes(UI.ideaKind)) UI.ideaKind = kinds[0];
   const K = UI.ideaKind;
   let list = all.filter(i => K === '♥ 좋아요' ? i['벨라 반응'] === '좋아' && !gone(i) : K === '삭제함' ? gone(i) : !gone(i) && kindOf(i) === K);
-  const subs = K === '내 저장함' || K === '직접 저장' ? [...new Set(list.map(i => i['카테고리']).filter(Boolean))] : [];
+  const subF = K === '트렌드' ? '트렌드 구분' : '카테고리';
+  const subs = K === '트렌드' ? ['해외', '국내', '내 분야'].filter(x => list.some(i => i['트렌드 구분'] === x)) : K === '내 저장함' || K === '직접 저장' ? [...new Set(list.map(i => i['카테고리']).filter(Boolean))] : [];
   if (UI.ideaSub && !subs.includes(UI.ideaSub)) UI.ideaSub = '';
-  if (UI.ideaSub) list = list.filter(i => i['카테고리'] === UI.ideaSub);
+  if (UI.ideaSub) list = list.filter(i => i[subF] === UI.ideaSub);
   list = list.filter(i => qHit('idea', i['출처'], i['메모'], i['AI 메모'], i['카테고리'], i['링크']));
   const ipg = pageOf('idea:' + K + ':' + (UI.ideaSub || ''), list, 10);
   const filters = [];
@@ -1058,7 +1081,7 @@ function ideasView(segs) {
     const can = String(i['따라하기 가능'] || '').trim(), apply = stripCodes(i['벨라 적용'] || '');
     const canTag = can ? `<span class="tag" style="${/어려|불가|X|아니|FALSE/i.test(can) ? 'background:#EFEFEF;color:#6E6E73' : 'background:#E8F5EC;color:#1F6B43'}">${/^(TRUE|O|가능|yes)$/i.test(can) ? '✓ 따라하기 가능' : /^(FALSE|X|불가|no)$/i.test(can) ? '따라하기 어려움' : esc(can)}</span>` : '';
     const lnk = (inner, st) => link ? `<a href="${esc(link)}" target="_blank" rel="noopener" style="${st || ''};text-decoration:none;color:inherit">${inner}</a>` : inner;
-    return `<div class="card"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag">${esc(srcTag)}</span>${i['카테고리'] && i['카테고리'] !== K ? `<span class="tag" style="background:#FFF1EC;color:var(--act)">${esc(i['카테고리'])}</span>` : ''}${i['벨라 반응'] === '좋아' ? '<span class="tag" style="background:#FFE8EC;color:#D6336C">♥</span>' : ''}<span class="num muted" style="margin-left:auto;font-size:11px">${esc(md(i['저장 일시']))}</span></div>
+    return `<div class="card"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="tag">${esc(srcTag)}</span>${i['카테고리'] && i['카테고리'] !== K ? `<span class="tag" style="background:#FFF1EC;color:var(--act)">${esc(i['카테고리'])}</span>` : ''}${i['벨라 반응'] === '좋아' ? '<span class="tag" style="background:#FFE8EC;color:#D6336C">♥</span>' : ''}${i['트렌드 구분'] ? `<span class="tag" style="background:#EEF0FF;color:#3F4AB8">${esc(i['트렌드 구분'])}</span>` : ''}<span class="num muted" style="margin-left:auto;font-size:11px">${esc(md(i['저장 일시']))}</span></div>
     <div class="row" style="gap:12px;align-items:flex-start;margin-top:10px">${og ? lnk(`<img data-og="${esc(link)}" alt="" style="width:96px;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:var(--soft);display:block">`, 'flex-shrink:0;display:block') : ''}<div style="flex:1;min-width:0">
       ${lnk(`<p style="margin:0;font-size:15px;font-weight:700;line-height:1.4;overflow-wrap:anywhere">${esc(title)}</p>`, 'display:block')}
       ${why ? `<p style="margin:5px 0 0;font-size:13px;line-height:1.55;color:var(--mu);white-space:pre-wrap;overflow-wrap:anywhere">${esc(why)}</p>` : ''}
@@ -1069,12 +1092,32 @@ function ideasView(segs) {
     ${gone(i) && i['반응 이유'] ? `<p class="muted" style="margin:6px 0 0;font-size:12px">삭제 이유 · ${esc(i['반응 이유'])}</p>` : ''}
     <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${i._tmp ? '' : gone(i) ? `<button class="btn sm" data-act="ideaRestore" data-id="${esc(i['아이디어ID'])}">되살리기</button>` : `<button class="btn sm ${i['벨라 반응'] === '좋아' ? 'pri' : ''}" data-act="ideaLike" data-id="${esc(i['아이디어ID'])}">${i['벨라 반응'] === '좋아' ? '♥ 좋아요' : '♡ 좋아요'}</button>${i['연결 업무ID'] && !/^R\d/.test(i['연결 업무ID']) ? `<span class="tag">업무 연결됨</span>` : `<button class="btn sm" data-act="ideaToTask" data-id="${esc(i['아이디어ID'])}">업무로 넘기기</button>`}<button class="btn sm" data-act="ideaDel" data-id="${esc(i['아이디어ID'])}" style="margin-left:auto;color:var(--mu)">삭제</button>`}</div></div>`; }).join('');
   const top = header('협찬', '공유한 아이디어는 콘텐츠기획팀이 매일 아침 정리해요');
+  const kindSeg = `<div class="seg" style="margin:0 20px 4px;overflow-x:auto;white-space:nowrap">${kinds.map(k => `<button class="${K === k ? 'on' : ''}" data-act="ideaKind" data-k="${esc(k)}">${esc(k)} <span class="num" style="font-size:11px;opacity:.6">${cnt(k)}</span></button>`).join('')}</div>`;
+  const ask = (lab, kind) => `<button class="btn ac" style="width:100%" data-act="askPlan" data-k="${kind}">${lab}</button>`;
+  if (K === '오늘의 제안') {
+    const live = props.filter(x => x['상태'] !== '보류'), off = props.filter(x => x['상태'] === '보류');
+    const pc = x => propCard(x);
+    return { top, body: segs + kindSeg + `<div class="pad"><p class="muted" style="font-size:12px;margin:4px 0 8px;line-height:1.5">트렌드 · 내 릴스 성과 · 달력 빈 날을 보고 콘텐츠기획팀이 하루 3개 올려요. 업로드 날짜는 인스타 달력에 점선으로 표시돼요.</p>${ask('아이디어 3개 받기', 'idea')}<div style="margin-top:12px">${live.slice(0, 30).map(pc).join('') || '<div class="empty">아직 제안이 없어요.<br>위 버튼을 누르면 콘텐츠기획팀이 3개 올려요.</div>'}</div>${off.length ? `<details style="margin-top:10px"><summary class="muted" style="font-size:12px;cursor:pointer">보류한 제안 ${off.length}개</summary><div style="margin-top:8px">${off.slice(0, 20).map(pc).join('')}</div></details>` : ''}</div>` };
+  }
   const body = segs + `<form class="pad" data-form="idea" style="margin-bottom:14px"><div class="card" style="background:var(--soft);border:0"><input id="ideaUrl" placeholder="릴스·영상 링크 붙여넣기" inputmode="url" autocomplete="off" style="background:#fff"><input id="ideaMemo" placeholder="메모 (왜 저장했는지 한 줄)" autocomplete="off" style="background:#fff;margin-top:8px"><div class="chips" style="padding:10px 0 0">${CATS.map(c => `<button type="button" class="chip" data-act="pickCat" data-c="${c}">${c}</button>`).join('')}</div><button class="btn pri" style="width:100%;margin-top:10px">아이디어 저장</button></div></form>
-  <div class="seg" style="margin:0 20px 4px;overflow-x:auto;white-space:nowrap">${kinds.map(k => `<button class="${K === k ? 'on' : ''}" data-act="ideaKind" data-k="${esc(k)}">${esc(k)} <span class="num" style="font-size:11px;opacity:.6">${cnt(k)}</span></button>`).join('')}</div>
+  ${kindSeg}
+  ${K === '트렌드' ? `<div class="pad" style="margin:6px 0 2px">${ask('오늘 트렌드 받기 (해외·국내·내 분야 3개씩)', 'trend')}</div>` : ''}
   ${searchBox('idea', '메모·출처로 찾기')}
   ${subs.length ? `<div class="chips">${['', ...subs].map(s => `<button class="chip ${(UI.ideaSub || '') === s ? 'on' : ''}" data-act="ideaSub" data-s="${esc(s)}">${esc(s || '전체')}</button>`).join('')}</div>` : ''}
   ${K === '삭제함' ? '<p class="muted pad" style="font-size:12px;margin:0">삭제할 때 적은 이유는 뮤즈·피클이 보고 다음 수집에 반영해요.</p>' : ''}<div class="pad">${cards || `<div class="empty">${UI.q && UI.q.idea ? '찾는 아이디어가 없어요.' : '아직 저장한 아이디어가 없어요.<br>인스타에서 공유 → 단축어로도 저장돼요.'}</div>`}${ipg.bar}</div>`;
   return { top, body };
+}
+function propCard(x) {
+  const d = propDate(x), dl = d ? Math.round((new Date(d + 'T12:00:00') - new Date(todayStr() + 'T12:00:00')) / 86400000) : null;
+  const ck = String(x['촬영 체크리스트'] || '').split(/\n|\|/).map(v => v.replace(/^[\s\-•*\d.)]+/, '').trim()).filter(Boolean);
+  const v = (k) => stripCodes(x[k] || '') || '';
+  return `<div class="card" style="${x['상태'] === '보류' ? 'opacity:.6' : ''}"><div class="row" style="gap:6px;flex-wrap:wrap">${x['형식'] ? `<span class="tag">${esc(x['형식'])}</span>` : ''}${x['상태'] === '채택' ? '<span class="tag" style="background:#E8F5EC;color:#1F6B43">채택</span>' : ''}<span class="num muted" style="margin-left:auto;font-size:11px">${esc(md(x['날짜']))} 제안</span></div>
+  <p style="margin:8px 0 0;font-size:16px;font-weight:800;line-height:1.4">${esc(v('제목') || '확인 필요')}</p>
+  <div style="margin-top:8px;background:#FFF4EF;border-radius:10px;padding:8px 10px"><p style="margin:0;font-size:11px;font-weight:700;color:var(--act)">첫 3초 훅</p><p style="margin:2px 0 0;font-size:14px;line-height:1.5">${v('첫 3초 훅') ? esc(v('첫 3초 훅')) : '<span class="need">확인 필요</span>'}</p></div>
+  ${ck.length ? `<p style="margin:10px 0 2px;font-size:12px;font-weight:700">촬영 체크리스트</p>${ck.map(c => `<p style="margin:2px 0;font-size:13px;line-height:1.5">☐ ${esc(c)}</p>`).join('')}` : ''}
+  <p style="margin:10px 0 0;font-size:13px"><b>업로드</b> ${d ? `<span class="num">${esc(md(d))}</span> <span class="muted">${dl === 0 ? '오늘' : dl > 0 ? 'D-' + dl : 'D+' + (-dl)}</span>` : '<span class="need">확인 필요</span>'}</p>
+  ${v('근거') ? `<p class="muted" style="margin:6px 0 0;font-size:12px;line-height:1.5">${linkify(v('근거'))}</p>` : ''}
+  <div class="row" style="gap:6px;margin-top:10px">${['채택', '보류'].map(st => `<button class="btn sm ${x['상태'] === st ? 'pri' : ''}" data-act="propSet" data-id="${esc(x['제안ID'])}" data-s="${x['상태'] === st ? '제안' : st}">${x['상태'] === st ? st + ' 취소' : st}</button>`).join('')}</div></div>`;
 }
 const spDone = s => ['업로드 완료', '정산 완료', '미선정', '취소'].includes(s['단계']);
 const spName = s => [s['브랜드'], s['제품']].filter(Boolean).join(' · ') || String(s['원문'] || '').replace(/\s+/g, ' ').slice(0, 40) || s['협찬ID'];
@@ -1695,7 +1738,8 @@ VIEWS.perf = function () {
   if (ch !== '인스타그램') { const v = ch === '유튜브' ? ytView() : blogView(); return { top: header('성과', '분석팀 ' + esc(perfName()) + ' · 매일 아침 리포트', gearBtn), body: segs + chs + v }; }
   const rs = perfReports();
   const top = header('성과', '분석팀 ' + esc(perfName()) + ' · 매일 아침 리포트', gearBtn);
-  if (!rs.length) return { top, body: segs + chs + '<div class="empty">아직 성과 리포트가 없어요.<br>분석팀이 매일 아침 보고 탭에 올리면 여기 보여요.</div>' };
+  const igBox = `<div class="pad"><div class="card" style="padding:14px"><div class="row" style="justify-content:space-between;margin-bottom:10px"><p style="margin:0;font-size:13px;font-weight:700">업로드 현황</p><button class="btn sm" data-act="calInsta">인스타 달력 ›</button></div>${igTiles(todayStr().slice(0, 7), 'perf')}</div>${igBestWorst()}</div>`;
+  if (!rs.length) return { top, body: segs + chs + igBox + '<div class="empty">아직 성과 리포트가 없어요.<br>분석팀이 매일 아침 보고 탭에 올리면 여기 보여요.</div>' };
   const r = rs.find(x => x['보고ID'] === UI.perfSel) || rs[0];
   const p = perfParse(r), f = p.m['팔로워'] || {};
   const byDay = {};
@@ -1712,7 +1756,7 @@ VIEWS.perf = function () {
   const evs = S.events || [];
   const sched = p.sched.map((s, i) => { const done = evs.some(e => dateOf(e['날짜']) === s.date && e['제목'] === s.title); return `<div class="li row" style="gap:10px"><span class="num" style="width:44px;flex-shrink:0;font-size:13px;font-weight:600">${esc(md(s.date))}</span><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px">${esc(s.title)}</p>${s.reason ? `<p class="muted" style="margin:1px 0 0;font-size:11px">${esc(s.reason)}</p>` : ''}</div>${done ? '<span class="tag" style="background:#E8F5EC;color:#1F6B43">등록됨</span>' : `<button class="btn sm" data-act="perfSched" data-i="${i}">일정 등록</button>`}</div>`; }).join('');
   const list = rs.slice(0, 30).map(x => { const q = perfParse(x), fx = q.m['팔로워']; return `<div class="li row tap" data-act="perfSel" data-id="${esc(x['보고ID'])}" style="${x === r ? 'background:var(--soft);border-radius:10px;padding-left:8px;padding-right:8px' : ''}"><span class="num" style="width:44px;font-size:13px;font-weight:600;flex-shrink:0">${esc(md(x['작성 일시']))}</span><span style="flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.concl || '')}</span>${fx && fx.ch ? `<span class="num" style="font-size:12px;font-weight:600;color:${chColor(fx.ch)}">${esc(fx.ch)}</span>` : ''}</div>`; }).join('');
-  const body = segs + chs + `<div class="pad">
+  const body = segs + chs + igBox + `<div class="pad">
   <div class="card" style="padding:16px">
     <div class="row" style="justify-content:space-between"><p style="margin:0;font-size:13px;font-weight:700">@ 인스타그램 리포트</p><span class="num muted" style="font-size:12px">${esc(dateOf(r['작성 일시']))} 기준</span></div>
     <div class="row" style="gap:10px;margin-top:10px;align-items:baseline;flex-wrap:wrap"><span class="num" style="font-size:44px;font-weight:600;line-height:1">${esc(fmtN(f.num))}</span><span style="font-size:14px">팔로워</span>${f.ch ? `<span class="num" style="font-size:12px;font-weight:700;border-radius:12px;padding:3px 10px;background:${chBg(f.ch)};color:${chColor(f.ch)}">${esc(f.ch)} 어제 대비</span>` : ''}</div>
@@ -1766,6 +1810,59 @@ function evMine(e, spOf, spAny) {
 function spKeys(x) { return String(x['제품'] || '').split(/[\s()\[\]·,/+]+/).filter(w => w.length >= 3 && !/^(남녀공용|세트|제품|커플|구성|블랙|화이트|\d+.*)$/.test(w)); }
 const evKey = e => dateOf(e['날짜']) + '|' + String(e['제목'] || '').replace(/SP\d+/g, '').replace(/[\s·()\[\]]/g, '');
 const POST_KIND = { '릴스': '#FF6A3D', '피드': '#93AE8E', '스토리': '#B5B5B0' };
+/* 인스타 업로드 현황 (릴스·피드만 업로드로 셈, 스토리는 빼요) */
+const IG_UP = p => /릴스|피드/.test(String(p['유형'] || ''));
+const igNum = v => { const x = String(v == null ? '' : v).trim(); if (!x || /미확인|확인|모름|-/.test(x)) return null; const n = Number(x.replace(/[^\d.]/g, '')); return isNaN(n) || x.replace(/[^\d]/g, '') === '' ? null : n; };
+const igLink = u => /instagram\.com\/(?:p|reels?|tv)\/[A-Za-z0-9_-]+/.test(String(u || ''));
+function igStats(ym) {
+  const t = todayStr(), ups = (S.posts || []).filter(p => IG_UP(p) && dateOf(p['날짜']));
+  const days = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
+  const has = {}; ups.forEach(p => { has[dateOf(p['날짜'])] = 1; });
+  const mon = ups.filter(p => dateOf(p['날짜']).slice(0, 7) === ym).length;
+  const endD = ym < t.slice(0, 7) ? days : ym === t.slice(0, 7) ? Number(t.slice(8)) : 0;
+  let empty = 0; for (let d = 1; d <= endD; d++) if (!has[ym + '-' + String(d).padStart(2, '0')]) empty++;
+  const last = ups.map(p => dateOf(p['날짜'])).filter(d => d <= t).sort().pop();
+  const ago = last ? Math.round((new Date(t + 'T12:00:00') - new Date(last + 'T12:00:00')) / 86400000) : null;
+  const from = addDays(t, -29), rec = ups.filter(p => dateOf(p['날짜']) >= from && dateOf(p['날짜']) <= t);
+  const vs = rec.map(p => igNum(p['조회수'])), known = vs.filter(v => v != null);
+  return { mon, empty, ago, views: known.length ? known.reduce((a, b) => a + b, 0) : null, miss: vs.length - known.length, recN: rec.length };
+}
+function igTiles(ym, key) {
+  const st = igStats(ym), cu = (v, k, suf) => `<span class="num" data-cu="${v}" data-cuk="${key}:${k}" data-suf="${suf || ''}">${Number(v).toLocaleString('ko-KR')}${suf || ''}</span>`;
+  const mLabel = Number(ym.slice(5)) + '월';
+  return `<div class="igst">
+  <div><p class="v">${cu(st.mon, 'mon', '개')}</p><p class="k">${mLabel} 게시물</p></div>
+  <div><p class="v">${cu(st.empty, 'emp', '일')}</p><p class="k">${mLabel} 빈 날</p></div>
+  <div><p class="v">${st.ago === null ? '<span class="need">확인 필요</span>' : st.ago === 0 ? '오늘' : cu(st.ago, 'ago', '일')}</p><p class="k">마지막 업로드${st.ago ? ' 후' : ''}</p></div>
+  <div><p class="v">${st.views === null ? '<span class="need">확인 필요</span>' : cu(st.views, 'vw')}</p><p class="k">최근 30일 조회수${st.miss ? `<br><span class="need">${st.miss}개 확인 필요</span>` : ''}</p></div></div>`;
+}
+/* 릴스 한 줄 지표: 모르는 칸은 '확인 필요' */
+function igMetrics(p) {
+  const f = (k, l) => { const n = igNum(p[k]); return `<span>${l} ${n == null ? '<span class="need">확인 필요</span>' : '<b class="num">' + fmtN(n) + '</b>'}</span>`; };
+  return `<div class="mt">${f('조회수', '조회')}${f('좋아요', '좋아요')}${f('댓글', '댓글')}${f('저장', '저장')}${f('공유', '공유')}${f('팔로우', '팔로우')}</div>`;
+}
+/* 잘된 릴스·아쉬운 릴스 (최근 30일, 조회수 기준) + 이유 한 줄 */
+function igBestWorst() {
+  const t = todayStr(), from = addDays(t, -29);
+  const rs = (S.posts || []).filter(p => /릴스/.test(p['유형'] || '') && dateOf(p['날짜']) >= from && igNum(p['조회수']) != null).sort((a, b) => igNum(b['조회수']) - igNum(a['조회수']));
+  if (!rs.length) return '';
+  const one = (p, lab, col) => `<div class="li" style="display:flex;gap:10px;align-items:flex-start">${igLink(p['링크']) ? `<a href="${esc(p['링크'])}" target="_blank" rel="noopener" style="flex-shrink:0"><img data-og="${esc(p['링크'])}" alt="" style="width:48px;aspect-ratio:9/16;object-fit:cover;border-radius:8px;background:var(--soft);display:block"></a>` : ''}<div style="flex:1;min-width:0"><p style="margin:0;font-size:11px;font-weight:800;color:${col}">${lab} · ${esc(md(p['날짜']))}</p><p class="clamp2" style="margin:2px 0 0;font-size:14px;font-weight:700;line-height:1.4">${esc(stripCodes(p['내용'] || '릴스'))}</p>${igMetrics(p)}<p style="margin:6px 0 0;font-size:13px;line-height:1.5">${p['분석 한 줄'] ? '💬 ' + esc(stripCodes(p['분석 한 줄'])) : '<span class="need">이유 확인 필요</span>'}</p></div></div>`;
+  return `<div class="card"><p style="margin:0;font-size:13px;font-weight:700">최근 30일 릴스</p><div class="list" style="margin-top:4px">${one(rs[0], '가장 잘된 릴스', '#1F6B43')}${rs.length > 1 ? one(rs[rs.length - 1], '가장 아쉬운 릴스', 'var(--act)') : ''}</div></div>`;
+}
+/* 숫자 0부터 올라가기 (같은 숫자는 한 번만) */
+const CU_SEEN = new Set();
+function countUp() {
+  document.querySelectorAll('#view [data-cu]').forEach(el => {
+    const v = Number(el.dataset.cu) || 0, key = el.dataset.cuk + '=' + v, suf = el.dataset.suf || '';
+    if (!v || CU_SEEN.has(key)) return; CU_SEEN.add(key);
+    const t0 = performance.now(), dur = 900; el.textContent = '0' + suf;
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(v * e).toLocaleString('ko-KR') + suf; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+/* 콘텐츠 제안 (콘텐츠기획팀이 하루 3개) */
+const propLive = x => x['상태'] !== '보류';
+const propDate = x => dateOf(x['업로드 날짜']);
 VIEWS.cal = function () {
   const t = todayStr();
   const ym = UI.calMonth || t.slice(0, 7);
@@ -1792,11 +1889,21 @@ VIEWS.cal = function () {
   evs.forEach(e => { const d = dateOf(e['날짜']); (byDay[d] = byDay[d] || []).push(e); });
   let cells = '';
   for (let i = 0; i < first; i++) cells += '<span></span>';
+  const props = mode === 'insta' ? (S.proposals || []).filter(x => propLive(x) && propDate(x)) : [];
+  const propDay = {}; props.forEach(x => { (propDay[propDate(x)] = propDay[propDate(x)] || []).push(x); });
   for (let d = 1; d <= days; d++) {
     const ds = ym + '-' + String(d).padStart(2, '0');
     const dots = (byDay[ds] || []).filter(e => !evDone(e)).slice(0, 4).map(e => `<i style="background:${COL[e['종류']] || '#B5B5B0'}"></i>`).join('');
-    cells += `<button class="d ${ds === t ? 'today' : ''} ${ds === UI.calSel ? 'sel' : ''}" data-act="calSel" data-d="${ds}"><span class="n num">${d}</span><span class="dots">${dots}</span></button>`;
+    if (mode === 'insta') {
+      const ups = (byDay[ds] || []).filter(e => IG_UP(e._post)), cov = ups.find(e => e._post['커버'] || igLink(e._link));
+      if (cov) { const u = cov._link, img = cov._post['커버'] ? `<img src="${esc(cov._post['커버'])}" alt="">` : `<img data-og="${esc(u)}" alt="">`; cells += `<a class="d cv ${ds === t ? 'today' : ''}" href="${esc(u)}" target="_blank" rel="noopener" style="--i:${d}">${img}<span class="n num">${d}</span>${ups.length > 1 ? `<b class="cvn">+${ups.length - 1}</b>` : ''}</a>`; continue; }
+      const emp = !ups.length && ds <= t, prop = propDay[ds] && !ups.length;
+      cells += `<button class="d ${ds === t ? 'today' : ''} ${ds === UI.calSel ? 'sel' : ''} ${emp && !prop ? 'emp' : ''} ${prop ? 'prop' : ''}" data-act="calSel" data-d="${ds}" style="--i:${d}"><span class="n num">${d}</span><span class="dots">${dots}</span></button>`;
+      continue;
+    }
+    cells += `<button class="d ${ds === t ? 'today' : ''} ${ds === UI.calSel ? 'sel' : ''}" data-act="calSel" data-d="${ds}" style="--i:${d}"><span class="n num">${d}</span><span class="dots">${dots}</span></button>`;
   }
+  const animKey = mode + ym, pop = UI.calAnim !== animKey; UI.calAnim = animKey;
   const wk = ['일', '월', '화', '수', '목', '금', '토'].map((x, i) => `<div style="text-align:center;font-size:11px;color:${i === 0 ? 'var(--act)' : 'var(--mu)'}">${x}</div>`).join('');
   let list, listTitle;
   if (UI.calSel) { list = (byDay[UI.calSel] || []); listTitle = md(UI.calSel) + (mode === 'insta' ? ' 게시물' : ' 일정'); }
@@ -1804,26 +1911,17 @@ VIEWS.cal = function () {
   else { const end = addDays(t, 7); list = evs.filter(e => !evDone(e) && dateOf(e['날짜']) >= t && dateOf(e['날짜']) <= end); listTitle = '앞으로 7일'; }
   list = list.slice().sort((a, b) => (dateOf(a['날짜']) + (a['시간'] || '')).localeCompare(dateOf(b['날짜']) + (b['시간'] || '')));
   const rows = list.map(e => mode === 'insta'
-    ? `<div class="li row" style="gap:10px"><div style="width:46px;flex-shrink:0"><p class="num" style="margin:0;font-size:13px;font-weight:600">${esc(md(e['날짜']))}</p><p class="num muted" style="margin:1px 0 0;font-size:11px">${esc(e['시간'] || '')}</p></div><span style="width:4px;align-self:stretch;border-radius:2px;background:${COL[e['종류']] || '#B5B5B0'}"></span><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">${esc(e['제목'])}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${esc(e['종류'])}${e._post['조회수'] ? ' · 조회 ' + esc(e._post['조회수']) : ''}${e._post['좋아요'] ? ' · 좋아요 ' + esc(e._post['좋아요']) : ''}</p></div>${e._link ? `<a class="btn sm" href="${esc(e._link)}" target="_blank" rel="noopener">보기</a>` : ''}</div>`
+    ? `<div class="li row" style="gap:10px;align-items:flex-start"><div style="width:46px;flex-shrink:0"><p class="num" style="margin:0;font-size:13px;font-weight:600">${esc(md(e['날짜']))}</p><p class="num muted" style="margin:1px 0 0;font-size:11px">${esc(e['시간'] || '')}</p></div><span style="width:4px;align-self:stretch;border-radius:2px;background:${COL[e['종류']] || '#B5B5B0'}"></span><div style="flex:1;min-width:0">${e._link ? `<a href="${esc(e._link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">` : ''}<p style="margin:0;font-size:14px;font-weight:700;overflow-wrap:anywhere">${esc(stripCodes(e['제목']))}${e._link ? ' <span class="muted" style="font-weight:400;font-size:12px">↗</span>' : ''}</p>${e._link ? '</a>' : ''}<p class="muted" style="margin:1px 0 0;font-size:12px">${esc(e['종류'])}</p>${IG_UP(e._post) ? igMetrics(e._post) + (e._post['분석 한 줄'] ? `<p style="margin:4px 0 0;font-size:12.5px">💬 ${esc(stripCodes(e._post['분석 한 줄']))}</p>` : '') : ''}</div></div>`
     : `<div class="li row tap" data-act="evEdit" data-id="${esc(e['일정ID'])}" style="${evDone(e) ? 'opacity:.45' : ''}"><div style="width:46px;flex-shrink:0"><p class="num" style="margin:0;font-size:13px;font-weight:600">${esc(md(e['날짜']))}</p><p class="num muted" style="margin:1px 0 0;font-size:11px">${esc(e['시간'] || '종일')}</p></div><span style="width:4px;align-self:stretch;border-radius:2px;background:${KIND[e['종류']] || '#B5B5B0'}"></span><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700${evDone(e) ? ';text-decoration:line-through' : ''}">${esc(stripCodes(e['제목']))}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${evDone(e) ? '완료 · ' : ''}${esc(e['종류'] || '')}${/^sp:/.test(e['일정ID']) ? ' · 협찬 탭에서 바꿔요' : ''}</p></div></div>`).join('');
+  const propRows = mode === 'insta' ? props.filter(x => UI.calSel ? propDate(x) === UI.calSel : propDate(x).slice(0, 7) === ym).sort((a, b) => propDate(a).localeCompare(propDate(b))).map(x => `<div class="li row tap" data-act="propOpen" data-id="${esc(x['제안ID'])}" style="gap:10px"><div style="width:46px;flex-shrink:0"><p class="num" style="margin:0;font-size:13px;font-weight:600">${esc(md(propDate(x)))}</p><p class="muted" style="margin:1px 0 0;font-size:11px">제안</p></div><span style="width:4px;align-self:stretch;border-radius:2px;border:1.5px dashed var(--ac)"></span><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">${esc(stripCodes(x['제목']))}</p><p class="muted" style="margin:1px 0 0;font-size:12px">${esc(x['형식'] || '')}${x['상태'] === '채택' ? ' · 채택' : ''}</p></div></div>`).join('') : '';
   const legend = Object.keys(COL).slice(0, 4).map(k => `<span class="row" style="gap:4px;font-size:11px;color:var(--mu)"><i style="width:7px;height:7px;border-radius:4px;background:${COL[k]}"></i>${k}</span>`).join('');
-  /* 인스타 달력 요약: 이번 달 개수, 가장 길게 비어 있던 날수, 마지막 업로드 */
-  let stats = '';
-  if (mode === 'insta') {
-    const mon = evs.filter(e => dateOf(e['날짜']).slice(0, 7) === ym);
-    const cnt = k => mon.filter(e => e['종류'] === k).length;
-    const endD = ym === t.slice(0, 7) ? Number(t.slice(8)) : days;
-    let gap = 0, run = 0; for (let d = 1; d <= endD; d++) { const ds = ym + '-' + String(d).padStart(2, '0'); if (byDay[ds]) run = 0; else { run++; gap = Math.max(gap, run); } }
-    const last = evs.map(e => dateOf(e['날짜'])).filter(d => d <= t).sort().pop();
-    const ago = last ? Math.round((new Date(t) - new Date(last)) / 86400000) : null;
-    const tile = (v, l) => `<div style="background:#FFF4EF;border-radius:12px;padding:10px 6px;text-align:center"><p class="num" style="margin:0;font-size:17px;font-weight:700">${v}</p><p class="muted" style="margin:2px 0 0;font-size:11px">${l}</p></div>`;
-    stats = `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px">${tile(mon.length + '개', `릴스 ${cnt('릴스')} · 피드 ${cnt('피드')}`)}${tile(gap + '일', '가장 긴 공백')}${tile(ago === null ? '-' : ago === 0 ? '오늘' : ago + '일 전', '마지막 업로드')}</div>`;
-  }
+  /* 인스타 달력 요약: 게시물 수 · 빈 날 · 마지막 업로드 후 · 최근 30일 조회수 */
+  const stats = mode === 'insta' ? `<div style="margin:4px 0 12px">${igTiles(ym, 'cal' + ym)}</div>` : '';
   const seg = `<div class="seg" style="margin:0 0 10px">${[['mine', '내 일정'], ['insta', '인스타 달력']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="calMode" data-m="${k}">${l}</button>`).join('')}</div>`;
-  const top = header('일정', mode === 'insta' ? '올린 게시물 · 진영이 매주 정리해요' : '내가 챙길 일정만 · 구글 캘린더로 동기화', mode === 'insta' ? '' : `<button class="btn" data-act="newEvent">+ 일정</button>`);
-  const empty = mode === 'insta' ? '아직 정리된 게시물이 없어요. 진영이 매주 월요일 올려요.' : '일정이 없어요.';
-  const body = `<div class="pad">${seg}${stats}<div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row" style="gap:4px"><button class="btn sm" data-act="calMove" data-n="-1">‹</button><span class="num" style="font-size:17px;font-weight:600;min-width:84px;text-align:center">${y}. ${String(m).padStart(2, '0')}</span><button class="btn sm" data-act="calMove" data-n="1">›</button></div><div class="row" style="gap:8px">${legend}</div></div><div class="cal">${wk}${cells}</div></div>
-  <div class="pad" style="border-top:1px solid var(--line);margin-top:6px"><p class="sec">${listTitle}${UI.calSel ? ` <button class="btn sm" data-act="calSel" data-d="" style="margin-left:6px">전체</button>` : ''}</p><div class="list">${rows || `<div class="empty" style="padding:20px">${empty}</div>`}</div></div>`;
+  const top = header('일정', mode === 'insta' ? '올린 게시물 · 분석팀이 매주 정리해요' : '내가 챙길 일정만 · 구글 캘린더로 동기화', mode === 'insta' ? '' : `<button class="btn" data-act="newEvent">+ 일정</button>`);
+  const empty = mode === 'insta' ? '아직 정리된 게시물이 없어요. 분석팀이 매주 월요일 올려요.' : '일정이 없어요.';
+  const body = `<div class="pad">${seg}${stats}<div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row" style="gap:4px"><button class="btn sm" data-act="calMove" data-n="-1">‹</button><span class="num" style="font-size:17px;font-weight:600;min-width:84px;text-align:center">${y}. ${String(m).padStart(2, '0')}</span><button class="btn sm" data-act="calMove" data-n="1">›</button></div><div class="row" style="gap:8px">${legend}</div></div><div class="cal${mode === 'insta' ? ' ig' : ''}${pop ? ' pop' : ''}">${wk}${cells}</div>${mode === 'insta' ? `<div class="row" style="gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--mu)"><span>커버 = 올린 날 (누르면 원본)</span><span class="row" style="gap:4px"><i style="width:12px;height:12px;border-radius:3px;background:repeating-linear-gradient(135deg,#EEE 0 3px,#fff 3px 6px)"></i>빈 날</span><span class="row" style="gap:4px"><i style="width:12px;height:12px;border-radius:3px;border:1.5px dashed var(--ac)"></i>제안 업로드일</span></div>` : ''}</div>
+  <div class="pad" style="border-top:1px solid var(--line);margin-top:6px"><p class="sec">${listTitle}${UI.calSel ? ` <button class="btn sm" data-act="calSel" data-d="" style="margin-left:6px">전체</button>` : ''}</p><div class="list">${propRows}${rows || (propRows ? '' : `<div class="empty" style="padding:20px">${empty}</div>`)}</div></div>`;
   return { top, body };
 };
 
@@ -2196,6 +2294,19 @@ const HANDLERS = {
   spSave: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return; const f = {}; document.querySelectorAll('#sheet [data-spf]').forEach(i => { const k = i.dataset.spf; const old = /마감|발표일|입금일/.test(k) ? dateOf(s[k]) || s[k] || '' : s[k] || ''; if (String(i.value) !== String(old)) f[k] = i.value; }); const kd = spKindNorm(($('#sheet [data-spf="유형"]') || {}).value || s['유형']), pb = $('#sheet [data-spf="페이백"]'); if (kd === '제품제공' && pb && !String(pb.value).trim() && String(s['페이백'] || '') !== '0') f['페이백'] = '0'; closeSheet(); if (Object.keys(f).length) enqueue('sponsorUpdate', { id: el.dataset.id, fields: f }, '협찬을 저장했어요'); },
   taskFilter: el => { UI.taskFilter = el.dataset.f; render(true); },
   ideaFilter: el => { UI.ideaFilter = el.dataset.f; render(true); },
+  calInsta: () => { UI.tab = 'cal'; UI.calMode = 'insta'; UI.calSel = ''; closeSheet(); render(true); $('#view').scrollTop = 0; },
+  propSet: el => { enqueue('proposalSet', { id: el.dataset.id, state: el.dataset.s }, el.dataset.s === '제안' ? '되돌렸어요' : el.dataset.s + '했어요'); },
+  propOpen: el => { const x = (S.proposals || []).find(y => y['제안ID'] === el.dataset.id); if (x) openSheet(propCard(x)); },
+  askPlan: el => {
+    const who = staffActive().find(s => s['이름'] === '강산') || staffActive().find(s => s['팀'] === '콘텐츠기획팀');
+    if (!who) { toast('콘텐츠기획팀 직원이 없어요'); return; }
+    const trend = el.dataset.k === 'trend', t = todayStr();
+    const p = trend
+      ? { targets: [who['이름']], title: `오늘 릴스 트렌드 (해외·국내·내 분야 3개씩, ${t})`, content: '업무매뉴얼 \'릴스 트렌드\' 형식으로 아이디어 탭에 9줄. 출처 링크 필수, 모르는 숫자는 확인 필요.', due: t, mode: '제안만', source: '웹앱' }
+      : { targets: [who['이름']], title: `콘텐츠 제안 3개 (${t})`, content: '업무매뉴얼 \'콘텐츠 제안\' 형식으로 콘텐츠 제안 탭에 3줄. 트렌드·내 릴스 성과·인스타 달력 빈 날 기준, 업로드 날짜는 빈 날로.', due: t, mode: '제안만', source: '웹앱' };
+    if ((S.tasks || []).some(x => x['제목'] === p.title && !DONE.includes(x['상태']))) { toast('이미 오늘 요청했어요. 조금만 기다려 주세요'); return; }
+    enqueue('createTask', p, who['이름'] + '에게 요청했어요');
+  },
   ideaKind: el => { UI.ideaKind = el.dataset.k; UI.ideaSub = ''; render(true); },
   ideaSub: el => { UI.ideaSub = el.dataset.s; render(true); },
   ideaLike: el => { const i = (S.ideas || []).find(x => x['아이디어ID'] === el.dataset.id); if (!i) return; const v = i['벨라 반응'] === '좋아' ? '' : '좋아'; i['벨라 반응'] = v; render(true); enqueue('updateIdea', { id: i['아이디어ID'], fields: { '벨라 반응': v } }, v ? '좋아요로 표시했어요' : '좋아요를 뺐어요'); },
