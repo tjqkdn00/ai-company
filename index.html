@@ -1234,7 +1234,7 @@ function sponsorView(segs) {
   }).join('');
   const top = header('협찬', '등록하면 협업팀이 이어받아 역할을 나눠요');
   const body = segs + `<div class="pad" style="margin-bottom:14px"><button class="btn pri" style="width:100%" data-act="spForm">+ 협찬 등록</button><details style="margin-top:8px"><summary class="muted" style="font-size:12px;cursor:pointer">빠르게: 링크·메일만 대충 던지기</summary><div class="card" style="background:var(--soft);border:0;margin-top:8px"><textarea id="spText" rows="3" placeholder="협찬 링크, 메일 내용, 대충 메모 그대로 붙여넣기" style="background:#fff"></textarea><button class="btn" style="width:100%;margin-top:10px" data-act="spDrop">협찬 던지기</button></div></details></div>
-  ${(() => { const w = spWalletPending().filter(x => x['정산'] === '적립됨' || ['업로드 완료', '정산 완료'].includes(x['단계'])); if (!w.length) return ''; const tot = w.reduce((a, x) => a + spPoint(x), 0); return `<div class="pad" style="margin-bottom:10px"><div class="card" style="background:#EEF3FF;border:0"><div class="row" style="gap:8px"><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">💰 스타일씨 지갑</p><p class="muted" style="margin:2px 0 0;font-size:12px">출금 전 ${w.length}건 · <span class="num">${tot.toLocaleString('ko-KR')}</span>원 · 3.3% 제외하면 약 <span class="num">${Math.round(tot * 0.967).toLocaleString('ko-KR')}</span>원</p></div><button class="btn sm pri" data-act="spWdOpen">출금 정산</button></div></div></div>`; })()}
+  ${(() => { const w = spWalletPending().filter(x => x['정산'] === '적립됨' || ['업로드 완료', '정산 완료'].includes(x['단계'])); if (!w.length) return ''; const tot = w.reduce((a, x) => a + spPoint(x), 0); return `<div class="pad" style="margin-bottom:10px"><div class="card" style="background:#EEF3FF;border:0"><div class="row" style="gap:8px"><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:700">💰 스타일씨 지갑</p><p class="muted" style="margin:2px 0 0;font-size:12px">출금 전 ${w.length}건 · <span class="num">${tot.toLocaleString('ko-KR')}</span>원 · ${taxL()} 제외하면 약 <span class="num">${afterTax(tot).toLocaleString('ko-KR')}</span>원</p></div><button class="btn sm pri" data-act="spWdOpen">출금 정산</button></div></div></div>`; })()}
   <div class="chips">${Object.keys(FL).map(f => `<button class="chip ${UI.spFilter === f ? 'on' : ''}" data-act="spFilter" data-f="${f}">${f} ${all.filter(FL[f]).length}</button>`).join('')}</div><div class="pad">${cards || '<div class="empty">해당하는 협찬이 없어요.</div>'}</div>`;
   return { top, body };
 }
@@ -1689,15 +1689,19 @@ function perfChart(pts) {
   </svg>`;
 }
 /* 이번 달 협찬: 업로드 마감 기준, 진행 확정 이후 단계만 셉니다 */
-/* 금액 칸 아래 빠른 버튼: 구매가와 같으면 한 번에, 실입금은 전액 / 3.3% 제외 */
+/* 원천징수: 받는 날(입금일) 기준 2026년까지 3.3%, 2027-01-01 지급분부터 2.2% */
+const taxR = d => String(d || todayStr()) >= '2027-01-01' ? 0.022 : 0.033;
+const taxL = d => (taxR(d) * 100).toFixed(1) + '%';
+const afterTax = (v, d) => Math.round(v * (1 - taxR(d)));
+/* 금액 칸 아래 빠른 버튼: 구매가와 같으면 한 번에, 실입금은 전액 / 원천징수 제외 */
 function spQuick(k) {
   const b = (act, l, extra) => `<button type="button" class="chip" data-act="${act}" ${extra} style="font-size:12px;padding:4px 10px">${l}</button>`;
   if (k === '구매가') return `<div class="row" style="gap:6px;margin-top:6px">${b('spEq', '= 제품가와 같음', 'data-k="구매가" data-src="제품가"')}</div>`;
   if (k === '페이백') return `<div class="row" style="gap:6px;margin-top:6px">${b('spEq', '= 구매가와 같음', 'data-k="페이백"')}</div>`;
-  if (k === '실입금') return `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${b('spGot', '전액 들어옴', 'data-m="full"')}${b('spGot', '3.3% 제외', 'data-m="tax"')}</div><p class="muted" style="font-size:11px;margin:4px 0 0">실제 통장에 들어온 금액이에요. 있으면 수입 계산은 이 금액으로 해요.</p>`;
+  if (k === '실입금') return `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${b('spGot', '전액 들어옴', 'data-m="full"')}${b('spGot', taxL() + ' 제외', 'data-m="tax"')}</div><p class="muted" style="font-size:11px;margin:4px 0 0">실제 통장에 들어온 금액이에요. 있으면 수입 계산은 이 금액으로 해요.</p>`;
   return '';
 }
-function spWdSum() { const ck = $$('#sheet [data-wd]').filter(c => c.checked); const t = ck.reduce((a, c) => a + Number(c.dataset.pt || 0), 0); const el = $('#wdSum'); if (el) el.textContent = ck.length + '건 · 적립 합계 ' + t.toLocaleString('ko-KR') + '원 · 3.3% 제외하면 ' + Math.round(t * 0.967).toLocaleString('ko-KR') + '원'; return t; }
+function spWdSum() { const ck = $$('#sheet [data-wd]').filter(c => c.checked); const t = ck.reduce((a, c) => a + Number(c.dataset.pt || 0), 0); const el = $('#wdSum'); if (el) el.textContent = ck.length + '건 · 적립 합계 ' + t.toLocaleString('ko-KR') + '원 · ' + taxL(($('#wdDate') || {}).value) + ' 제외하면 ' + afterTax(t, ($('#wdDate') || {}).value).toLocaleString('ko-KR') + '원'; return t; }
 function spMoney(s) {
   const n = k => Number(String(s[k] || '').replace(/[^\d]/g, '')) || 0;
   const o = { buy: n('구매가'), payback: n('페이백'), fee: n('광고비'), value: n('제품가'), got: n('실입금') };
@@ -2223,7 +2227,7 @@ const HANDLERS = {
   spfRoute: el => { spfSync(); UI.spf.route = UI.spf.route === el.dataset.v ? '' : el.dataset.v; spFormDraw(); },
   spfEq: el => { spfSync(); UI.spf.payback = UI.spf.price || ''; spFormDraw(); },
   spEq: el => { const sk = el.dataset.src || '구매가', src = $(`#sheet [data-spf="${sk}"]`), dst = $(`#sheet [data-spf="${el.dataset.k}"]`); if (!src || !dst) return; if (!String(src.value).trim()) { toast(sk + '를 먼저 적어주세요.'); return; } dst.value = String(src.value).replace(/[^\d]/g, ''); },
-  spGot: el => { const v = k => Number(String(($(`#sheet [data-spf="${k}"]`) || {}).value || '').replace(/[^\d]/g, '')) || 0; const base = v('페이백') + v('광고비'); const dst = $('#sheet [data-spf="실입금"]'); if (!dst) return; if (!base) { toast('페이백이나 광고비를 먼저 적어주세요.'); return; } const got = el.dataset.m === 'tax' ? Math.round(base * 0.967) : base; dst.value = got; toast((el.dataset.m === 'tax' ? '3.3% 제외 ' : '전액 ') + got.toLocaleString('ko-KR') + '원'); },
+  spGot: el => { const v = k => Number(String(($(`#sheet [data-spf="${k}"]`) || {}).value || '').replace(/[^\d]/g, '')) || 0; const base = v('페이백') + v('광고비'); const dst = $('#sheet [data-spf="실입금"]'); if (!dst) return; if (!base) { toast('페이백이나 광고비를 먼저 적어주세요.'); return; } const pd = ($('#sheet [data-spf="입금일"]') || {}).value; const got = el.dataset.m === 'tax' ? afterTax(base, pd) : base; dst.value = got; toast((el.dataset.m === 'tax' ? taxL(pd) + ' 제외 ' : '전액 ') + got.toLocaleString('ko-KR') + '원'); },
   spfKind: el => { spfSync(); UI.spf.kind = UI.spf.kind === el.dataset.v ? '' : el.dataset.v; spFormDraw(); },
   spfKindAdd: () => { spfSync(); const v = spKindAdd(); if (v) { UI.spf.kind = v; spFormDraw(); } },
   spfEqV: () => { spfSync(); const a = $('#sheet [data-spk=value]'), b = $('#sheet [data-spk=price]'); if (!a || !b) return; if (!String(a.value).trim()) { toast('제품가를 먼저 적어주세요.'); return; } b.value = String(a.value).replace(/[^\d]/g, ''); spfSync(); },
@@ -2264,9 +2268,9 @@ const HANDLERS = {
     openSheet(`<h2>입금 확인</h2><p class="sub">${esc(spName(s))} · 통장에 실제로 들어온 날짜와 금액을 적어주세요.</p>
     <label class="f"><span>입금일</span><input id="pdDate" type="date" value="${esc(dateOf(s['입금일']) || todayStr())}"></label>
     <label class="f"><span>실입금 (통장에 들어온 금액)</span><input id="pdGot" inputmode="numeric" value="${esc(String(s['실입금'] || '').replace(/[^\d]/g, ''))}" placeholder="원 단위 숫자"></label>
-    ${base ? `<div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-act="spPdFill" data-b="${base}" data-m="full">전액 ${base.toLocaleString('ko-KR')}원</button><button class="chip" data-act="spPdFill" data-b="${base}" data-m="tax">3.3% 제외 ${Math.round(base * 0.967).toLocaleString('ko-KR')}원</button></div>` : ''}
+    ${base ? `<div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-act="spPdFill" data-b="${base}" data-m="full">전액 ${base.toLocaleString('ko-KR')}원</button><button class="chip" data-act="spPdFill" data-b="${base}" data-m="tax">${taxL(dateOf(s['입금일']) || todayStr())} 제외 ${afterTax(base, dateOf(s['입금일']) || todayStr()).toLocaleString('ko-KR')}원</button></div>` : ''}
     <div class="btns" style="margin-top:14px"><button class="btn pri" data-act="spPdGo" data-id="${esc(s['협찬ID'])}">저장 · 정산 완료</button><button class="btn" data-act="closeSheet">취소</button></div>`); },
-  spPdFill: el => { const b = Number(el.dataset.b) || 0; $('#pdGot').value = el.dataset.m === 'tax' ? Math.round(b * 0.967) : b; },
+  spPdFill: el => { const b = Number(el.dataset.b) || 0; $('#pdGot').value = el.dataset.m === 'tax' ? afterTax(b, ($('#pdDate') || {}).value) : b; },
   spPdGo: el => { const s = (S.sponsors || []).find(x => x['협찬ID'] === el.dataset.id); if (!s) return; const day = ($('#pdDate') || {}).value, got = Number(String(($('#pdGot') || {}).value || '').replace(/[^\d]/g, '')) || 0;
     if (!day) { toast('입금일을 골라주세요.'); return; } if (!got && !spFree(s)) { toast('들어온 금액을 적어주세요.'); return; }
     const f = { '입금일': day, '실입금': got, '단계': '정산 완료' }; Object.assign(s, f); closeSheet(); enqueue('sponsorUpdate', { id: s['협찬ID'], fields: f }, '입금 확인 · ' + got.toLocaleString('ko-KR') + '원'); },
@@ -2275,10 +2279,10 @@ const HANDLERS = {
     <div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px">${w.map(x => `<label class="optrow" style="align-items:center;cursor:pointer"><input type="checkbox" data-wd="${esc(x['협찬ID'])}" data-pt="${spPoint(x)}" ${on(x) ? 'checked' : ''} style="width:20px;height:20px;flex-shrink:0"><span style="flex:1;min-width:0;font-size:13.5px;font-weight:700">${esc(spName(x))} <span class="muted" style="font-weight:400;font-size:11.5px">${esc(x['정산'] === '적립됨' ? '적립됨' : x['단계'])}</span></span><span class="num" style="font-size:13px">${spPoint(x).toLocaleString('ko-KR')}원</span></label>`).join('')}</div>
     <p id="wdSum" class="muted" style="margin:8px 0 0;font-size:12.5px"></p>
     <label class="f"><span>통장에 들어온 총액 (출금액)</span><input id="wdGot" inputmode="numeric" placeholder="예) 77360"></label>
-    <div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-act="spWdFill" data-m="full">전액</button><button class="chip" data-act="spWdFill" data-m="tax">3.3% 제외</button></div>
+    <div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-act="spWdFill" data-m="full">전액</button><button class="chip" data-act="spWdFill" data-m="tax">원천징수 제외</button></div>
     <label class="f"><span>입금된 날</span><input id="wdDate" type="date" value="${todayStr()}"></label>
     <div class="btns" style="margin-top:14px"><button class="btn pri" data-act="spWdGo">정산 완료로 저장</button><button class="btn" data-act="closeSheet">취소</button></div>`); spWdSum(); },
-  spWdFill: el => { const t = spWdSum(); if (!t) { toast('출금한 건을 체크해 주세요.'); return; } $('#wdGot').value = el.dataset.m === 'tax' ? Math.round(t * 0.967) : t; },
+  spWdFill: el => { const t = spWdSum(); if (!t) { toast('출금한 건을 체크해 주세요.'); return; } $('#wdGot').value = el.dataset.m === 'tax' ? afterTax(t, ($('#wdDate') || {}).value) : t; },
   spWdGo: () => { const ck = $$('#sheet [data-wd]').filter(c => c.checked); const got = Number(String(($('#wdGot') || {}).value || '').replace(/[^\d]/g, '')) || 0, day = ($('#wdDate') || {}).value || todayStr();
     if (!ck.length) { toast('출금한 건을 체크해 주세요.'); return; } if (!got) { toast('통장에 들어온 금액을 적어주세요.'); return; }
     const tot = ck.reduce((a, c) => a + Number(c.dataset.pt || 0), 0); let left = got;
