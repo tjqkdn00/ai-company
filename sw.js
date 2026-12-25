@@ -1,4 +1,4 @@
-const V = 'aico-v91';
+const V = 'aico-v92';
 const SHELL = ['./', 'index.html', 'studio.html', 'manifest.webmanifest', 'studio.webmanifest', 'studio2-192.png', 'icon.svg', 'icon-16.png', 'icon-32.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (er) { d = { body: e.data ? e.data.text() : '' }; }
-  const jobs = [self.registration.showNotification(d.title || '벨라지니 사무실', { body: d.body || '', tag: d.tag || undefined, data: { url: d.url || './' }, icon: 'icon-192.png', badge: 'icon-192.png' })];
+  const jobs = [self.registration.showNotification(d.title || '벨라지니 사무실', { body: d.body || '', tag: d.tag ? d.tag + '-' + Date.now() : undefined, renotify: !!d.tag, data: { url: d.url || './' }, icon: 'icon-192.png', badge: 'icon-192.png' })];
   if (typeof d.badge === 'number' && self.navigator && self.navigator.setAppBadge) jobs.push(d.badge > 0 ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge());
   e.waitUntil(Promise.all(jobs).catch(() => {}));
 });

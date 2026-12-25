@@ -693,8 +693,25 @@ const H = {
       toast('스튜디오 알림을 켰어요'); openSettings();
     } catch (e) { toast('알림 켜기 실패: ' + e.message); }
   },
-  pushTest: () => { toast('테스트 알림을 보냈어요'); call('pushTest', { app: 'studio' }).then(r => { if (!r || !r.ok) toast('실패: ' + (r && r.error || '')); }); }
+  pushTest: () => { toast('테스트 알림 보내는 중…'); call('pushTest', { app: 'studio' }).then(r => { if (!r || !r.ok) return toast('실패: ' + (r && r.error || '')); const x = r.result || r; toast(x.sent ? '보냈어요 · ' + x.sent + '대' : '전달 실패 · \'다시 연결\'을 눌러주세요'); }); }
 };
+/* 알림 자동 복구: 앱을 열 때마다 알림 주소를 확인해서 바뀌었으면 다시 등록 */
+let stHealing = false;
+async function stPushHeal() {
+  if (stHealing || typeof KEY === 'undefined' || !KEY || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'granted') return;
+  stHealing = true;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) { try { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUB) }); } catch (e) { return; } }
+    let last = '', at = 0; try { last = localStorage.getItem('stPushEp') || ''; at = Number(localStorage.getItem('stPushEpAt') || 0); } catch (e) {}
+    if (sub.endpoint === last && Date.now() - at < 6 * 3600e3) return;
+    const r = await call('pushSub', { sub: sub.toJSON(), app: 'studio', device: /iPhone/.test(navigator.userAgent) ? 'iPhone' : '기기' });
+    if (r && r.ok) { try { localStorage.setItem('stPushEp', sub.endpoint); localStorage.setItem('stPushEpAt', String(Date.now())); } catch (e) {} }
+  } catch (e) {} finally { stHealing = false; }
+}
+setTimeout(stPushHeal, 4000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(stPushHeal, 1500); });
 document.addEventListener('click', e => {
   if (e.target.id === 'sheetBg') { closeSheet(); return; }
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'SELECT') return;
