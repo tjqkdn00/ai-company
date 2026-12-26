@@ -819,12 +819,28 @@ const H = {
   vqSubmit: async el => {
     const v = id => (($('#' + id) || {}).value || '').trim();
     const title = v('vqTitle'); if (!title) { toast('영상 제목을 적어주세요'); return; }
-    if (UI.busy) return; UI.busy = true; el.textContent = '폴더 만드는 중…';
+    if (UI.busy) return; UI.busy = true;
+    const payload = { cid: UI.vq.cid, template: UI.vq.tpl, title, due: v('vqDue'), sponsored: UI.vq.sp, content: v('vqContent'), must: v('vqMust'), ban: v('vqBan'), color: vqColorText(), count: v('vqCount'), edit: v('vqEdit'), refs: [...document.querySelectorAll('.vqRef')].map(i => i.value.trim()).filter(Boolean) };
+    openSheet(`<div style="text-align:center;padding:10px 0 4px"><div style="font-size:40px">🎬</div><h2 style="margin-top:6px" id="vqDoneH">요청서를 보냈어요</h2><p class="muted" style="font-size:13px;line-height:1.6" id="vqDoneName">${esc(title)}<br>영상을 다 넣으면 10분 뒤 편집이 시작돼요.<br>맥에서는 영상편집 › 요청 폴더예요.</p></div>
+      <button class="btn pri" id="vqDoneBtn" disabled style="width:100%;opacity:.55">📁 폴더 준비 중…</button><div class="btns" style="margin-top:8px"><button class="btn" data-act="close">닫기</button></div>`);
     try {
-      const r = await act('vreqCreate', { cid: UI.vq.cid, template: UI.vq.tpl, title, due: v('vqDue'), sponsored: UI.vq.sp, content: v('vqContent'), must: v('vqMust'), ban: v('vqBan'), color: vqColorText(), count: v('vqCount'), edit: v('vqEdit'), refs: [...document.querySelectorAll('.vqRef')].map(i => i.value.trim()).filter(Boolean) });
-      openSheet(`<div style="text-align:center;padding:10px 0 4px"><div style="font-size:40px">🎬</div><h2 style="margin-top:6px">요청서를 만들었어요</h2><p class="muted" style="font-size:13px;line-height:1.6">${esc(r.vreq ? r.vreq['폴더 이름'] : '')}<br>이 폴더에 영상을 다 넣으면 10분 뒤 자동으로 편집 대기가 돼요.<br>맥에서는 영상편집 › 요청 폴더예요.</p></div>
-        ${r.folder ? `<a class="btn pri" href="${esc(r.folder)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">📁 폴더 열기</a>` : ''}<div class="btns" style="margin-top:8px"><button class="btn" data-act="close">닫기</button></div>`);
-    } catch (e) {} finally { UI.busy = false; }
+      const r = await call('vreqCreate', payload);
+      if (!r || !r.ok) throw new Error(r && r.error || '실패');
+      const res = r.result || {};
+      if (res.vreq) { S.vreqs = (S.vreqs || []).concat([res.vreq]); try { localStorage.setItem(DATA_KEY, JSON.stringify(S)); } catch (e) {} render(); }
+      const n = $('#vqDoneName'); if (n && res.vreq) n.innerHTML = `${esc(res.vreq['폴더 이름'])}<br>영상을 다 넣으면 10분 뒤 편집이 시작돼요.<br>맥에서는 영상편집 › 요청 폴더예요.`;
+      const btn = $('#vqDoneBtn'); if (btn && res.folder) btn.outerHTML = `<a class="btn pri" href="${esc(res.folder)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">📁 폴더 열기</a>`;
+      refreshSoon();
+    } catch (e) {
+      const hh = $('#vqDoneH'); if (hh) hh.textContent = '저장하지 못했어요';
+      const btn = $('#vqDoneBtn'); if (btn) { btn.textContent = '만들지 못했어요 · 다시 시도'; btn.disabled = false; btn.style.opacity = 1; btn.onclick = () => { UI.busy = false; H.vqSubmitRetry(payload); }; }
+      toast('요청서 저장 실패: ' + e.message);
+    } finally { UI.busy = false; }
+  },
+  vqSubmitRetry: async payload => {
+    const btn = $('#vqDoneBtn'); if (btn) { btn.textContent = '📁 폴더 준비 중…'; btn.disabled = true; btn.style.opacity = .55; }
+    try { const r = await call('vreqCreate', payload); if (!r || !r.ok) throw new Error(r && r.error || '실패'); const res = r.result || {}; if (res.vreq) { S.vreqs = (S.vreqs || []).concat([res.vreq]); render(); } if (btn && res.folder) btn.outerHTML = `<a class="btn pri" href="${esc(res.folder)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">📁 폴더 열기</a>`; refreshSoon(); }
+    catch (e) { if (btn) { btn.textContent = '만들지 못했어요 · 다시 시도'; btn.disabled = false; btn.style.opacity = 1; } toast('요청서 저장 실패: ' + e.message); }
   },
   vqReady: async el => { try { await act('vreqReady', { no: el.dataset.no }, '편집 대기로 바꿨어요'); vqDetail(el.dataset.no); } catch (e) {} },
   vqRevise: async el => { const t = ($('#vqRev') || {}).value || ''; if (!t.trim()) { toast('수정할 내용을 적어주세요'); return; } if (UI.busy) return; UI.busy = true; try { await act('vreqRevise', { no: el.dataset.no, text: t }, '수정 요청을 보냈어요'); vqDetail(el.dataset.no); } catch (e) {} finally { UI.busy = false; } },
