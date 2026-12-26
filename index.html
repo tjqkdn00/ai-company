@@ -1664,13 +1664,18 @@ function perfParse(r) {
   const lines = String(r['보고 내용'] || '').split('\n').map(x => x.trim()).filter(Boolean);
   const lab = l => { const m = l.replace(/^[\-•*·]\s*/, '').match(/^\[?\s*([^\]:：\d]{1,12}?)\s*[\]:：]/); return m ? m[1].trim() : ''; };
   const m = {};
+  /* 인스타 숫자만: 유튜브·블로그 줄은 빼고, '확인 필요'처럼 숫자가 없으면 비워 둬요 */
+  const ig = lines.filter(l => !/유튜브|블로그|youtube|naver/i.test(l));
   PKEYS.forEach(([label, key]) => {
-    const ln = lines.find(l => lab(l).includes(key) && /\d/.test(l)) || lines.find(l => !/결론/.test(lab(l)) && l.length < 40 && l.includes(key) && /\d/.test(l));
+    const own = ig.find(l => lab(l).includes(key));
+    if (own && !/\d/.test(own.replace(/^\[?[^\]:：]*[\]:：]/, ''))) { m[label] = { text: own.replace(/^[\-•*·]\s*/, '').replace(/^\[?[^\]:：\d]*[\]:：]\s*/, '').trim(), num: null, ch: '', miss: true }; return; }
+    const ln = (own && /\d/.test(own) ? own : null) || ig.find(l => !/결론/.test(lab(l)) && l.length < 40 && l.includes(key) && /\d/.test(l));
     if (!ln) return;
     const v = ln.replace(/^[\-•*·]\s*/, '').replace(/^\[?[^\]:：\d]*[\]:：]\s*/, '').trim() || ln;
-    const num = (v.replace(/,/g, '').match(/-?\d+(?:\.\d+)?/) || [])[0];
+    const um = v.replace(/,/g, '').match(/(-?\d+(?:\.\d+)?)\s*(만|천)?/);
+    const num = um ? String(Math.round(Number(um[1]) * (um[2] === '만' ? 10000 : um[2] === '천' ? 1000 : 1))) : undefined;
     const ch = (v.match(/\(\s*([+\-−▲▼][^)]*)\)/) || v.match(/([+\-−▲▼]\s?[\d,.]+%?)/) || [])[1] || '';
-    m[label] = { text: v, num: num != null ? Number(num) : null, ch: ch.trim() };
+    m[label] = { text: v, num: num != null ? Number(num) : null, ch: ch.trim(), disp: um && um[2] ? um[1] + um[2] : '' };
   });
   const cl = lines.find(l => lab(l) === '결론');
   const concl = r['한 줄 요약'] || (cl ? cl.replace(/^\[?결론\]?\s*[:：]?\s*/, '') : '');
@@ -1809,6 +1814,8 @@ VIEWS.perf = function () {
   if (!rs.length) return { top, body: segs + chs + igBox + '<div class="empty">아직 성과 리포트가 없어요.<br>분석팀이 매일 아침 보고 탭에 올리면 여기 보여요.</div>' };
   const r = rs.find(x => x['보고ID'] === UI.perfSel) || rs[0];
   const p = perfParse(r), f = p.m['팔로워'] || {};
+  const lastKnown = label => { for (const x of rs) { if (String(x['작성 일시']) >= String(r['작성 일시']) && x !== r) continue; if (x === r) continue; const v = perfParse(x).m[label]; if (v && v.num != null) return { v: v.num, disp: v.disp, d: dateOf(x['작성 일시']) }; } return null; };
+  const fk = f.num == null ? lastKnown('팔로워') : null;
   const byDay = {};
   rs.slice().reverse().forEach(x => { const v = perfParse(x).m['팔로워']; if (v && v.num != null) byDay[dateOf(x['작성 일시'])] = v.num; });
   const pts = Object.keys(byDay).sort().slice(-14).map(d => ({ d, v: byDay[d] }));
@@ -1819,14 +1826,14 @@ VIEWS.perf = function () {
     const dl = gdate ? Math.round((new Date(gdate + 'T12:00:00+09:00') - new Date(todayStr() + 'T12:00:00+09:00')) / 86400000) : null;
     goalHtml = `<div class="row" style="justify-content:space-between;margin-top:14px;font-size:13px"><span>목표 <b class="num">${fmtN(goal)}</b>명${gdate ? ' · ' + esc(gdate) : ''}</span><span class="num muted">${pct.toFixed(1)}%</span></div><div style="height:10px;border-radius:6px;background:#FFE3D8;margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${pct.toFixed(1)}%;background:#FF6A3D;border-radius:6px"></i></div><p class="muted" style="margin:6px 0 0;font-size:12px">남은 <span class="num">${fmtN(left)}</span>명${dl != null && dl > 0 ? ` · D-${dl} · 하루 약 <span class="num">${fmtN(Math.ceil(left / dl))}</span>명씩 늘어야 해요` : ''}</p>`;
   }
-  const tile = label => { const x = p.m[label]; return `<div style="background:#FFF4EF;border-radius:14px;padding:12px 8px;text-align:center"><p class="num" style="margin:0;font-size:20px;font-weight:600">${x ? esc(fmtN(x.num)) : '-'}</p><p style="margin:2px 0 0;font-size:11px;color:var(--mu)">${label}</p>${x && x.ch ? `<p class="num" style="margin:4px 0 0;font-size:12px;font-weight:600;color:${chColor(x.ch)}">${esc(x.ch)}</p>` : ''}</div>`; };
+  const tile = label => { const x = p.m[label], lk = (x && x.num != null) ? null : lastKnown(label); return `<div style="background:#FFF4EF;border-radius:14px;padding:12px 8px;text-align:center"><p class="num" style="margin:0;font-size:20px;font-weight:600${lk ? ';color:var(--mu)' : ''}">${x && x.num != null ? esc(x.disp || fmtN(x.num)) : lk ? esc(lk.disp || fmtN(lk.v)) : '-'}</p>${lk ? `<p style="margin:1px 0 0;font-size:10px;color:var(--mu)">${esc(md(lk.d))} 기준</p>` : ''}<p style="margin:2px 0 0;font-size:11px;color:var(--mu)">${label}</p>${x && x.ch ? `<p class="num" style="margin:4px 0 0;font-size:12px;font-weight:600;color:${chColor(x.ch)}">${esc(x.ch)}</p>` : ''}</div>`; };
   const evs = S.events || [];
   const sched = p.sched.map((s, i) => { const done = evs.some(e => dateOf(e['날짜']) === s.date && e['제목'] === s.title); return `<div class="li row" style="gap:10px"><span class="num" style="width:44px;flex-shrink:0;font-size:13px;font-weight:600">${esc(md(s.date))}</span><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px">${esc(s.title)}</p>${s.reason ? `<p class="muted" style="margin:1px 0 0;font-size:11px">${esc(s.reason)}</p>` : ''}</div>${done ? '<span class="tag" style="background:#E8F5EC;color:#1F6B43">등록됨</span>' : `<button class="btn sm" data-act="perfSched" data-i="${i}">일정 등록</button>`}</div>`; }).join('');
   const list = rs.slice(0, 30).map(x => { const q = perfParse(x), fx = q.m['팔로워']; return `<div class="li row tap" data-act="perfSel" data-id="${esc(x['보고ID'])}" style="${x === r ? 'background:var(--soft);border-radius:10px;padding-left:8px;padding-right:8px' : ''}"><span class="num" style="width:44px;font-size:13px;font-weight:600;flex-shrink:0">${esc(md(x['작성 일시']))}</span><span style="flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.concl || '')}</span>${fx && fx.ch ? `<span class="num" style="font-size:12px;font-weight:600;color:${chColor(fx.ch)}">${esc(fx.ch)}</span>` : ''}</div>`; }).join('');
   const body = segs + chs + igBox + `<div class="pad">
   <div class="card" style="padding:16px">
     <div class="row" style="justify-content:space-between"><p style="margin:0;font-size:13px;font-weight:700">@ 인스타그램 리포트</p><span class="num muted" style="font-size:12px">${esc(dateOf(r['작성 일시']))} 기준</span></div>
-    <div class="row" style="gap:10px;margin-top:10px;align-items:baseline;flex-wrap:wrap"><span class="num" style="font-size:44px;font-weight:600;line-height:1">${esc(fmtN(f.num))}</span><span style="font-size:14px">팔로워</span>${f.ch ? `<span class="num" style="font-size:12px;font-weight:700;border-radius:12px;padding:3px 10px;background:${chBg(f.ch)};color:${chColor(f.ch)}">${esc(f.ch)} 어제 대비</span>` : ''}</div>
+    <div class="row" style="gap:10px;margin-top:10px;align-items:baseline;flex-wrap:wrap"><span class="num" style="font-size:44px;font-weight:600;line-height:1${fk ? ';color:var(--mu)' : ''}">${esc(fmtN(f.num != null ? f.num : fk ? fk.v : null))}</span><span style="font-size:14px">팔로워</span>${fk ? `<span style="font-size:12px;color:var(--mu)">${esc(md(fk.d))} 기준 · 오늘은 확인 못 했어요</span>` : ''}${f.ch ? `<span class="num" style="font-size:12px;font-weight:700;border-radius:12px;padding:3px 10px;background:${chBg(f.ch)};color:${chColor(f.ch)}">${esc(f.ch)} 어제 대비</span>` : ''}</div>
     ${goalHtml}
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px">${tile('조회수')}${tile('상호작용')}${tile('프로필 방문')}</div>
     <p style="margin:16px 0 0;font-size:13px;font-weight:700">팔로워 추이</p>${perfChart(pts)}
