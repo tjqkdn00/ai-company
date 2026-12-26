@@ -233,7 +233,9 @@ async function refresh() {
 }
 let toastT;
 function plusClose() { const m = $('#plusMenu'), f = $('.fab'); if (f) f.classList.remove('on'); if (!m || m.classList.contains('out')) return; m.classList.add('out'); setTimeout(() => m.remove(), 190); }
-function tplFetch() { return call('vreqTemplates', {}).then(r => { const t = r && r.ok && r.result.templates; if (!t || !t.length) return false; if (t.every(x => x.t)) t.sort((a, c) => a.t - c.t); const j = JSON.stringify(t), was = localStorage.getItem('st_tpls'); try { localStorage.setItem('st_tpls', j); } catch (e) {} UI.tpls = t; return j !== was; }).catch(() => false); }
+const TPL_ORDER = ['요즘 내 추구미', '요즘 내 최애템', '나만 알 수 없지'];
+function tplSort(L) { const r = n => { const i = TPL_ORDER.indexOf(n); return i < 0 ? 99 : i; }; return L.sort((a, b) => r(a.name) - r(b.name) || (a.t || 0) - (b.t || 0)); }
+function tplFetch() { return call('vreqTemplates', {}).then(r => { const t = r && r.ok && r.result.templates; if (!t || !t.length) return false; tplSort(t); const j = JSON.stringify(t), was = localStorage.getItem('st_tpls2'); try { localStorage.setItem('st_tpls2', j); } catch (e) {} UI.tpls = t; return j !== was; }).catch(() => false); }
 setTimeout(() => { if (KEY) tplFetch().then(() => { const ids = (UI.tpls || []).map(t => t.img).filter(id => id && !TH[id]); if (ids.length) call('studioThumbs', { ids }).then(r => { const m = (r && r.ok && r.result && r.result.thumbs) || {}; Object.assign(TH, m); try { sessionStorage.setItem('studio_th', JSON.stringify(TH)); } catch (e) {} }).catch(() => {}); }); }, 6000);
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
 
@@ -702,8 +704,9 @@ function vqForm(cid) {
   <label class="f"><span>편집 요청</span><textarea id="vqEdit" rows="2" placeholder="컷 템포, 자막 위치, 길이 등"></textarea></label>
   <label class="f"><span>참고 링크</span></label><div id="vqRefs"><input class="vqRef" inputmode="url" placeholder="https://www.instagram.com/reel/…"></div><button class="btn sm" data-act="vqRefAdd" style="margin-top:6px">+ 링크 추가</button>
   <div class="btns" style="margin-top:16px"><button class="btn pri" data-act="vqSubmit">편집 요청</button></div>`);
-  if (!UI.tpls) { try { UI.tpls = JSON.parse(localStorage.getItem('st_tpls') || 'null'); } catch (e) {} }
-  if (!UI.tpls || !UI.tpls.length) UI.tpls = [{ name: '벨라 기본' }, { name: '문구샵' }];
+  if (!UI.tpls) { try { UI.tpls = JSON.parse(localStorage.getItem('st_tpls2') || 'null'); } catch (e) {} }
+  if (!UI.tpls || !UI.tpls.length) UI.tpls = TPL_ORDER.map(name => ({ name }));
+  UI.tpls = tplSort(UI.tpls);
   UI.vq.tpl = UI.tpls[0].name; $('#vqTpl').innerHTML = tplBox(); setTimeout(loadThumbs, 50);
   tplFetch().then(changed => { const b = $('#vqTpl'); if (changed && b) { if (!UI.tpls.some(t => t.name === UI.vq.tpl)) UI.vq.tpl = UI.tpls[0].name; b.innerHTML = tplBox(); loadThumbs(); } });
   if (it) call('vreqAutoPreview', { id: cid }).then(r => { const b = $('#vqAuto'); if (b) b.textContent = (r && r.ok && r.result.text) || '붙일 가이드가 없어요.'; }).catch(() => { const b = $('#vqAuto'); if (b) b.textContent = '불러오지 못했어요 (요청하면 서버에서 붙여요).'; });
