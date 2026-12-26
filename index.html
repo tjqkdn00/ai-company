@@ -950,7 +950,8 @@ VIEWS.office = function () {
 };
 
 /* 브리핑: 전문은 '브리핑 전문 보기' 한 곳, 사무실은 요약 3줄 */
-function isBrief(m) { return !!m && m['보낸 사람'] === '명성' && m['채널'] === '# 전체' && Number(String(m['일시'] || '').slice(11, 13)) < 10 && !/\[\[/.test(String(m['내용'] || '')); }
+/* 아침 브리핑만 카드로: 명성 실장 # 전체 10시 전 + 브리핑 내용(오늘 마감·결재 대기·급한 일)일 때. 배분·답장 같은 일반 메시지는 그냥 말풍선 */
+function isBrief(m) { const c = String(m && m['내용'] || ''); return !!m && m['보낸 사람'] === '명성' && m['채널'] === '# 전체' && Number(String(m['일시'] || '').slice(11, 13)) < 10 && !/\[\[/.test(c) && /브리핑|오늘\s*마감|결재\s*대기|급한\s*일/.test(c) && !/배분했어요|배정했어요|전달했어요/.test(c); }
 function briefSum(txt) { return String(stripCodes(txt) || '').split('\n').map(x => x.replace(/^[\s\-•·*#\d.)]+/, '').trim()).filter(x => x && !/^(대표님|안녕)/.test(x)).slice(0, 3).map(x => x.length > 48 ? x.slice(0, 47) + '…' : x); }
 /* 지금 하는 일: 코드·괄호 빼고 한 문장 짧게 */
 function shortDoing(t) { let x = stripCodes(t).replace(/\([^)]*\)/g, '').replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim(); x = x.split(/(?<=[.!?。])\s|\n|\s[·|]\s/)[0].replace(/[.。]$/, ''); return x.length > 28 ? x.slice(0, 27) + '…' : x; }
