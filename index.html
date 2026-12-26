@@ -221,6 +221,9 @@ a{color:var(--act)}
 .need{color:#B07A00;background:#FFF6DD;border-radius:6px;padding:0 5px;font-size:11px;font-weight:700;white-space:nowrap}
 .mt{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:12px;color:var(--mu)}
 .mt b{color:var(--ink);font-weight:700}
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
+.sbar{position:fixed;width:4px;border-radius:2px;background:rgba(0,0,0,.32);pointer-events:none;z-index:9999;opacity:0;transition:opacity .35s}
+.sbar.on{opacity:1;transition:opacity .12s}
 </style>
 </head>
 <body>
@@ -2559,6 +2562,28 @@ else {
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+</script>
+<script>
+(() => {
+  const bars = new WeakMap();
+  const place = el => {
+    const r = el.getBoundingClientRect(), ch = el.clientHeight, sh = el.scrollHeight;
+    if (sh <= ch + 2 || r.height < 60) return null;
+    let b = bars.get(el); if (!b) { b = document.createElement('div'); b.className = 'sbar'; document.body.appendChild(b); bars.set(el, b); }
+    const rad = parseFloat(getComputedStyle(el).borderTopRightRadius) || 0;
+    const top = r.top + Math.max(14, rad + 8), bot = r.bottom - 22;
+    const track = Math.max(40, bot - top), th = Math.max(36, Math.round(track * ch / sh));
+    const p = el.scrollTop / (sh - ch), y = top + Math.min(1, Math.max(0, p)) * (track - th);
+    b.style.cssText = `left:${Math.round(r.right - 7)}px;top:${Math.round(y)}px;height:${th}px`;
+    return b;
+  };
+  document.addEventListener('scroll', e => {
+    const el = e.target === document ? document.scrollingElement : e.target;
+    if (!el || !el.getBoundingClientRect || el.scrollHeight - el.clientHeight < 3) return;
+    const b = place(el); if (!b) return;
+    b.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 700);
+  }, true);
+})();
 </script>
 </body>
 </html>
