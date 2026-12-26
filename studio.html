@@ -236,7 +236,13 @@ function plusClose() { const m = $('#plusMenu'), f = $('.fab'); if (f) f.classLi
 const TPL_ORDER = ['요즘 내 추구미', '요즘 내 최애템', '나만 알 수 없지'];
 function tplSort(L) { const r = n => { const i = TPL_ORDER.indexOf(n); return i < 0 ? 99 : i; }; return L.sort((a, b) => r(a.name) - r(b.name) || (a.t || 0) - (b.t || 0)); }
 function tplFetch() { return call('vreqTemplates', {}).then(r => { const t = r && r.ok && r.result.templates; if (!t || !t.length) return false; tplSort(t); const j = JSON.stringify(t), was = localStorage.getItem('st_tpls2'); try { localStorage.setItem('st_tpls2', j); } catch (e) {} UI.tpls = t; return j !== was; }).catch(() => false); }
-setTimeout(() => { if (KEY) tplFetch().then(() => { const ids = (UI.tpls || []).map(t => t.img).filter(id => id && !TH[id]); if (ids.length) call('studioThumbs', { ids }).then(r => { const m = (r && r.ok && r.result && r.result.thumbs) || {}; Object.assign(TH, m); try { sessionStorage.setItem('studio_th', JSON.stringify(TH)); } catch (e) {} }).catch(() => {}); }); }, 6000);
+setTimeout(() => { if (!KEY) return; tplFetch().then(async () => {
+  const L = UI.tpls || [];
+  const sm = await thFetch(L.map(t => t.img).filter(Boolean), false); Object.assign(TH, sm);
+  const big = await thFetch([].concat(...L.map(t => (t.slides || []).map(x => x.id))), true); Object.assign(THL, big);
+  const vt = [].concat(...(S.vreqs || []).filter(x => x['상태'] === '완성').map(x => vqJ(x['썸네일']).map(f => f.id)));
+  if (vt.length) Object.assign(TH, await thFetch(vt, false));
+}); }, 3000);
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
 
 /* 도우미 */
@@ -269,18 +275,15 @@ const TH = (() => { try { return JSON.parse(sessionStorage.getItem('studio_th') 
 let thBusy = false; const TH_FAIL = new Set();
 async function loadThumbs() {
   if (thBusy) return;
-  const need = [...document.querySelectorAll('#sheet img[data-th]')].filter(i => !i.getAttribute('src')).map(i => i.dataset.th).filter((v, k, a) => a.indexOf(v) === k && !TH_FAIL.has(v)).slice(0, 12);
+  const need = [...document.querySelectorAll('#sheet img[data-th]')].filter(i => !i.getAttribute('src')).map(i => i.dataset.th).filter((v, k, a) => v && a.indexOf(v) === k && !TH_FAIL.has(v)).slice(0, 30);
   if (!need.length) return;
   thBusy = true;
   try {
-    const r = await call('studioThumbs', { ids: need });
-    const m = (r && r.ok && r.result && r.result.thumbs) || {};
+    const m = await thFetch(need, false);
     need.forEach(id => { if (!m[id]) TH_FAIL.add(id); });
     Object.keys(m).forEach(id => { TH[id] = m[id]; document.querySelectorAll(`#sheet img[data-th="${id}"]`).forEach(i => { i.src = m[id]; }); });
-    try { sessionStorage.setItem('studio_th', JSON.stringify(TH)); } catch (e) { /* 너무 크면 저장 안 함 */ }
   } catch (e) {}
   thBusy = false;
-  if ([...document.querySelectorAll('#sheet img[data-th]')].some(i => !i.getAttribute('src') && !TH_FAIL.has(i.dataset.th))) setTimeout(loadThumbs, 300);
 }
 /* 알림: 벨라가 확인할 카드 + 아직 안 본 것 표시 */
 const SEEN_KEY = 'studio_seen';
@@ -720,11 +723,10 @@ function cBg(v) { if (!v) return 'transparent'; if (v.indexOf('50%') >= 0) retur
 const THL = {};
 function tvLabel(n) { if (/^견본/.test(n)) return '표지'; const m = String(n).match(/^자막_(\d+)/); if (!m) return n; return m[1] === '1' ? '메인 자막' : m[1] === '2' ? '메인 자막 + 속마음' : '자막 ' + m[1]; }
 async function tvLoad() {
-  const need = [...document.querySelectorAll('#tplView img[data-big]')].filter(i => !THL[i.dataset.big]).map(i => i.dataset.big);
-  for (let i = 0; i < need.length; i += 4) {
-    try { const r = await call('studioThumbs', { ids: need.slice(i, i + 4), big: true }); const m = (r && r.ok && r.result && r.result.thumbs) || {};
-      Object.keys(m).forEach(id => { THL[id] = m[id]; document.querySelectorAll(`#tplView img[data-big="${id}"]`).forEach(im => { im.src = m[id]; im.classList.add('hd'); }); }); } catch (e) {}
-  }
+  const need = [...new Set([...document.querySelectorAll('#tplView img[data-big]')].filter(i => !THL[i.dataset.big]).map(i => i.dataset.big))];
+  if (!need.length) return;
+  const m = await thFetch(need, true);
+  Object.keys(m).forEach(id => { THL[id] = m[id]; document.querySelectorAll(`#tplView img[data-big="${id}"]`).forEach(im => { im.src = m[id]; im.classList.add('hd'); }); });
 }
 function tvFields() {
   const box = $('#tvF'); if (!box) return; const c = UI.vq.colors; UI.tvOpenK = UI.tvOpenK || {};
@@ -754,6 +756,27 @@ function tvOpen(name) {
 }
 function tvClose() { const ov = $('#tplView'); if (!ov) return; const sm = $('#vqColors'); if (sm) sm.innerHTML = vqColorSum(); ov.classList.remove('show'); setTimeout(() => ov.remove(), 220); }
 document.addEventListener('input', e => { const i = e.target.closest && e.target.closest('.cIn'); if (!i) return; UI.vq.colors[i.dataset.k] = cNear(i.value); tvFields(); });
+/* 영상 요청 버튼: 화면은 바로 바꾸고 서버 저장은 뒤에서 */
+function vqFast(no, action, payload, patch, msg) {
+  const x = (S.vreqs || []).find(v => String(v['번호']) === String(no)); const old = x ? Object.assign({}, x) : null;
+  if (x) Object.assign(x, patch);
+  try { localStorage.setItem(DATA_KEY, JSON.stringify(S)); } catch (e) {}
+  closeSheet(); render(); toast(msg);
+  call(action, payload).then(r => { if (!r || !r.ok) throw new Error(r && r.error || '실패'); refreshSoon(); })
+    .catch(e => { if (x && old) Object.assign(x, old); render(); toast('저장 실패: ' + e.message + ' · 다시 해주세요'); });
+}
+/* 이미지 저장소: 한 번 받은 견본·썸네일은 폰에 남겨서 다음엔 바로 */
+const IMGC = 'st-img';
+async function icGet(k) { try { const c = await caches.open(IMGC); const r = await c.match('/__img/' + encodeURIComponent(k)); return r ? await r.text() : null; } catch (e) { return null; } }
+function icPut(k, v) { caches.open(IMGC).then(c => c.put('/__img/' + encodeURIComponent(k), new Response(v))).catch(() => {}); }
+async function thFetch(ids, big) {
+  const out = {}, miss = [];
+  await Promise.all(ids.map(async id => { const v = await icGet(id + (big ? '@L' : '@s')); if (v) out[id] = v; else miss.push(id); }));
+  const n = big ? 3 : 10, chunks = [];
+  for (let i = 0; i < miss.length; i += n) chunks.push(miss.slice(i, i + n));
+  await Promise.all(chunks.map(async ch => { try { const r = await call('studioThumbs', { ids: ch, big: !!big }); const m = (r && r.ok && r.result && r.result.thumbs) || {}; Object.keys(m).forEach(id => { out[id] = m[id]; icPut(id + (big ? '@L' : '@s'), m[id]); }); } catch (e) {} }));
+  return out;
+}
 function vqJ(v) { try { return JSON.parse(v || '[]'); } catch (e) { return []; } }
 function vqDetail(no) {
   const x = VQ().find(r => String(r['번호']) === String(no)); if (!x) { toast('요청을 찾지 못했어요'); return; }
@@ -842,9 +865,9 @@ const H = {
     try { const r = await call('vreqCreate', payload); if (!r || !r.ok) throw new Error(r && r.error || '실패'); const res = r.result || {}; if (res.vreq) { S.vreqs = (S.vreqs || []).concat([res.vreq]); render(); } if (btn && res.folder) btn.outerHTML = `<a class="btn pri" href="${esc(res.folder)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">📁 폴더 열기</a>`; refreshSoon(); }
     catch (e) { if (btn) { btn.textContent = '만들지 못했어요 · 다시 시도'; btn.disabled = false; btn.style.opacity = 1; } toast('요청서 저장 실패: ' + e.message); }
   },
-  vqReady: async el => { try { await act('vreqReady', { no: el.dataset.no }, '편집 대기로 바꿨어요'); vqDetail(el.dataset.no); } catch (e) {} },
-  vqRevise: async el => { const t = ($('#vqRev') || {}).value || ''; if (!t.trim()) { toast('수정할 내용을 적어주세요'); return; } if (UI.busy) return; UI.busy = true; try { await act('vreqRevise', { no: el.dataset.no, text: t }, '수정 요청을 보냈어요'); vqDetail(el.dataset.no); } catch (e) {} finally { UI.busy = false; } },
-  vqApprove: async el => { if (UI.busy) return; UI.busy = true; try { await act('vreqApprove', { no: el.dataset.no }, '승인했어요 · 성오가 캡션을 써요'); vqDetail(el.dataset.no); } catch (e) {} finally { UI.busy = false; } },
+  vqReady: el => vqFast(el.dataset.no, 'vreqReady', { no: el.dataset.no }, { '상태': '편집 대기' }, '편집 대기로 바꿨어요'),
+  vqRevise: async el => { const t = ($('#vqRev') || {}).value || ''; if (!t.trim()) { toast('수정할 내용을 적어주세요'); return; } if (UI.busy) return; UI.busy = true; vqFast(el.dataset.no, 'vreqRevise', { no: el.dataset.no, text: t }, { '상태': '수정 중' }, '수정 요청을 보냈어요'); UI.busy = false; },
+  vqApprove: el => vqFast(el.dataset.no, 'vreqApprove', { no: el.dataset.no }, { '상태': '승인' }, '승인했어요 · 성오가 캡션을 써요'),
   open: el => openItem(el.dataset.id),
   close: () => closeSheet(),
   new: () => newForm(false),
