@@ -154,6 +154,9 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .tvchev{color:#aaa;font-size:18px;line-height:1;transition:transform .2s}details[open]>summary .tvchev{transform:rotate(90deg)}
 #tplView details.tvf .tvsw{margin:0 0 12px}
 .cdot{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.18);vertical-align:-2px;margin-left:2px}
+.tplrow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;margin:0 -18px;padding:2px 18px 4px;scroll-padding:0 18px}
+.tplc{flex:0 0 42%;scroll-snap-align:start}
+@media (min-width:700px){.tplc{flex-basis:30%}}
 </style>
 </head>
 <body>
@@ -230,7 +233,7 @@ async function refresh() {
 }
 let toastT;
 function plusClose() { const m = $('#plusMenu'), f = $('.fab'); if (f) f.classList.remove('on'); if (!m || m.classList.contains('out')) return; m.classList.add('out'); setTimeout(() => m.remove(), 190); }
-function tplFetch() { return call('vreqTemplates', {}).then(r => { const t = r && r.ok && r.result.templates; if (!t || !t.length) return false; const j = JSON.stringify(t), was = localStorage.getItem('st_tpls'); try { localStorage.setItem('st_tpls', j); } catch (e) {} UI.tpls = t; return j !== was; }).catch(() => false); }
+function tplFetch() { return call('vreqTemplates', {}).then(r => { const t = r && r.ok && r.result.templates; if (!t || !t.length) return false; if (t.every(x => x.t)) t.sort((a, c) => a.t - c.t); const j = JSON.stringify(t), was = localStorage.getItem('st_tpls'); try { localStorage.setItem('st_tpls', j); } catch (e) {} UI.tpls = t; return j !== was; }).catch(() => false); }
 setTimeout(() => { if (KEY) tplFetch().then(() => { const ids = (UI.tpls || []).map(t => t.img).filter(id => id && !TH[id]); if (ids.length) call('studioThumbs', { ids }).then(r => { const m = (r && r.ok && r.result && r.result.thumbs) || {}; Object.assign(TH, m); try { sessionStorage.setItem('studio_th', JSON.stringify(TH)); } catch (e) {} }).catch(() => {}); }); }, 6000);
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); }
 
@@ -683,7 +686,7 @@ async function openSettings() {
 function vqForm(cid) {
   const it = cid ? byId(cid) : null;
   UI.vq = { cid: cid || '', tpl: '', sp: it ? !!it['연결 협찬ID'] : false, refs: [''], colors: {} }; UI.tvOpenK = {};
-  const tplBox = () => { const L = UI.tpls || []; return L.length ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${L.map(t => `<button class="card" data-act="vqTpl" data-n="${esc(t.name)}" style="padding:8px;text-align:center;margin:0;${UI.vq.tpl === t.name ? 'border:2px solid #111' : ''}"><div style="aspect-ratio:4/5;border-radius:10px;background:#F3F1EC;overflow:hidden;display:flex;align-items:center;justify-content:center">${t.img ? `<img data-th="${esc(t.img)}" ${TH[t.img] ? `src="${TH[t.img]}"` : ""} alt="" style="width:100%;height:100%;object-fit:cover">` : '<span class="muted" style="font-size:11px">견본 없음</span>'}</div><p style="font-size:13px;font-weight:700;margin-top:6px">${esc(t.name)}</p></button>`).join('')}</div>` : '<p class="muted" style="font-size:12px">템플릿 불러오는 중…</p>'; };
+  const tplBox = () => { const L = UI.tpls || []; return L.length ? `<div class="tplrow">${L.map(t => `<button class="card tplc" data-act="vqTpl" data-n="${esc(t.name)}" style="padding:8px;text-align:center;margin:0;${UI.vq.tpl === t.name ? 'border:2px solid #111' : ''}"><div style="aspect-ratio:4/5;border-radius:10px;background:#F3F1EC;overflow:hidden;display:flex;align-items:center;justify-content:center">${t.img ? `<img data-th="${esc(t.img)}" ${TH[t.img] ? `src="${TH[t.img]}"` : ""} alt="" style="width:100%;height:100%;object-fit:cover">` : '<span class="muted" style="font-size:11px">견본 없음</span>'}</div><p style="font-size:13px;font-weight:700;margin-top:6px">${esc(t.name)}</p></button>`).join('')}</div>` : '<p class="muted" style="font-size:12px">템플릿 불러오는 중…</p>'; };
   UI.vqTplBox = tplBox;
   openSheet(`<h2>영상 작업 요청서</h2><p class="muted" style="font-size:12px;margin:0">${it ? esc(it['제목']) + ' 카드에서 만들어요' : '찍은 영상을 Claude 코드가 편집해요'}</p>
   <p class="sec" style="margin-top:14px">템플릿</p><div id="vqTpl">${tplBox()}</div>
@@ -706,7 +709,7 @@ function vqForm(cid) {
   if (it) call('vreqAutoPreview', { id: cid }).then(r => { const b = $('#vqAuto'); if (b) b.textContent = (r && r.ok && r.result.text) || '붙일 가이드가 없어요.'; }).catch(() => { const b = $('#vqAuto'); if (b) b.textContent = '불러오지 못했어요 (요청하면 서버에서 붙여요).'; });
 }
 const CPAL = [['흰색', '#FFFFFF'], ['검정', '#1E1E1E'], ['진회색', '#404040'], ['라임', '#CDF58C'], ['연두', '#DEFF6E'], ['노랑', '#FFE14D'], ['분홍', '#FF8FB1'], ['빨강', '#E24B4A'], ['하늘', '#8EC5FF'], ['베이지', '#EADBC8']];
-const CFIELDS = [['mainFg', '메인 자막', 0, '메인 자막 글자색'], ['mainBg', '메인 자막 배경', 1, '메인 자막 배경색'], ['subFg', '속마음', 0, '속마음 글자색'], ['subBg', '속마음 배경', 1, '속마음 배경색'], ['title', '표지 제목', 0, '표지 제목색']];
+const CFIELDS = [['title', '표지 제목', 0, '표지 제목색'], ['mainFg', '메인 자막', 0, '메인 자막 글자색'], ['mainBg', '메인 자막 배경', 1, '메인 자막 배경색'], ['subFg', '속마음', 0, '속마음 글자색'], ['subBg', '속마음 배경', 1, '속마음 배경색']];
 function cNear(hex) { const h = hex.replace('#', ''), r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); let best = CPAL[0], bd = 1e9; CPAL.forEach(c => { const k = c[1].slice(1), d = (parseInt(k.slice(0, 2), 16) - r) ** 2 + (parseInt(k.slice(2, 4), 16) - g) ** 2 + (parseInt(k.slice(4, 6), 16) - b) ** 2; if (d < bd) { bd = d; best = c; } }); return best[0] + ' 계열 ' + hex.toUpperCase(); }
 function vqColorText() { const c = (UI.vq && UI.vq.colors) || {}; const L = CFIELDS.filter(f => c[f[0]]).map(f => f[3] + ': ' + c[f[0]]); if ((c.etc || '').trim()) L.push('기타 요청: ' + c.etc.trim()); return L.join('\n'); }
 function vqColorSum() { const c = (UI.vq && UI.vq.colors) || {}; const dots = CFIELDS.filter(f => c[f[0]]).map(f => `<i class="cdot" style="background:${cBg(c[f[0]])}"></i>`).join(''); return `색 선택${dots ? ' ' + dots : ''}`; }
