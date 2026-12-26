@@ -706,9 +706,9 @@ function vqForm(cid) {
   if (it) call('vreqAutoPreview', { id: cid }).then(r => { const b = $('#vqAuto'); if (b) b.textContent = (r && r.ok && r.result.text) || '붙일 가이드가 없어요.'; }).catch(() => { const b = $('#vqAuto'); if (b) b.textContent = '불러오지 못했어요 (요청하면 서버에서 붙여요).'; });
 }
 const CPAL = [['흰색', '#FFFFFF'], ['검정', '#1E1E1E'], ['진회색', '#404040'], ['라임', '#CDF58C'], ['연두', '#DEFF6E'], ['노랑', '#FFE14D'], ['분홍', '#FF8FB1'], ['빨강', '#E24B4A'], ['하늘', '#8EC5FF'], ['베이지', '#EADBC8']];
-const CFIELDS = [['mainFg', '메인 자막 글자색'], ['mainBg', '메인 자막 배경색', 1], ['subFg', '속마음 글자색'], ['subBg', '속마음 배경색', 1], ['title', '표지 제목색']];
+const CFIELDS = [['mainFg', '메인 자막', 0, '메인 자막 글자색'], ['mainBg', '메인 자막 배경', 1, '메인 자막 배경색'], ['subFg', '속마음', 0, '속마음 글자색'], ['subBg', '속마음 배경', 1, '속마음 배경색'], ['title', '표지 제목', 0, '표지 제목색']];
 function cNear(hex) { const h = hex.replace('#', ''), r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); let best = CPAL[0], bd = 1e9; CPAL.forEach(c => { const k = c[1].slice(1), d = (parseInt(k.slice(0, 2), 16) - r) ** 2 + (parseInt(k.slice(2, 4), 16) - g) ** 2 + (parseInt(k.slice(4, 6), 16) - b) ** 2; if (d < bd) { bd = d; best = c; } }); return best[0] + ' 계열 ' + hex.toUpperCase(); }
-function vqColorText() { const c = (UI.vq && UI.vq.colors) || {}; const L = CFIELDS.filter(f => c[f[0]]).map(f => f[1] + ': ' + c[f[0]]); if ((c.etc || '').trim()) L.push('기타 요청: ' + c.etc.trim()); return L.join('\n'); }
+function vqColorText() { const c = (UI.vq && UI.vq.colors) || {}; const L = CFIELDS.filter(f => c[f[0]]).map(f => f[3] + ': ' + c[f[0]]); if ((c.etc || '').trim()) L.push('기타 요청: ' + c.etc.trim()); return L.join('\n'); }
 function vqColorSum() { const c = (UI.vq && UI.vq.colors) || {}; const dots = CFIELDS.filter(f => c[f[0]]).map(f => `<i class="cdot" style="background:${cBg(c[f[0]])}"></i>`).join(''); return `색 선택${dots ? ' ' + dots : ''}`; }
 function cBg(v) { if (!v) return 'transparent'; if (v.indexOf('50%') >= 0) return 'rgba(0,0,0,.5)'; const m = v.match(/#[0-9A-Fa-f]{6}/); return m ? m[0] : 'repeating-linear-gradient(45deg,#fff 0 3px,#ccc 3px 6px)'; }
 const THL = {};
@@ -725,7 +725,7 @@ function tvFields() {
   box.innerHTML = CFIELDS.map(f => { const v = c[f[0]] || ''; const pal = (f[2] ? [['배경 없음', ''], ['반투명 검정', '#000000 (50%)']] : []).concat(CPAL);
     return `<details class="tvf" data-k="${f[0]}" ${UI.tvOpenK[f[0]] ? 'open' : ''}><summary><span>${f[1]}</span>${v ? `<i class="cdot" style="background:${cBg(v)}"></i>` : ''}<span class="tvchev">›</span></summary>
     <div class="tvsw"><button class="tvc tvkeep ${v ? '' : 'on'}" data-act="cPick" data-k="${f[0]}" data-v="">기본</button>${pal.map(p => { const val = p[1] ? p[0] + ' ' + p[1] : p[0]; return `<button class="tvc ${v === val ? 'on' : ''}" data-act="cPick" data-k="${f[0]}" data-v="${esc(val)}" title="${esc(p[0])}" style="background:${cBg(val)}"></button>`; }).join('')}<label class="tvc tvcus" title="직접 고르기"><input type="color" class="cIn" data-k="${f[0]}"></label></div></details>`; }).join('')
-    + `<details class="tvf" data-k="etc" ${UI.tvOpenK.etc || (c.etc || '').trim() ? 'open' : ''}><summary><span>기타 요청</span><span class="tvchev">›</span></summary><textarea id="tvEtc" rows="2" placeholder="예: 강조 단어만 노랑" style="margin-top:8px">${esc(c.etc || '')}</textarea></details>`;
+    + `<label class="f" style="margin-top:12px"><span>기타 요청</span><textarea id="tvEtc" rows="2" placeholder="예: 강조 단어만 노랑">${esc(c.etc || '')}</textarea></label>`;
   box.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { UI.tvOpenK[d.dataset.k] = d.open; }));
   const e = $('#tvEtc'); if (e) e.oninput = () => { UI.vq.colors.etc = e.value; };
   const s = $('#vqColors'); if (s) s.innerHTML = vqColorSum();
