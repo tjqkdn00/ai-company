@@ -147,6 +147,13 @@ label.f>span{display:block;font-size:12px;color:var(--mu);margin-bottom:5px}
 .tvcus{display:inline-flex;align-items:center;justify-content:center;font-size:14px;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);color:#fff;overflow:hidden}
 .tvcus input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .tvbar{position:sticky;bottom:0;background:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #F0EEEA;margin-top:12px}
+#tplView details.tvf{padding:0}
+#tplView details.tvf>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:13px 0;cursor:pointer;font-size:14px;font-weight:700}
+#tplView details.tvf>summary::-webkit-details-marker{display:none}
+#tplView details.tvf>summary>span:first-child{flex:1}
+.tvchev{color:#aaa;font-size:18px;line-height:1;transition:transform .2s}details[open]>summary .tvchev{transform:rotate(90deg)}
+#tplView details.tvf .tvsw{margin:0 0 12px}
+.cdot{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.18);vertical-align:-2px;margin-left:2px}
 </style>
 </head>
 <body>
@@ -675,22 +682,22 @@ async function openSettings() {
 /* ───── 영상 작업 요청서 ───── */
 function vqForm(cid) {
   const it = cid ? byId(cid) : null;
-  UI.vq = { cid: cid || '', tpl: '', sp: it ? !!it['연결 협찬ID'] : false, refs: [''], colors: {} };
+  UI.vq = { cid: cid || '', tpl: '', sp: it ? !!it['연결 협찬ID'] : false, refs: [''], colors: {} }; UI.tvOpenK = {};
   const tplBox = () => { const L = UI.tpls || []; return L.length ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${L.map(t => `<button class="card" data-act="vqTpl" data-n="${esc(t.name)}" style="padding:8px;text-align:center;margin:0;${UI.vq.tpl === t.name ? 'border:2px solid #111' : ''}"><div style="aspect-ratio:4/5;border-radius:10px;background:#F3F1EC;overflow:hidden;display:flex;align-items:center;justify-content:center">${t.img ? `<img data-th="${esc(t.img)}" ${TH[t.img] ? `src="${TH[t.img]}"` : ""} alt="" style="width:100%;height:100%;object-fit:cover">` : '<span class="muted" style="font-size:11px">견본 없음</span>'}</div><p style="font-size:13px;font-weight:700;margin-top:6px">${esc(t.name)}</p></button>`).join('')}</div>` : '<p class="muted" style="font-size:12px">템플릿 불러오는 중…</p>'; };
   UI.vqTplBox = tplBox;
   openSheet(`<h2>영상 작업 요청서</h2><p class="muted" style="font-size:12px;margin:0">${it ? esc(it['제목']) + ' 카드에서 만들어요' : '찍은 영상을 Claude 코드가 편집해요'}</p>
   <p class="sec" style="margin-top:14px">템플릿</p><div id="vqTpl">${tplBox()}</div>
-  <label class="f"><span>영상 제목 <span class="muted" style="font-weight:400">· 구분용이에요</span></span><input id="vqTitle" value="${esc(it ? String(it['제목'] || '').slice(0, 24) : '')}" placeholder="예: 핸드크림"></label>
+  <label class="f"><span>영상 제목</span><input id="vqTitle" value="${esc(it ? String(it['제목'] || '').slice(0, 24) : '')}" placeholder="예: 핸드크림"></label>
   <label class="f"><span>마감일</span><input id="vqDue" type="date" value="${esc(it && it['마감'] ? String(it['마감']).slice(0, 10) : '')}"></label>
-  <label class="f"><span>올릴 영상 개수</span><input id="vqCount" type="number" inputmode="numeric" min="1" max="99" placeholder="예: 5"></label>
+  <label class="f"><span>영상 개수</span><input id="vqCount" type="number" inputmode="numeric" min="1" max="99" placeholder="예: 5"></label>
   <label class="f"><span>협찬 여부</span></label><div id="vqSp" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn ${UI.vq.sp ? 'pri' : ''}" data-act="vqSp" data-v="1">협찬</button><button class="btn ${UI.vq.sp ? '' : 'pri'}" data-act="vqSp" data-v="0">협찬 아님</button></div>
-  <label class="f"><span>영상 내용 <span class="muted" style="font-weight:400">· 비워도 돼요</span></span><textarea id="vqContent" rows="3" placeholder="장면 순서, 하고 싶은 말"></textarea></label>
-  ${it ? `<p class="sec" style="margin-top:14px">자동 첨부 <span class="muted" style="font-weight:400;font-size:12px">· 사무실 가이드·요청서에서</span></p><div id="vqAuto" class="note" style="font-size:13px;line-height:1.6;max-height:180px;overflow:auto">불러오는 중…</div>` : ''}
-  <label class="f"><span>꼭 들어가야 할 문구·장면</span><textarea id="vqMust" rows="2" placeholder="예: 뚜껑 여는 장면, #광고 표기"></textarea></label>
-  <label class="f"><span>쓰면 안 되는 표현</span><input id="vqBan" placeholder="예: 의학적 효과, 최저가"></label>
-  <p class="sec" style="margin-top:14px">색</p><div id="vqColors">${vqColorSum()}</div><button class="btn sm" data-act="vqView" style="margin-top:6px">자막 화면 보면서 색 고르기</button>
-  <label class="f"><span>편집 요청사항</span><textarea id="vqEdit" rows="2" placeholder="컷 템포, 자막 위치, 길이 등"></textarea></label>
-  <label class="f"><span>참고 릴스 링크</span></label><div id="vqRefs"><input class="vqRef" inputmode="url" placeholder="https://www.instagram.com/reel/…"></div><button class="btn sm" data-act="vqRefAdd" style="margin-top:6px">+ 링크 추가</button>
+  <label class="f"><span>영상 내용 <span class="muted" style="font-weight:400">(선택)</span></span><textarea id="vqContent" rows="3" placeholder="장면 순서, 하고 싶은 말"></textarea></label>
+  ${it ? `<p class="sec" style="margin-top:14px">자동 첨부</p><div id="vqAuto" class="note" style="font-size:13px;line-height:1.6;max-height:180px;overflow:auto">불러오는 중…</div>` : ''}
+  <label class="f"><span>필수 문구·장면</span><textarea id="vqMust" rows="2" placeholder="예: 뚜껑 여는 장면, #광고 표기"></textarea></label>
+  <label class="f"><span>금지 문구·표현</span><input id="vqBan" placeholder="예: 의학적 효과, 최저가"></label>
+  <p class="sec" style="margin-top:14px">색</p><button class="btn sm" data-act="vqView" id="vqColors">${vqColorSum()}</button>
+  <label class="f"><span>편집 요청</span><textarea id="vqEdit" rows="2" placeholder="컷 템포, 자막 위치, 길이 등"></textarea></label>
+  <label class="f"><span>참고 링크</span></label><div id="vqRefs"><input class="vqRef" inputmode="url" placeholder="https://www.instagram.com/reel/…"></div><button class="btn sm" data-act="vqRefAdd" style="margin-top:6px">+ 링크 추가</button>
   <div class="btns" style="margin-top:16px"><button class="btn pri" data-act="vqSubmit">편집 요청</button></div>`);
   if (!UI.tpls) { try { UI.tpls = JSON.parse(localStorage.getItem('st_tpls') || 'null'); } catch (e) {} }
   if (!UI.tpls || !UI.tpls.length) UI.tpls = [{ name: '벨라 기본' }, { name: '문구샵' }];
@@ -702,7 +709,8 @@ const CPAL = [['흰색', '#FFFFFF'], ['검정', '#1E1E1E'], ['진회색', '#4040
 const CFIELDS = [['mainFg', '메인 자막 글자색'], ['mainBg', '메인 자막 배경색', 1], ['subFg', '속마음 글자색'], ['subBg', '속마음 배경색', 1], ['title', '표지 제목색']];
 function cNear(hex) { const h = hex.replace('#', ''), r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); let best = CPAL[0], bd = 1e9; CPAL.forEach(c => { const k = c[1].slice(1), d = (parseInt(k.slice(0, 2), 16) - r) ** 2 + (parseInt(k.slice(2, 4), 16) - g) ** 2 + (parseInt(k.slice(4, 6), 16) - b) ** 2; if (d < bd) { bd = d; best = c; } }); return best[0] + ' 계열 ' + hex.toUpperCase(); }
 function vqColorText() { const c = (UI.vq && UI.vq.colors) || {}; const L = CFIELDS.filter(f => c[f[0]]).map(f => f[1] + ': ' + c[f[0]]); if ((c.etc || '').trim()) L.push('기타 요청: ' + c.etc.trim()); return L.join('\n'); }
-function vqColorSum() { const t = vqColorText(); return t ? `<div class="note" style="font-size:12.5px;line-height:1.7;white-space:pre-wrap">${esc(t)}</div>` : '<p class="muted" style="font-size:12.5px;margin:0">템플릿 그대로</p>'; }
+function vqColorSum() { const c = (UI.vq && UI.vq.colors) || {}; const dots = CFIELDS.filter(f => c[f[0]]).map(f => `<i class="cdot" style="background:${cBg(c[f[0]])}"></i>`).join(''); return `색 선택${dots ? ' ' + dots : ''}`; }
+function cBg(v) { if (!v) return 'transparent'; if (v.indexOf('50%') >= 0) return 'rgba(0,0,0,.5)'; const m = v.match(/#[0-9A-Fa-f]{6}/); return m ? m[0] : 'repeating-linear-gradient(45deg,#fff 0 3px,#ccc 3px 6px)'; }
 const THL = {};
 function tvLabel(n) { if (/^견본/.test(n)) return '표지'; const m = String(n).match(/^자막_(\d+)/); if (!m) return n; return m[1] === '1' ? '메인 자막' : m[1] === '2' ? '메인 자막 + 속마음' : '자막 ' + m[1]; }
 async function tvLoad() {
@@ -713,12 +721,13 @@ async function tvLoad() {
   }
 }
 function tvFields() {
-  const box = $('#tvF'); if (!box) return; const c = UI.vq.colors;
+  const box = $('#tvF'); if (!box) return; const c = UI.vq.colors; UI.tvOpenK = UI.tvOpenK || {};
   box.innerHTML = CFIELDS.map(f => { const v = c[f[0]] || ''; const pal = (f[2] ? [['배경 없음', ''], ['반투명 검정', '#000000 (50%)']] : []).concat(CPAL);
-    return `<div class="tvf"><div class="row" style="justify-content:space-between"><b style="font-size:13px">${f[1]}</b><span style="font-size:12px;${v ? 'font-weight:700' : 'color:var(--mut,#888)'}">${esc(v || '템플릿 그대로')}</span></div>
-    <div class="tvsw"><button class="tvc tvkeep ${v ? '' : 'on'}" data-act="cPick" data-k="${f[0]}" data-v="">그대로</button>${pal.map(p => { const val = p[1] ? p[0] + ' ' + p[1] : p[0]; const bg = p[1] ? (p[1].indexOf('50%') > 0 ? 'rgba(0,0,0,.5)' : p[1]) : 'repeating-linear-gradient(45deg,#fff 0 4px,#ddd 4px 8px)'; return `<button class="tvc ${v === val ? 'on' : ''}" data-act="cPick" data-k="${f[0]}" data-v="${esc(val)}" title="${esc(p[0])}" style="background:${bg}"></button>`; }).join('')}<label class="tvc tvcus" title="직접 고르기">＋<input type="color" class="cIn" data-k="${f[0]}"></label></div></div>`; }).join('')
-    + `<label class="f" style="margin-top:10px"><span>기타 요청</span><textarea id="tvEtc" rows="2" placeholder="예: 강조 단어만 노랑으로">${esc(c.etc || '')}</textarea></label>`;
-  const e = $('#tvEtc'); if (e) e.oninput = () => { UI.vq.colors.etc = e.value; const s2 = $('#vqColors'); if (s2) s2.innerHTML = vqColorSum(); };
+    return `<details class="tvf" data-k="${f[0]}" ${UI.tvOpenK[f[0]] ? 'open' : ''}><summary><span>${f[1]}</span>${v ? `<i class="cdot" style="background:${cBg(v)}"></i>` : ''}<span class="tvchev">›</span></summary>
+    <div class="tvsw"><button class="tvc tvkeep ${v ? '' : 'on'}" data-act="cPick" data-k="${f[0]}" data-v="">기본</button>${pal.map(p => { const val = p[1] ? p[0] + ' ' + p[1] : p[0]; return `<button class="tvc ${v === val ? 'on' : ''}" data-act="cPick" data-k="${f[0]}" data-v="${esc(val)}" title="${esc(p[0])}" style="background:${cBg(val)}"></button>`; }).join('')}<label class="tvc tvcus" title="직접 고르기"><input type="color" class="cIn" data-k="${f[0]}"></label></div></details>`; }).join('')
+    + `<details class="tvf" data-k="etc" ${UI.tvOpenK.etc || (c.etc || '').trim() ? 'open' : ''}><summary><span>기타 요청</span><span class="tvchev">›</span></summary><textarea id="tvEtc" rows="2" placeholder="예: 강조 단어만 노랑" style="margin-top:8px">${esc(c.etc || '')}</textarea></details>`;
+  box.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { UI.tvOpenK[d.dataset.k] = d.open; }));
+  const e = $('#tvEtc'); if (e) e.oninput = () => { UI.vq.colors.etc = e.value; };
   const s = $('#vqColors'); if (s) s.innerHTML = vqColorSum();
 }
 function tvOpen(name) {
@@ -729,15 +738,15 @@ function tvOpen(name) {
   ov.innerHTML = `<div class="tvp"><div class="row" style="justify-content:space-between;padding:14px 16px 8px"><b style="font-size:17px">${esc(t.name)}</b><button class="btn sm" data-act="tvClose" aria-label="닫기">✕</button></div>
   ${sl.length ? `<div id="tvS" class="tvs">${sl.map(x => `<div class="tvslide"><div class="tvimg"><img data-big="${esc(x.id)}" ${THL[x.id] ? `src="${THL[x.id]}" class="hd"` : TH[x.id] ? `src="${TH[x.id]}"` : ''} alt=""></div><p>${esc(tvLabel(x.name))}</p></div>`).join('')}</div>
   <div class="tvdots">${sl.map((x, i) => `<button data-act="tvDot" data-i="${i}" class="${i ? '' : 'on'}"></button>`).join('')}</div>` : '<p class="muted" style="text-align:center;padding:40px 0">견본 이미지가 아직 없어요</p>'}
-  <div style="padding:4px 16px 0">${t.color ? `<p class="sec" style="margin-top:8px">템플릿 색</p><div class="note" style="font-size:12.5px;line-height:1.7;white-space:pre-wrap">${esc(t.color)}</div>` : ''}
-  <p class="sec" style="margin-top:14px">색 바꾸기 <span class="muted" style="font-weight:400;font-size:12px">· 비워 두면 템플릿 그대로</span></p><div id="tvF"></div></div>
-  <div class="tvbar"><button class="btn pri" data-act="tvUse" style="width:100%">이 템플릿으로 할게요</button></div></div>`;
+  <div style="padding:4px 16px 0">${t.color ? `<p class="sec" style="margin-top:8px">기본 색</p><div class="note" style="font-size:12.5px;line-height:1.7;white-space:pre-wrap">${esc(t.color)}</div>` : ''}
+  <p class="sec" style="margin-top:14px">색 변경</p><div id="tvF"></div></div>
+  <div class="tvbar"><button class="btn pri" data-act="tvUse" style="width:100%">적용</button></div></div>`;
   $('#app').appendChild(ov); requestAnimationFrame(() => ov.classList.add('show'));
   tvFields();
   const sc = $('#tvS'); if (sc) sc.addEventListener('scroll', () => { const i = Math.round(sc.scrollLeft / Math.max(1, sc.clientWidth)); [...document.querySelectorAll('.tvdots button')].forEach((b, k) => b.classList.toggle('on', k === i)); }, { passive: true });
   tvLoad();
 }
-function tvClose() { const ov = $('#tplView'); if (!ov) return; ov.classList.remove('show'); setTimeout(() => ov.remove(), 220); }
+function tvClose() { const ov = $('#tplView'); if (!ov) return; const sm = $('#vqColors'); if (sm) sm.innerHTML = vqColorSum(); ov.classList.remove('show'); setTimeout(() => ov.remove(), 220); }
 document.addEventListener('input', e => { const i = e.target.closest && e.target.closest('.cIn'); if (!i) return; UI.vq.colors[i.dataset.k] = cNear(i.value); tvFields(); });
 function vqJ(v) { try { return JSON.parse(v || '[]'); } catch (e) { return []; } }
 function vqDetail(no) {
@@ -761,7 +770,7 @@ function vqDetail(no) {
   ${th.length ? `<p class="sec" style="margin-top:12px">썸네일 <span class="muted" style="font-weight:400">${th.length}장</span></p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${th.map(f => `<a href="https://drive.google.com/file/d/${esc(f.id)}/view" target="_blank" rel="noopener" style="aspect-ratio:9/16;border-radius:10px;background:#F3F1EC;overflow:hidden;display:block"><img data-th="${esc(f.id)}" alt="" style="width:100%;height:100%;object-fit:cover"></a>`).join('')}</div>` : ''}
   ${st === '완성' ? `<div class="btns" style="margin-top:14px"><button class="btn pri" data-act="vqApprove" data-no="${esc(x['번호'])}">승인</button></div>
     <p class="sec" style="margin-top:14px">수정 요청</p><textarea id="vqRev" rows="3" placeholder="예: 3초 자막 더 크게, 마지막 컷 빼줘"></textarea><button class="btn" data-act="vqRevise" data-no="${esc(x['번호'])}" style="width:100%;margin-top:8px">수정 요청 보내기</button>` : ''}
-  <details style="margin-top:16px"><summary class="sec" style="cursor:pointer;list-style:none">요청서 보기 ▾</summary><div class="box" style="max-height:none;white-space:pre-wrap">${esc(['템플릿: ' + (x['템플릿'] || ''), '협찬: ' + (x['협찬'] || ''), x['영상 내용'] ? '영상 내용: ' + x['영상 내용'] : '', x['꼭 들어갈 것'] ? '꼭 들어갈 것: ' + x['꼭 들어갈 것'] : '', x['쓰면 안 되는 표현'] ? '쓰면 안 되는 표현: ' + x['쓰면 안 되는 표현'] : '', Number(x['올릴 영상 수']) ? '올릴 영상 개수: ' + x['올릴 영상 수'] + '개' : '', x['폰트색'] ? '색:\\n' + x['폰트색'] : '', x['편집 요청'] ? '편집 요청: ' + x['편집 요청'] : '', x['참고 링크'] ? '참고 링크:\\n' + x['참고 링크'] : '', x['자동 첨부'] ? '\\n[자동 첨부]\\n' + x['자동 첨부'] : ''].filter(Boolean).join('\\n'))}</div></details>`);
+  <details style="margin-top:16px"><summary class="sec" style="cursor:pointer;list-style:none">요청서 보기 ▾</summary><div class="box" style="max-height:none;white-space:pre-wrap">${esc(['템플릿: ' + (x['템플릿'] || ''), '협찬: ' + (x['협찬'] || ''), x['영상 내용'] ? '영상 내용: ' + x['영상 내용'] : '', x['꼭 들어갈 것'] ? '필수 문구·장면: ' + x['꼭 들어갈 것'] : '', x['쓰면 안 되는 표현'] ? '금지 문구·표현: ' + x['쓰면 안 되는 표현'] : '', Number(x['올릴 영상 수']) ? '영상 개수: ' + x['올릴 영상 수'] + '개' : '', x['폰트색'] ? '색:\\n' + x['폰트색'] : '', x['편집 요청'] ? '편집 요청: ' + x['편집 요청'] : '', x['참고 링크'] ? '참고 링크:\\n' + x['참고 링크'] : '', x['자동 첨부'] ? '\\n[자동 첨부]\\n' + x['자동 첨부'] : ''].filter(Boolean).join('\\n'))}</div></details>`);
   setTimeout(loadThumbs, 60);
 }
 
