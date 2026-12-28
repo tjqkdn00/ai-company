@@ -224,6 +224,7 @@ a{color:var(--act)}
 *{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
 .sbar{position:fixed;width:4px;border-radius:2px;background:rgba(0,0,0,.32);pointer-events:none;z-index:9999;opacity:0;transition:opacity .35s}
 .sbar.on{opacity:1;transition:opacity .12s}
+.wdbox>summary::-webkit-details-marker{display:none}.wdbox[open] .wdchev{transform:rotate(90deg)}
 </style>
 </head>
 <body>
@@ -296,7 +297,9 @@ function wdCard() {
     main = `<p style="margin:0;font-size:15px;font-weight:800">적립 ${won(accT)} · ${W.acc.length}건</p><p class="muted" style="margin:3px 0 0;font-size:12.5px">${thuLeft ? (W.t === W.thu ? '<b style="color:var(--act)">오늘까지</b> 신청하면 ' : kday(W.thu) + '까지 신청하면 ') + kday(W.fri) + ' 입금' : ''}</p>`;
     btn = `<button class="btn sm pri" data-act="wdReqOpen">출금 신청함</button>`;
   }
-  return `<div class="pad" style="margin-bottom:10px"><div class="card" style="background:#EEF3FF;border:0"><div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><p style="margin:0 0 6px;font-size:12px;font-weight:700;color:#2E5BFF">💰 스타일씨 지갑</p>${main}</div>${btn}</div>${bar}<p class="muted" style="margin:6px 0 0;font-size:11px;text-align:center">출금 신청은 일주일에 한 번 · 스타일씨 앱에서 신청한 뒤 눌러 주세요</p></div></div>`;
+  const sumT = W.req.length ? (W.t > pay ? '입금 확인 필요' : W.t === pay ? '오늘 입금' : kday(pay) + ' 입금 예정') : W.doneThis ? '이번 주 신청 끝' : (W.t === W.thu ? '오늘까지 신청' : kday(W.thu) + '까지 신청');
+  const hot = W.req.length ? W.t >= pay : !W.doneThis && W.t === W.thu;
+  return `<div class="pad" style="margin-bottom:10px"><details class="card wdbox" style="background:#EEF3FF;border:0;padding:12px 14px"><summary style="list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px"><b style="color:#2E5BFF;flex-shrink:0">💰 스타일씨</b><span class="num" style="font-weight:700">${won(W.req.length ? reqT : accT)}</span><span style="flex:1;min-width:0;text-align:right;font-weight:${hot ? 800 : 500};color:${hot ? 'var(--act)' : 'var(--mu)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sumT}</span><span class="wdchev" style="color:#9AA6C8;font-size:16px;line-height:1;transition:transform .2s">›</span></summary><div style="margin-top:12px"><div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1;min-width:0">${main}</div>${btn}</div>${bar}<p class="muted" style="margin:6px 0 0;font-size:11px;text-align:center">출금 신청은 일주일에 한 번 · 스타일씨 앱에서 신청한 뒤 눌러 주세요</p></div></details></div>`;
 }
 function spNext(s) {
   const st = s['단계'] || '정리 대기';
