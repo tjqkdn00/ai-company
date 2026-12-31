@@ -666,7 +666,7 @@ let mem = [];
 function obLoad() { try { return JSON.parse(localStorage.getItem(OB_KEY) || '[]'); } catch (e) { return mem; } }
 function obSave() { try { localStorage.setItem(OB_KEY, JSON.stringify(outbox)); } catch (e) { mem = outbox; } }
 let outbox = obLoad();
-let flushing = false, online = true;
+let flushing = false, online = true, lastDoneAt = 0;
 
 function call(fn, args) {
   const [k, action, payload, opId] = args;
@@ -701,7 +701,7 @@ function flush() {
   call('api', [KEY, op.action, op.payload, op.opId]).then(res => {
     flushing = false; online = true;
     if (res && res.ok) {
-      outbox = outbox.filter(o => o.opId !== op.opId); obSave();
+      outbox = outbox.filter(o => o.opId !== op.opId); obSave(); lastDoneAt = Date.now();
       if (!outbox.some(o => !o.failed)) scheduleRefresh(400);
       flush();
     } else {
@@ -731,18 +731,22 @@ let refreshT = null;
 function scheduleRefresh(ms) { clearTimeout(refreshT); refreshT = setTimeout(refresh, ms); }
 function refresh() {
   if (document.hidden) { scheduleRefresh(60000); return; }
+  const started = Date.now();
   call('api', [KEY, 'getData']).then(r => {
     online = true;
+    /* 저장이 끝나기 전에 읽어 온 옛 데이터면 버리고 다시 읽어요 (결재한 게 다시 뜨는 것 방지) */
+    if (r && r.ok && started < lastDoneAt) { scheduleRefresh(300); return 'again'; }
     if (r && r.ok) { S = r.data; try { localStorage.setItem(DATA_KEY, JSON.stringify(r.data)); } catch (e) {} outbox.forEach(op => { try { applyOp(op); } catch (e) {} }); render(!LOADED); LOADED = true; }
     else if (r && /접속 키/.test(r.error || '')) { try { localStorage.removeItem('aico_key'); } catch (e) {} showLogin('접속 키가 맞지 않아요. 다시 입력해주세요.'); return; }
-  }).catch(() => { online = false; syncPill(); }).finally(() => scheduleRefresh(60000));
+  }).catch(() => { online = false; syncPill(); return 'err'; }).then(x => { if (x !== 'again') scheduleRefresh(60000); });
 }
 
 /* 화면에 바로 반영 (서버 저장 전) */
 function tmpId(op) { return '⏳' + op.opId.slice(0, 4); }
 function applyOp(op) {
   const p = op.payload, now = nowStr();
-  const task = id => (S.tasks || []).find(t => t['업무ID'] === id);
+  /* 같은 번호가 두 줄이면 서버처럼 마지막 줄을 바꿔요 */
+  const task = id => (S.tasks || []).filter(t => t['업무ID'] === id).pop();
   switch (op.action) {
     case 'createTask':
       (p.targets || []).forEach(n => {
@@ -808,7 +812,7 @@ function srcOf(url) {
 function groups(filterFn) {
   const map = new Map();
   (S.tasks || []).forEach(t => {
-    const k = t['묶음ID'] || t['업무ID'] + (t._tmp ? t['담당 직원'] : '');
+    const k = t['묶음ID'] || t['업무ID'] + (t._tmp ? t['담당 직원'] : '') + ((S.tasks || []).filter(x => x['업무ID'] === t['업무ID']).length > 1 ? '#' + t['등록 일시'] : '');
     if (!map.has(k)) map.set(k, []);
     map.get(k).push(t);
   });
